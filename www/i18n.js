@@ -5,6 +5,7 @@
   const L = {
     en: {
       dupTag: "Duplicate?",
+      gm: "Good morning", ga: "Good afternoon", ge: "Good evening", greetSub: "Here is how your business is doing in {y}.", vsPrev: "vs last month",
       home: "Home", scan: "Scan", expenses: "Expenses", income: "Income", settings: "Settings", year: "Year", allYears: "All years", language: "Language",
       tHome: "Home", tScan: "Scan a bill", tExpenses: "Expenses", tIncome: "Income", tSettings: "Settings",
       kInc: "Income (excl. VAT)", kExp: "Expenses paid", kDed: "Deductible expenses", kDedS: "lowers your taxable profit",
@@ -64,6 +65,7 @@
     },
     ro: {
       dupTag: "Dublură?",
+      gm: "Bună dimineața", ga: "Bună ziua", ge: "Bună seara", greetSub: "Iată cum merge afacerea ta în {y}.", vsPrev: "față de luna trecută",
       home: "Acasă", scan: "Scanează", expenses: "Cheltuieli", income: "Venituri", settings: "Setări", year: "An", allYears: "Toți anii", language: "Limbă",
       tHome: "Acasă", tScan: "Scanează o factură", tExpenses: "Cheltuieli", tIncome: "Venituri", tSettings: "Setări",
       kInc: "Venituri (fără TVA)", kExp: "Cheltuieli plătite", kDed: "Cheltuieli deductibile", kDedS: "îți scad profitul impozabil",
@@ -123,6 +125,7 @@
     },
     fr: {
       dupTag: "Doublon ?",
+      gm: "Bonjour", ga: "Bon après-midi", ge: "Bonsoir", greetSub: "Voici comment se porte votre activité en {y}.", vsPrev: "vs le mois dernier",
       home: "Accueil", scan: "Scanner", expenses: "Dépenses", income: "Revenus", settings: "Réglages", year: "Année", allYears: "Toutes les années", language: "Langue",
       tHome: "Accueil", tScan: "Scanner une facture", tExpenses: "Dépenses", tIncome: "Revenus", tSettings: "Réglages",
       kInc: "Revenus (HTVA)", kExp: "Dépenses payées", kDed: "Dépenses déductibles", kDedS: "réduisent votre bénéfice imposable",
@@ -182,6 +185,7 @@
     },
     nl: {
       dupTag: "Dubbel?",
+      gm: "Goedemorgen", ga: "Goedemiddag", ge: "Goedenavond", greetSub: "Zo doet je zaak het in {y}.", vsPrev: "t.o.v. vorige maand",
       home: "Start", scan: "Scannen", expenses: "Uitgaven", income: "Inkomsten", settings: "Instellingen", year: "Jaar", allYears: "Alle jaren", language: "Taal",
       tHome: "Start", tScan: "Factuur scannen", tExpenses: "Uitgaven", tIncome: "Inkomsten", tSettings: "Instellingen",
       kInc: "Inkomsten (excl. btw)", kExp: "Betaalde uitgaven", kDed: "Aftrekbare kosten", kDedS: "verlagen je belastbare winst",

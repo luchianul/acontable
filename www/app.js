@@ -60,15 +60,16 @@ function fillYears(){
  if(![...$("year").options].some(o=>o.value===st.set.year))st.set.year=years()[0];
  $("year").value=st.set.year;
 }
-$("year").addEventListener("change",()=>{st.set.year=$("year").value;save();render()});
+$("year").addEventListener("change",()=>{st.set.year=$("year").value;save();route()});
 const VIEWS=["home","scan","expenses","income","settings"];
 let view="home";
 function route(){
  const h=location.hash.slice(1);view=VIEWS.includes(h)?h:"home";
  for(const v of VIEWS)$("v-"+v).hidden=v!==view;
- for(const a of document.querySelectorAll("nav.side a"))a.classList.toggle("on",a.dataset.v===view);
- $("title").textContent=t($("v-"+view).dataset.title);
- $("yearWrap").hidden=view==="scan"||view==="settings";
+ for(const a of document.querySelectorAll("nav.pills a"))a.classList.toggle("on",a.dataset.v===view);
+ if(view==="home"){const h=new Date().getHours();$("title").textContent=t(h<12?"gm":h<18?"ga":"ge")+" 👋";$("sub").textContent=t("greetSub",{y:st.set.year==="all"?t("allYears").toLowerCase():st.set.year});$("sub").hidden=false}
+ else{$("title").textContent=t($("v-"+view).dataset.title);$("sub").hidden=true}
+ $("year").hidden=view==="scan"||view==="settings";
  render();window.scrollTo(0,0);
 }
 addEventListener("hashchange",route);
@@ -90,10 +91,22 @@ function home(){
  let labels,key;
  if(st.set.year==="all"){labels=years().slice().reverse();key=d=>labels.indexOf(String(d).slice(0,4))}
  else{labels=I18N.months();key=d=>+String(d).slice(5,7)-1}
- const S=[labels.map(()=>0),labels.map(()=>0),labels.map(()=>0)];
- for(const x of I){const k=key(x.date);if(k>=0)S[0][k]+=net(x)}
- for(const x of E){const k=key(x.date);if(k>=0){S[1][k]+=calc(x).dedAmt;S[2][k]+=+x.total||0}}
+ const z=()=>labels.map(()=>0),S=[z(),z(),z()],VC=z(),VB=z();
+ for(const x of I){const k=key(x.date);if(k>=0){S[0][k]+=net(x);VC[k]+=+x.vat||0}}
+ for(const x of E){const k=key(x.date);if(k>=0){const r=calc(x);S[1][k]+=r.dedAmt;S[2][k]+=+x.total||0;VB[k]+=r.vatBack}}
  chartData={labels,S};drawChart();
+ const ser={inc:S[0],ded:S[1],prof:S[0].map((v,i)=>v-S[1][i]),exp:S[2],vat:VC.map((v,i)=>v-VB[i]),save:S[1].map(v=>v*(+st.set.rate))};
+ // compare the latest month (this month, or the last month with data) with the one before
+ let last=labels.length-1;
+ if(st.set.year===String(new Date().getFullYear()))last=new Date().getMonth();
+ else while(last>0&&!S[0][last]&&!S[2][last])last--;
+ const good={inc:1,prof:1,ded:0,exp:0,vat:0,save:0};
+ for(const k in ser){
+  const b=$("b_"+k),cur=ser[k][last],prev=ser[k][last-1];
+  if(last<1||!prev||!isFinite(cur/prev)){b.hidden=true}
+  else{const ch=(cur-prev)/Math.abs(prev);b.hidden=false;b.textContent=`${ch>=0?"↗ +":"↘ −"}${Math.abs(Math.round(ch*100))}%`;b.title=t("vsPrev");b.className="badge"+(good[k]?(ch>=0?" up":" down"):"")}
+ }
+ sparkData=ser;drawSparks();
  const cat={};for(const x of E){const r=calc(x);cat[x.cat]=cat[x.cat]||{p:0,d:0};cat[x.cat].p+=+x.total||0;cat[x.cat].d+=r.dedAmt}
  let rows=Object.entries(cat).filter(r=>r[1].p>0).sort((a,b)=>b[1].p-a[1].p);
  if(rows.length>6){const rest=rows.slice(5).reduce((a,[,v])=>({p:a.p+v.p,d:a.d+v.d}),{p:0,d:0});rows=[...rows.slice(0,5),["_other",rest]]}
@@ -113,23 +126,66 @@ function rings(list){
   <text x="50" y="57" text-anchor="middle" font-size="21" font-weight="800" fill="var(--ink)">${esc(txt)}</text></svg><b>${esc(label)}</b></div>`}).join("");
  requestAnimationFrame(()=>requestAnimationFrame(()=>{for(const c of document.querySelectorAll("#rings circle.p"))c.setAttribute("stroke-dashoffset",c.dataset.o)}));
 }
-let chartData=null,pieData=[];
+let chartData=null,pieData=[],sparkData=null;
+const SPK={inc:["bars","#4fd1c5","#22c38e"],ded:["area","#c4b1ff","#9b7bff"],prof:["bars","#ffb199","#ff5c8a"],exp:["area","#8be3f7","#4f7cff"],vat:["bars","#d8c8ff","#9b7bff"],save:["area","#ffd68a","#ff8a5c"]};
+function drawSparks(){
+ if(!sparkData)return;
+ for(const k in SPK){
+  const svg=$("s_"+k);if(!svg||svg.closest("[hidden]"))continue;
+  const [type,c1,c2]=SPK[k],v=sparkData[k].map(x=>Math.max(0,x)),W=svg.clientWidth||200,H=svg.clientHeight||52,mx=Math.max(1,...v),n=v.length;
+  let g=`<defs><linearGradient id="sg_${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient><linearGradient id="sa_${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c2}" stop-opacity=".35"/><stop offset="1" stop-color="${c2}" stop-opacity="0"/></linearGradient></defs>`;
+  if(type==="bars"){
+   const gw=W/n,bw=Math.max(3,gw*0.58);
+   v.forEach((x,i)=>{const h=Math.max(3,x/mx*(H-2));g+=`<rect x="${(i*gw+(gw-bw)/2).toFixed(1)}" y="${(H-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(4,bw/2)}" fill="${x?`url(#sg_${k})`:"var(--soft)"}"/>`});
+  }else{
+   const pts=v.map((x,i)=>[n>1?i/(n-1)*W:W/2,H-4-(x/mx)*(H-10)]),d=smooth(pts);
+   g+=`<path d="${d} L${W},${H} L0,${H} Z" fill="url(#sa_${k})"/><path d="${d}" fill="none" stroke="url(#sg_${k})" stroke-width="2.5" stroke-linecap="round"/>`;
+   const lp=pts[pts.length-1];g+=`<circle cx="${lp[0]}" cy="${lp[1]}" r="3.5" fill="${c2}" stroke="var(--solid)" stroke-width="2"/>`;
+  }
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g;
+ }
+}
+function smooth(p){
+ if(p.length<2)return p.length?`M${p[0][0]},${p[0][1]}`:"";
+ let d=`M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}`;
+ for(let i=0;i<p.length-1;i++){const p0=p[i-1]||p[i],p1=p[i],p2=p[i+1],p3=p[i+2]||p2;
+  const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6],c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];
+  d+=` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`}
+ return d;
+}
+let chartGeo=null;
 function drawChart(){
  const svg=$("chart");if(!chartData||svg.closest("[hidden]"))return;
- const W=svg.clientWidth||600,H=svg.clientHeight||290,pl=58,pb=28,pt=12,pr=6;
+ const W=svg.clientWidth||600,H=svg.clientHeight||290,pl=58,pb=28,pt=14,pr=12;
  const {labels,S}=chartData,mx=Math.max(1,...S.flat());
  const step=10**Math.floor(Math.log10(mx)),nice=[0.25,0.5,1,2,2.5,5,10].map(m=>m*step).find(v=>v*4>=mx)||mx,top=nice*4;
- const y=v=>pt+(H-pt-pb)*(1-v/top),gw=(W-pl-pr)/labels.length,bw=Math.max(3,Math.min(14,(gw-8)/3));
- let g=`<defs><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7aa2ff"/><stop offset="1" stop-color="#4f7cff"/></linearGradient><linearGradient id="gv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c4b1ff"/><stop offset="1" stop-color="#9b7bff"/></linearGradient></defs>`;
+ const n=labels.length,x=i=>pl+(n>1?i/(n-1):0.5)*(W-pl-pr),y=v=>pt+(H-pt-pb)*(1-v/top);
+ const COL=[["#4f7cff","#7aa2ff"],["#9b7bff","#c4b1ff"],["#94a3b8","#cbd5e1"]];
+ let g=`<defs>${COL.map((c,j)=>`<linearGradient id="ca${j}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[0]}" stop-opacity="${j===2?0:.28}"/><stop offset="1" stop-color="${c[0]}" stop-opacity="0"/></linearGradient>`).join("")}</defs>`;
  for(let i=0;i<=4;i++){const v=nice*i,yy=y(v);g+=`<line x1="${pl}" x2="${W-pr}" y1="${yy}" y2="${yy}" stroke="var(--line)" ${i?'stroke-dasharray="3 5"':""}/><text x="${pl-10}" y="${yy+4}" text-anchor="end" font-size="12" fill="var(--mute)">${esc(eur0(v))}</text>`}
- const col=["url(#gb)","url(#gv)","#c7d2fe"];
- labels.forEach((l,i)=>{
-  const x0=pl+i*gw+(gw-bw*3-4)/2;
-  S.forEach((s,j)=>{const h=H-pb-y(s[i]);if(h>0.5)g+=`<rect x="${x0+j*(bw+2)}" y="${y(s[i])}" width="${bw}" height="${h}" rx="${Math.min(5,bw/2)}" fill="${col[j]}"><title>${esc(l)}: ${esc(eur(s[i]))}</title></rect>`});
-  if(gw>26||i%2===0)g+=`<text x="${pl+i*gw+gw/2}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(l)}</text>`;
+ labels.forEach((l,i)=>{if(n<=12||i%2===0)g+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(l)}</text>`});
+ [2,1,0].forEach(j=>{
+  const pts=S[j].map((v,i)=>[x(i),y(v)]),d=smooth(pts);
+  if(j<2)g+=`<path d="${d} L${x(n-1)},${y(0)} L${x(0)},${y(0)} Z" fill="url(#ca${j})"/>`;
+  g+=`<path d="${d}" fill="none" stroke="${COL[j][0]}" stroke-width="${j===2?2:3}" ${j===2?'stroke-dasharray="5 5"':""} stroke-linecap="round"/>`;
  });
- svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g;
+ g+=`<line id="cguide" x1="0" x2="0" y1="${pt}" y2="${H-pb}" stroke="var(--mute)" stroke-dasharray="3 4" opacity="0"/>`+[0,1,2].map(j=>`<circle id="cdot${j}" r="5" fill="${COL[j][0]}" stroke="var(--solid)" stroke-width="2.5" opacity="0"/>`).join("");
+ svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g;chartGeo={x,y,n,W,pl,pr};
 }
+function chartHover(e){
+ if(!chartGeo||!chartData)return;
+ const svg=$("chart"),r=svg.getBoundingClientRect(),{x,y,n,W,pl,pr}=chartGeo,px=(e.clientX-r.left)*(W/r.width);
+ const i=Math.max(0,Math.min(n-1,Math.round((px-pl)/((W-pl-pr)/Math.max(1,n-1)))));
+ const g=$("cguide");g.setAttribute("x1",x(i));g.setAttribute("x2",x(i));g.setAttribute("opacity",".6");
+ chartData.S.forEach((s,j)=>{const c=$("cdot"+j);c.setAttribute("cx",x(i));c.setAttribute("cy",y(s[i]));c.setAttribute("opacity","1")});
+ const tip=$("ctip"),keys=["lInc","lDed","lPaid"],cols=["#4f7cff","#9b7bff","#94a3b8"];
+ tip.innerHTML=`<b>${esc(chartData.labels[i])}</b>`+chartData.S.map((s,j)=>`<div><i style="background:${cols[j]}"></i>${esc(t(keys[j]))}: <b style="display:inline">${esc(eur(s[i]))}</b></div>`).join("");
+ tip.hidden=false;const box=svg.parentElement.getBoundingClientRect();
+ tip.style.left=Math.max(90,Math.min(box.width-90,r.left-box.left+x(i)*(r.width/W)))+"px";
+ tip.style.top=(r.top-box.top+Math.min(...chartData.S.map(s=>y(s[i])))*(r.height/(svg.viewBox.baseVal.height||1))-10)+"px";
+}
+$("chart").addEventListener("pointermove",chartHover);
+$("chart").addEventListener("pointerleave",()=>{$("ctip").hidden=true;for(const id of ["cguide","cdot0","cdot1","cdot2"]){const e=$(id);if(e)e.setAttribute("opacity","0")}});
 function drawPie(){
  const svg=$("pie");if(svg.closest("[hidden]"))return;
  const W=svg.clientWidth||360,H=svg.clientHeight||230,rx=Math.min(W*0.42,170),ry=rx*0.5,dep=Math.max(14,rx*0.16),cx=W/2,cy=(H-dep)/2+4;
@@ -153,7 +209,7 @@ function drawPie(){
  }
  svg.innerHTML=`${defs}</defs><ellipse cx="${cx}" cy="${cy+dep+ry*0.18}" rx="${rx*1.02}" ry="${ry*0.9}" fill="rgba(15,23,42,.10)" filter="blur(6px)"/>${radial}${walls}${tops}${labels}`;
 }
-const chartRO=new ResizeObserver(()=>{drawChart();drawPie()});chartRO.observe($("chart"));chartRO.observe($("pie"));
+const chartRO=new ResizeObserver(()=>{drawChart();drawPie();drawSparks()});chartRO.observe($("chart"));chartRO.observe($("pie"));chartRO.observe($("s_inc"));
 
 /* ---------- duplicate check ---------- */
 const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g,"");

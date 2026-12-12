@@ -39,62 +39,80 @@ input:focus,select:focus{border-color:var(--violet);outline:none}
 <body>
 
 <style>
-.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
-nav.side{position:sticky;top:0;height:100vh;padding:calc(14px + env(safe-area-inset-top)) 0 14px 14px}
-nav.side .in{height:100%;display:flex;flex-direction:column;gap:4px;padding:16px 12px;border-radius:26px}
-.brand{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:800;letter-spacing:-.02em;padding:4px 10px 20px}
+.topbar{position:sticky;top:calc(10px + env(safe-area-inset-top));z-index:40;max-width:1180px;margin:calc(10px + env(safe-area-inset-top)) auto 0;display:flex;align-items:center;gap:12px;padding:8px 10px 8px 16px;border-radius:24px}
+.wrapx{padding:0 clamp(10px,2.4vw,28px)}
+.brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800;letter-spacing:-.02em;flex:none}
 .brand i{width:34px;height:34px;border-radius:11px;background:var(--grad);display:grid;place-items:center;font-style:normal;font-size:17px;color:#fff;box-shadow:0 6px 16px -6px rgba(79,124,255,.7)}
-nav.side a{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border-radius:14px;color:var(--mute);text-decoration:none;font-weight:600;transition:background .2s,color .2s}
-nav.side a svg{width:21px;height:21px;flex:none}
-nav.side a:hover{color:var(--ink);background:var(--soft)}
-nav.side a.on{background:var(--grad);color:#fff;box-shadow:0 8px 20px -8px rgba(79,124,255,.7)}
-nav.side .ver{margin-top:auto;font-size:13px;color:var(--mute);padding:0 12px}
-main{padding:calc(24px + env(safe-area-inset-top)) clamp(14px,3vw,36px) 120px;width:100%;max-width:1180px;margin:0 auto}
-.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:22px}
-.top h1{font-size:clamp(30px,4.4vw,40px)}
-.top .row select{min-height:40px;background:var(--card);box-shadow:var(--sh)}
+nav.pills{flex:1;display:flex;justify-content:center;gap:4px}
+nav.pills .in{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:18px}
+nav.pills a{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:14px;color:var(--mute);text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap;transition:background .2s,color .2s,box-shadow .2s}
+nav.pills a svg{width:18px;height:18px;flex:none}
+nav.pills a:hover{color:var(--ink)}
+nav.pills a.on{background:var(--solid);color:var(--ink);box-shadow:0 2px 10px -2px rgba(15,23,42,.18)}
+nav.pills a.on svg{color:var(--blue)}
+.tright{display:flex;align-items:center;gap:8px;flex:none}
+.tright select{min-height:40px;background:var(--soft);font-size:15px;padding:0 10px}
+main{padding:22px 0 120px;width:100%;max-width:1180px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:flex-end;justify-content:space-between;margin:10px 0 22px}
+.top h1{font-size:clamp(28px,4.2vw,40px)}
+.top p{margin:6px 0 0;color:var(--mute)}
 .upd{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:18px}
 .upd span{font-weight:600}
+@media(max-width:1020px){nav.pills a span{display:none}nav.pills a{padding:0 13px}}
 @media(max-width:860px){
- .app{grid-template-columns:minmax(0,1fr)}
- nav.side{position:fixed;inset:auto 12px calc(12px + env(safe-area-inset-bottom)) 12px;top:auto;height:auto;padding:0;z-index:30}
- nav.side .in{flex-direction:row;justify-content:space-around;padding:6px;border-radius:28px;gap:2px}
- nav.side .brand,nav.side .ver{display:none}
- nav.side a{flex:1;flex-direction:column;gap:2px;font-size:11px;padding:6px 2px;min-height:54px;justify-content:center;border-radius:22px}
+ .topbar{padding:8px 8px 8px 12px;-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--solid)}
+ nav.pills{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:50}
+ nav.pills .in{flex:1;justify-content:space-around;background:var(--card);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);box-shadow:var(--sh);border:1px solid var(--line);border-radius:28px;padding:6px}
+ nav.pills a{flex:1;flex-direction:column;gap:2px;font-size:11px;padding:6px 2px;min-height:54px;justify-content:center;border-radius:22px}
+ nav.pills a span{display:block}
+ nav.pills a.on{background:var(--grad);color:#fff}nav.pills a.on svg{color:#fff}
+ .tright{margin-left:auto}
+ .brand b{display:none}
 }
 </style>
-<div class="app">
-<nav class="side" aria-label="Main">
- <div class="in card">
- <div class="brand"><i>€</i>Acontable</div>
+<div class="wrapx">
+<header class="topbar card">
+ <div class="brand"><i>€</i><b>Acontable</b></div>
+ <nav class="pills" aria-label="Main"><div class="in">
  <a href="#home" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span data-i="home">Home</span></a>
  <a href="#scan" data-v="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></svg><span data-i="scan">Scan</span></a>
  <a href="#expenses" data-v="expenses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg><span data-i="expenses">Expenses</span></a>
  <a href="#income" data-v="income"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19l5-6 4 3 7-9M15 7h5v5"/></svg><span data-i="income">Income</span></a>
  <a href="#settings" data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg><span data-i="settings">Settings</span></a>
- <div class="ver" id="ver"></div>
+ </div></nav>
+ <div class="tright">
+  <select id="year" data-ia="year"></select>
+  <select id="langTop" data-ia="language"></select>
  </div>
-</nav>
+</header>
 <main>
  <div class="upd card" id="upd" hidden><span id="updMsg"></span><button class="pri" id="updBtn" type="button"></button></div>
  <div class="top">
-  <h1 id="title">Home</h1>
-  <div class="row">
-   <label class="row small mute" id="yearWrap"><span data-i="year">Year</span> <select id="year" data-ia="year"></select></label>
-   <select id="langTop" data-ia="language"></select>
-  </div>
+  <div><h1 id="title">Home</h1><p id="sub" hidden></p></div>
  </div>
 
 <style>
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:16px}
-.kpi span{display:block;font-size:14px;color:var(--mute);font-weight:500}
-.kpi strong{display:block;font-size:clamp(26px,3.2vw,36px);font-weight:800;letter-spacing:-.03em;margin:4px 0 2px}
-.kpi small{color:var(--mute);font-size:13px}
-.kpi .ico{float:right;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;margin:-2px -2px 0 8px}
-.kpi.big strong{font-size:clamp(30px,3.8vw,42px)}
-.g1{background:linear-gradient(135deg,#22c38e,#4fd1c5)}.g2{background:var(--grad)}.g3{background:linear-gradient(135deg,#ff8a5c,#ff5c8a)}
+.kpi{display:flex;flex-direction:column;padding:18px 18px 12px}
+.kh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kh span{font-size:14px;color:var(--mute);font-weight:600}
+.kpi strong{display:block;font-size:clamp(24px,2.8vw,32px);font-weight:800;letter-spacing:-.03em;margin:6px 0 4px}
+.kpi.big strong{font-size:clamp(30px,3.6vw,40px)}
+.kf{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-height:22px}
+.kf small{color:var(--mute);font-size:13px}
+.kpi .ico{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:#fff;flex:none}
+.spark{width:100%;height:52px;margin-top:10px;display:block;overflow:visible}
+.kpi.big .spark{height:64px}
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--soft);color:var(--mute)}
+.badge.up{background:light-dark(#e3f8f0,#123a2d);color:light-dark(#0f8a5f,#5fe0b0)}
+.badge.down{background:light-dark(#ffe8ee,#3a1426);color:light-dark(#c93c66,#ff8fb0)}
+.g1{background:linear-gradient(135deg,#22c38e,#4fd1c5)}.g2{background:var(--grad)}.g3{background:linear-gradient(135deg,#ff8a5c,#ff5c8a)}.g4{background:linear-gradient(135deg,#38bdf8,#4f7cff)}.g5{background:linear-gradient(135deg,#9b7bff,#c084fc)}.g6{background:linear-gradient(135deg,#fbbf24,#ff8a5c)}
 .inc strong{background:linear-gradient(135deg,#16a374,#22c38e);-webkit-background-clip:text;background-clip:text;color:transparent}
 .ded strong{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.chartbox{position:relative}
+.ctip{position:absolute;pointer-events:none;background:var(--solid);box-shadow:var(--sh);border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-size:13px;white-space:nowrap;transform:translate(-50%,-100%);transition:left .12s,top .12s}
+.ctip b{display:block;margin-bottom:2px}
+.ctip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
 @media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.kpi.big:first-child{grid-column:1/-1}}
 .rings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:6px}
 .ring{display:flex;align-items:center;gap:14px}
@@ -105,7 +123,7 @@ main{padding:calc(24px + env(safe-area-inset-top)) clamp(14px,3vw,36px) 120px;wi
 .dash{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;margin:16px 0}
 @media(max-width:1000px){.dash{grid-template-columns:minmax(0,1fr)}}
 .card h2{font-size:19px;margin-bottom:14px}
-#chart{width:100%;height:290px;display:block}
+#chart{width:100%;height:clamp(260px,30vw,370px);display:block}
 .legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mute);margin-top:8px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 #pie{width:100%;height:230px;display:block}
@@ -118,16 +136,16 @@ main{padding:calc(24px + env(safe-area-inset-top)) clamp(14px,3vw,36px) 120px;wi
 </style>
 <section id="v-home" data-title="tHome">
  <div class="kpis">
-  <div class="card kpi big inc lift"><i class="ico g1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 19l5-6 4 3 7-9"/></svg></i><span data-i="kInc"></span><strong id="kInc">€0</strong><small id="kIncN"></small></div>
-  <div class="card kpi big ded lift"><i class="ico g2"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12l4 4 10-10"/></svg></i><span data-i="kDed"></span><strong id="kDed">€0</strong><small data-i="kDedS"></small></div>
-  <div class="card kpi big lift"><i class="ico g3"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v18M17 7.5C17 5.6 14.8 4.5 12 4.5S7 5.6 7 7.7c0 4.6 10 2.4 10 7.3 0 2.2-2.2 3.5-5 3.5s-5-1.2-5-3.2"/></svg></i><span data-i="kProf"></span><strong id="kProf">€0</strong><small data-i="kProfS"></small></div>
-  <div class="card kpi lift"><span data-i="kExp"></span><strong id="kExp">€0</strong><small id="kExpN"></small></div>
-  <div class="card kpi lift"><span data-i="kVat"></span><strong id="kVat">€0</strong><small id="kVatN"></small></div>
-  <div class="card kpi lift"><span data-i="kSave"></span><strong id="kSave">€0</strong><small id="kSaveN"></small></div>
+  <div class="card kpi lift big inc"><div class="kh"><span data-i="kInc"></span><i class="ico g1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19l5-6 4 3 7-9"/></svg></i></div><strong id="kInc">€0</strong><div class="kf"><b class="badge" id="b_inc" hidden></b><small id="kIncN"></small></div><svg class="spark" id="s_inc" aria-hidden="true"></svg></div>
+  <div class="card kpi lift big ded"><div class="kh"><span data-i="kDed"></span><i class="ico g2"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"/></svg></i></div><strong id="kDed">€0</strong><div class="kf"><b class="badge" id="b_ded" hidden></b><small data-i="kDedS"></small></div><svg class="spark" id="s_ded" aria-hidden="true"></svg></div>
+  <div class="card kpi lift big"><div class="kh"><span data-i="kProf"></span><i class="ico g3"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M17 7.5C17 5.6 14.8 4.5 12 4.5S7 5.6 7 7.7c0 4.6 10 2.4 10 7.3 0 2.2-2.2 3.5-5 3.5s-5-1.2-5-3.2"/></svg></i></div><strong id="kProf">€0</strong><div class="kf"><b class="badge" id="b_prof" hidden></b><small data-i="kProfS"></small></div><svg class="spark" id="s_prof" aria-hidden="true"></svg></div>
+  <div class="card kpi lift "><div class="kh"><span data-i="kExp"></span><i class="ico g4"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></i></div><strong id="kExp">€0</strong><div class="kf"><b class="badge" id="b_exp" hidden></b><small id="kExpN"></small></div><svg class="spark" id="s_exp" aria-hidden="true"></svg></div>
+  <div class="card kpi lift "><div class="kh"><span data-i="kVat"></span><i class="ico g5"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 8h.01M16 16h.01"/><circle cx="8" cy="8" r="2"/><circle cx="16" cy="16" r="2"/></svg></i></div><strong id="kVat">€0</strong><div class="kf"><b class="badge" id="b_vat" hidden></b><small id="kVatN"></small></div><svg class="spark" id="s_vat" aria-hidden="true"></svg></div>
+  <div class="card kpi lift "><div class="kh"><span data-i="kSave"></span><i class="ico g6"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 5 5.6.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.6-.8z"/></svg></i></div><strong id="kSave">€0</strong><div class="kf"><b class="badge" id="b_save" hidden></b><small id="kSaveN"></small></div><svg class="spark" id="s_save" aria-hidden="true"></svg></div>
  </div>
  <div class="card"><h2 data-i="glance"></h2><div class="rings" id="rings"></div></div>
  <div class="dash">
-  <div class="card"><h2 data-i="month"></h2><svg id="chart" role="img" data-ia="month"></svg>
+  <div class="card chartbox"><h2 data-i="month"></h2><svg id="chart" role="img" data-ia="month"></svg><div class="ctip" id="ctip" hidden></div>
    <div class="legend"><span><i style="background:var(--blue)"></i><span data-i="lInc"></span></span><span><i style="background:var(--violet)"></i><span data-i="lDed"></span></span><span><i style="background:#c7d2fe"></i><span data-i="lPaid"></span></span></div></div>
   <div class="card"><h2 data-i="cats"></h2><svg id="pie" role="img" data-ia="cats"></svg><div class="plist" id="plist"></div></div>
  </div>
@@ -290,6 +308,7 @@ tr.hit{outline:3px solid var(--violet);outline-offset:-3px;animation:pulse 1s ea
  </div>
  <div class="card">
   <h2 data-i="updT"></h2>
+  <p class="note"><b id="ver"></b></p>
   <p class="note" id="updInfo" data-i="updInfo"></p>
   <button class="sec" id="updCheck" type="button" data-i="updCheck"></button>
  </div>
