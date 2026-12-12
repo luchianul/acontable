@@ -32,6 +32,6 @@ This is a helper, not tax advice.
 
 ## Building
 
-Every push to `main` builds the Windows exe and Android apk in GitHub Actions (downloadable from the run). Pushing a tag `vX.Y.Z` also publishes them as a Release.
+Every push to `main` builds the Windows exe and Android apk in GitHub Actions and publishes them as the Release for the version in `package.json` (raise `version` there for a new release). The workflow file is `.github/workflows/build.yml`.
 
 Local: `npm ci`, then `npm start` (desktop), `npm run build:win`, or `npm run build:android` followed by an Android Studio / Gradle build. Tests: `npm test`.
