@@ -200,7 +200,7 @@ main{padding:0 0 120px;width:100%;max-width:1180px;margin:0 auto}
     <label class="pri btn" for="cam" data-i="photo"></label>
     <label class="sec btn" for="file" data-i="choose"></label>
    </div>
-   <input id="file" type="file" accept="image/*,application/pdf" hidden>
+   <input id="file" type="file" accept="image/*,application/pdf,.xml,text/xml,application/xml" hidden>
    <input id="cam" type="file" accept="image/*" capture="environment" hidden>
    <p class="status" id="status" role="status"></p>
   </div>
@@ -300,8 +300,26 @@ tr.hit{outline:3px solid var(--violet);outline-offset:-3px;animation:pulse 1s ea
    <label><span data-i="vatSt"></span><select id="vatStatus"><option value="reg" data-i="vatReg"></option><option value="exempt" data-i="vatExO"></option></select></label>
    <label><span data-i="car"></span><select id="carType"><option value="100" data-i="car100"></option><option value="50" data-i="car50"></option><option value="0" data-i="car0"></option><option value="custom" data-i="carC"></option></select></label>
    <label id="carCustomWrap" hidden><span data-i="carCL"></span><input id="carCustom" type="number" min="0" max="120" inputmode="numeric"></label>
+   <label><span data-i="myVat"></span><input id="myVat" placeholder="BE0123456789" autocomplete="off" spellcheck="false"></label>
    <label><span data-i="bracket"></span><select id="rate"><option value="0.25">25%</option><option value="0.40">40%</option><option value="0.45">45%</option><option value="0.50">50%</option></select></label>
   </div>
+ </div>
+ <div class="card" id="mailCard">
+  <h2 data-i="mailT"></h2>
+  <p class="note" data-i="mailNote"></p>
+  <div id="mailDesk" hidden>
+   <div class="sets">
+    <label><span data-i="mailUser"></span><input id="mUser" type="email" placeholder="name@gmail.com" autocomplete="off"></label>
+    <label><span data-i="mailPass"></span><input id="mPass" type="password" autocomplete="off" spellcheck="false"></label>
+    <label><span data-i="mailFrom"></span><input id="mFrom" autocomplete="off" spellcheck="false"></label>
+    <label><span data-i="mailSince"></span><input id="mSince" type="date"></label>
+   </div>
+   <label class="row small" style="margin:12px 0"><input id="mAuto" type="checkbox" style="min-height:0;width:20px;height:20px"> <span data-i="mailAuto"></span></label>
+   <div class="row"><button class="pri" id="mSave" type="button" data-i="mailSave"></button></div>
+   <p class="status" id="mStatus" role="status"></p>
+   <p class="note" data-i="mailHow"></p>
+  </div>
+  <p class="note" id="mailPhone" data-i="mailPhone"></p>
  </div>
  <div class="card">
   <h2 data-i="readT"></h2>
@@ -339,6 +357,7 @@ tr.hit{outline:3px solid var(--violet);outline-offset:-3px;animation:pulse 1s ea
 <script src="vendor/pdf.min.js"></script>
 <script src="vendor/tesseract/tesseract.min.js"></script>
 <script src="parse.js"></script>
+<script src="ubl.js"></script>
 <script src="app.js"></script>
 <script src="update.js"></script>
 </body>

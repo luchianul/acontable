@@ -47,6 +47,27 @@ function setupUpdates() {
   setTimeout(check, 5000);
   setInterval(check, 30 * 60 * 1000);
 }
+/* ---------- invoices from Gmail ---------- */
+const mail = require("./mail");
+let mailBusy = false;
+async function mailSync(manual) {
+  if (mailBusy || !win || win.isDestroyed()) return;
+  if (!manual && !mail.isAuto()) return;
+  mailBusy = true;
+  win.webContents.send("mail:status", { state: "busy" });
+  try {
+    const r = await mail.fetchNew();
+    win.webContents.send("mail:items", r);   // the window saves them, then calls mail:ack
+  } catch (e) {
+    const cfg = mail.fail(e.code, e.message);
+    win.webContents.send("mail:status", { state: "error", code: e.code || "net", message: String(e.message || e), cfg });
+  } finally { mailBusy = false; }
+}
+ipcMain.handle("mail:get", () => mail.getConfig());
+ipcMain.handle("mail:set", (_e, v) => mail.setConfig(v || {}));
+ipcMain.handle("mail:ack", (_e, v) => mail.ack(v || {}));
+ipcMain.on("mail:sync", () => mailSync(true));
+
 ipcMain.on("upd:check", () => { if (updater) updater.checkForUpdates().catch(() => {}); else send({ state: "none" }); });
 ipcMain.on("upd:install", () => { if (updater) updater.quitAndInstall(false, true); });
 
@@ -59,6 +80,8 @@ app.whenReady().then(() => {
   });
   createWindow();
   setupUpdates();
+  setTimeout(() => mailSync(false), 15000);
+  setInterval(() => mailSync(false), 10 * 60 * 1000);
   app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 

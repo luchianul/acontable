@@ -12,8 +12,8 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const today=()=>new Date().toLocaleDateString("sv-SE");
 const fmtD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"")?new Date(d+"T12:00:00").toLocaleDateString(I18N.locale,{day:"numeric",month:"short",year:"numeric"}):(d||"");
 const KEY="acontable.v1";
-const SET_KEYS=["vatStatus","carType","carCustom","rate","apiKey","model","engine"];
-let st={set:{vatStatus:"reg",carType:"100",carCustom:75,rate:"0.50",apiKey:"",model:"claude-sonnet-5-5",engine:"auto",year:String(new Date().getFullYear())},items:[],income:[]};
+const SET_KEYS=["vatStatus","carType","carCustom","rate","apiKey","model","engine","myVat"];
+let st={set:{myVat:"",vatStatus:"reg",carType:"100",carCustom:75,rate:"0.50",apiKey:"",model:"claude-sonnet-5-5",engine:"auto",year:String(new Date().getFullYear())},items:[],income:[]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)st={set:{...st.set,...s.set},items:s.items,income:s.income||[]}}catch(e){}
 st.items.forEach((x,i)=>{if(!x.id)x.id=Date.now()-i});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
@@ -469,6 +469,15 @@ function fill(v){
 }
 async function scan(file){
  editing=null;formLabels();
+ if(/\.xml$/i.test(file.name||"")||/xml/.test(file.type||"")){
+  let d;try{d=AcUBL.parse(await file.text())}catch(e){$("status").textContent=t("stXmlBad");return}
+  let dir=dirOf(d);
+  if(!dir){dir=mode;st.set.myVat=dir==="exp"?d.customer.vat||d.customer.id:d.supplier.vat||d.supplier.id;save();loadSettings()}
+  const it=fromUBL(d,dir);setMode(dir);
+  $("dropInner").innerHTML=`<b>${esc(it.vendor||it.client)}</b><span class="mute">Peppol · ${esc(d.inv)} · ${esc(fmtD(d.date))}</span>`;
+  fill({vendor:it.vendor||it.client,date:it.date,total:it.total,vat:it.vat,description:it.desc,invoice_number:it.inv,category:it.cat});
+  $("status").textContent=t(dupOf?"stDupScan":"stXml");return;
+ }
  $("status").textContent=t("stPrep");
  let img;
  try{img=await toInput(file)}catch(e){$("status").textContent=t("stOpen");return}
@@ -489,6 +498,54 @@ async function scan(file){
   const v=await readOffline(img);fill(v);
   $("status").textContent=note+t(dupOf?"stDupScan":v.total?"stOff":"stNoTotal");
  }catch(e){$("status").textContent=note+t("stFail")}
+}
+
+/* ---------- e-invoices (Peppol XML) ---------- */
+const myId=()=>AcUBL.digits(st.set.myVat);
+function dirOf(d){const m=myId();if(!m)return null;if(d.supplier.id===m)return"inc";if(d.customer.id===m)return"exp";return null}
+function fromUBL(d,dir){
+ const desc=[...new Set(d.items)].join(", ").slice(0,80);
+ const base={inv:d.inv,date:d.date,total:d.total.toFixed(2),vat:d.vat.toFixed(2),desc,src:"peppol"};
+ if(dir==="inc")return{...base,client:d.customer.name};
+ const cat=AcParse.classify(d.supplier.name+" "+d.items.join(" "))||"office";
+ const c=CATS.find(x=>x.id===cat)||CATS[0];
+ return{...base,vendor:d.supplier.name,cat,pro:String(c.pro||100)};
+}
+function importDocs(docs){
+ if(!myId()){const g=AcUBL.guessMyId(docs);if(g){st.set.myVat="BE0"+g.padStart(9,"0");loadSettings()}}
+ let e=0,i=0,skip=0,unk=0;
+ for(const d of docs){
+  const dir=dirOf(d);if(!dir){unk++;continue}
+  const it=fromUBL(d,dir),L=dir==="exp"?st.items:st.income;
+  if(L.some(x=>isDup(it,x))){skip++;continue}
+  L.unshift({...it,id:Date.now()+Math.floor(Math.random()*1000)});dir==="exp"?e++:i++;
+ }
+ save();fillYears();render();
+ return{e,i,skip,unk};
+}
+const D=window.acDesktop;
+if(D&&D.mail){
+ $("mailDesk").hidden=false;$("mailPhone").hidden=true;
+ const showCfg=c=>{
+  $("mUser").value=c.user||"";$("mFrom").value=c.from||"efact.be";$("mSince").value=c.since||"";$("mAuto").checked=!!c.auto;
+  $("mPass").value="";$("mPass").placeholder=c.hasPass?t("mailPassSaved"):"xxxx xxxx xxxx xxxx";
+  $("mStatus").textContent=c.lastError?(c.lastError==="auth"?t("mailErrAuth"):t("mailErr",{m:c.lastError})):c.lastRun?t("mailLast",{d:new Date(c.lastRun).toLocaleString(I18N.locale),n:c.lastNew||0}):t("mailNever");
+ };
+ D.mail.get().then(showCfg);
+ $("mSave").addEventListener("click",async()=>{
+  const c=await D.mail.set({user:$("mUser").value,pass:$("mPass").value,from:$("mFrom").value,since:$("mSince").value,auto:$("mAuto").checked});
+  showCfg(c);if(c.user&&c.hasPass)D.mail.sync();
+ });
+ D.mail.onStatus(s=>{
+  if(s.state==="busy")$("mStatus").textContent=t("mailBusy");
+  if(s.state==="error"){$("mStatus").textContent=s.code==="auth"?t("mailErrAuth"):s.code==="config"?t("mailNever"):t("mailErr",{m:s.message})}
+ });
+ D.mail.onItems(async r=>{
+  const docs=[];for(const x of r.items){try{docs.push(AcUBL.parse(x.xml))}catch(e){}}
+  const res=importDocs(docs);
+  const c=await D.mail.ack({maxUid:r.maxUid,box:r.box,validity:r.validity,added:res.e+res.i});showCfg(c);
+  if(res.e+res.i)AcUI.banner(t("mailNew",{n:res.e+res.i,e:res.e,i:res.i}),t("mailShow"),()=>{$("upd").hidden=true;location.hash=res.e?"expenses":"income"});
+ });
 }
 
 /* ---------- shared with update.js ---------- */

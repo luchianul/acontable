@@ -5,5 +5,13 @@ contextBridge.exposeInMainWorld("acDesktop", {
   portable: !!process.env.PORTABLE_EXECUTABLE_DIR,
   check: () => ipcRenderer.send("upd:check"),
   install: () => ipcRenderer.send("upd:install"),
-  onStatus: cb => ipcRenderer.on("upd:status", (_e, s) => cb(s))
+  onStatus: cb => ipcRenderer.on("upd:status", (_e, s) => cb(s)),
+  mail: {
+    get: () => ipcRenderer.invoke("mail:get"),
+    set: v => ipcRenderer.invoke("mail:set", v),
+    ack: v => ipcRenderer.invoke("mail:ack", v),
+    sync: () => ipcRenderer.send("mail:sync"),
+    onItems: cb => ipcRenderer.on("mail:items", (_e, r) => cb(r)),
+    onStatus: cb => ipcRenderer.on("mail:status", (_e, s) => cb(s))
+  }
 });

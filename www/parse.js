@@ -175,7 +175,8 @@
     };
   }
 
-  const api = { parse, amounts, datesIn };
+  function classify(text) { for (const [id, re] of CATS) if (re.test(text || "")) return id; return ""; }
+  const api = { parse, amounts, datesIn, classify };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.AcParse = api;
 })(typeof window !== "undefined" ? window : globalThis);

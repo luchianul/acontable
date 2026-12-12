@@ -4,3 +4,4 @@ android/
 www/vendor/
 *.log
 www/version.js
+test/fixtures/private/
