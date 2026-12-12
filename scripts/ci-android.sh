@@ -35,6 +35,15 @@ export ANDROID_HOME="$SDK" ANDROID_SDK_ROOT="$SDK"
 echo "::notice title=Android SDK::$SDK"
 (yes | "$SM" --licenses > /dev/null 2>&1) || true
 
+# --- fixed signing key, so a new APK installs over the old one ---
+if [ -n "${ANDROID_DEBUG_KEYSTORE:-}" ]; then
+  mkdir -p "$HOME/.android"
+  echo "$ANDROID_DEBUG_KEYSTORE" | base64 -d > "$HOME/.android/debug.keystore"
+  echo "::notice title=Signing::APK signed with the app's fixed key"
+else
+  echo "::warning title=Signing::Secret ANDROID_DEBUG_KEYSTORE missing - this APK will not install over a previous one"
+fi
+
 # --- web app + Capacitor project ---
 step "npm ci" npm ci
 step "Tests" npm test
@@ -51,10 +60,14 @@ pip install --quiet pillow > /dev/null 2>&1 || true
 step "App icons" python3 scripts/icons.py --android
 
 VERSION=$(node -p "require('./package.json').version")
-sed -i "s/versionCode [0-9]*/versionCode ${GITHUB_RUN_NUMBER:-1}/; s/versionName \"[^\"]*\"/versionName \"$VERSION\"/" android/app/build.gradle
+NATIVE=$(node -p "require('./package.json').nativeLevel || 1")
+# versionName ends in -n<level>: the app compares it with the web update's level
+sed -i "s/versionCode [0-9]*/versionCode ${GITHUB_RUN_NUMBER:-1}/; s/versionName \"[^\"]*\"/versionName \"$VERSION-n$NATIVE\"/" android/app/build.gradle
 chmod +x android/gradlew
 step "Gradle build" bash -c "cd android && ./gradlew assembleDebug --no-daemon --stacktrace"
 
-mkdir -p dist
-cp android/app/build/outputs/apk/debug/app-debug.apk "dist/Acontable-$VERSION.apk"
-echo "::notice title=APK::dist/Acontable-$VERSION.apk"
+mkdir -p dist/release
+cp android/app/build/outputs/apk/debug/app-debug.apk "dist/release/Acontable-$VERSION.apk"
+# live-update bundle: the whole web app, index.html at the root of the zip
+step "Web update bundle" bash -c "cd www && zip -qr ../dist/release/acontable-web-$VERSION-n$NATIVE.zip ."
+ls -la dist/release

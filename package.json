@@ -1,6 +1,6 @@
 {
   "name": "acontable",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Scan bills and see what you can deduct as a self-employed person in Belgium",
   "main": "electron/main.js",
   "author": "luchianul",
@@ -16,15 +16,38 @@
   "build": {
     "appId": "be.acontable.app",
     "productName": "Acontable",
-    "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["electron/**", "www/**", "package.json"],
-    "win": { "target": ["nsis", "portable"], "icon": "build/icon.png" },
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**",
+      "www/**",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.png"
+    },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "artifactName": "Acontable-Setup-${version}.${ext}"
     },
-    "portable": { "artifactName": "Acontable-Portable-${version}.${ext}" }
+    "portable": {
+      "artifactName": "Acontable-Portable-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "luchianul",
+        "repo": "acontable",
+        "releaseType": "release"
+      }
+    ]
   },
   "devDependencies": {
     "@capacitor/android": "^9.2.0",
@@ -32,6 +55,7 @@
     "@capacitor/core": "^9.2.0",
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/share": "^9.0.2",
+    "@capgo/capacitor-updater": "9.1.1",
     "@tesseract.js-data/eng": "1.0.0",
     "@tesseract.js-data/fra": "1.0.0",
     "@tesseract.js-data/nld": "1.0.0",
@@ -39,5 +63,9 @@
     "electron-builder": "^26.18.0",
     "pdfjs-dist": "3.11.174",
     "tesseract.js": "^7.0.0"
+  },
+  "nativeLevel": 1,
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

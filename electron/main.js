@@ -1,6 +1,7 @@
 // Windows / desktop shell: shows www/ in a window, served from app:// so that
 // workers, fetch and the clipboard behave like on a normal secure web page.
-const { app, BrowserWindow, protocol, net, shell } = require("electron");
+// Installed copies update themselves from the GitHub releases (electron-updater).
+const { app, BrowserWindow, protocol, net, shell, ipcMain } = require("electron");
 const path = require("path");
 const { pathToFileURL } = require("url");
 
@@ -9,23 +10,45 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 const WWW = path.join(__dirname, "..", "www");
+const portable = !!process.env.PORTABLE_EXECUTABLE_DIR;
+let win = null;
 
 function createWindow() {
-  const win = new BrowserWindow({
-    width: 1200,
-    height: 860,
+  win = new BrowserWindow({
+    width: 1280,
+    height: 880,
     minWidth: 380,
     title: "Acontable",
     autoHideMenuBar: true,
-    webPreferences: { contextIsolation: true, sandbox: true }
+    webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, "preload.js") }
   });
-  // open outside links (e.g. console.anthropic.com) in the normal browser
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("https://")) shell.openExternal(url);
     return { action: "deny" };
   });
   win.loadURL("app://local/index.html");
 }
+
+/* ---------- updates ---------- */
+const send = s => { if (win && !win.isDestroyed()) win.webContents.send("upd:status", s); };
+let updater = null;
+function setupUpdates() {
+  if (portable || !app.isPackaged) return;
+  const { autoUpdater } = require("electron-updater");
+  updater = autoUpdater;
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;   // also installs when you simply close the app
+  autoUpdater.on("update-available", i => send({ state: "available", version: i.version }));
+  autoUpdater.on("update-not-available", () => send({ state: "none" }));
+  autoUpdater.on("download-progress", p => send({ state: "progress", percent: Math.round(p.percent) }));
+  autoUpdater.on("update-downloaded", i => send({ state: "downloaded", version: i.version }));
+  autoUpdater.on("error", e => send({ state: "error", message: String(e && e.message || e) }));
+  const check = () => autoUpdater.checkForUpdates().catch(() => {});
+  setTimeout(check, 5000);
+  setInterval(check, 30 * 60 * 1000);
+}
+ipcMain.on("upd:check", () => { if (updater) updater.checkForUpdates().catch(() => {}); else send({ state: "none" }); });
+ipcMain.on("upd:install", () => { if (updater) updater.quitAndInstall(false, true); });
 
 app.whenReady().then(() => {
   protocol.handle("app", req => {
@@ -35,6 +58,7 @@ app.whenReady().then(() => {
     return net.fetch(pathToFileURL(file).toString());
   });
   createWindow();
+  setupUpdates();
   app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 

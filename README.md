@@ -9,6 +9,12 @@ Go to **Releases** and take:
 - **Windows:** `Acontable-Setup-x.y.z.exe` (installer) or `Acontable-Portable-x.y.z.exe` (no install). Windows may warn that the app is unknown because it is not signed: choose *More info → Run anyway*.
 - **Android:** `Acontable-x.y.z.apk`. Open it on the phone and allow installing apps from this source once.
 
+## Automatic updates
+
+- **Windows (installed with Setup):** the app checks GitHub every 30 minutes, downloads a new version by itself and asks to restart (or installs it when you close the app).
+- **Android:** the app part updates itself from the release (`acontable-web-*.zip`), used the next time the app opens. Only when the Android shell changes (`nativeLevel` in package.json) the app shows a button to download the new APK.
+- **Portable exe:** shows a banner with a link to the new installer.
+
 ## Reading bills
 
 - **With an Anthropic API key** (Settings → *Bill reading settings*): the bill is read by Claude. Best quality, also for photos of crumpled receipts. Costs usually less than €0.01 per bill, billed by Anthropic to your key. The key stays on the device.

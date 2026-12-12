@@ -31,4 +31,8 @@ for (const lang of ["fra", "nld", "eng"]) {
   fs.mkdirSync(out("tessdata"), { recursive: true });
   fs.writeFileSync(out(`tessdata/${lang}.traineddata`), zlib.gunzipSync(gz));
 }
-console.log("vendor files copied to www/vendor");
+// version.js: lets the app know its own version (used by the updater)
+const pkg = require(path.join(root, "package.json"));
+fs.writeFileSync(path.join(root, "www", "version.js"),
+  `window.APP_VERSION=${JSON.stringify(pkg.version)};window.NATIVE_LEVEL=${Number(pkg.nativeLevel) || 1};\n`);
+console.log("vendor files copied to www/vendor, version " + pkg.version);
