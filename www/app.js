@@ -1,27 +1,16 @@
 {
 const CATS=[
- {id:"office",n:"Office supplies, software, subscriptions",d:100,v:100,t:"Fully deductible."},
- {id:"it",n:"Computer, phone, equipment",d:100,v:100,t:"Over ~€1,000: depreciate over 3–5 years."},
- {id:"telecom",n:"Phone & internet bill",d:100,v:100,pro:75,t:"Only your professional share (often 50–75%)."},
- {id:"resto",n:"Restaurant — business meal",d:69,v:0,t:"69% deductible; VAT on restaurant meals is not recoverable."},
- {id:"recep",n:"Reception, drinks, events for clients",d:50,v:0,t:"50% deductible; VAT not recoverable."},
- {id:"gift",n:"Business gift",d:50,v:100,t:"50% deductible; VAT back only if the gift is ≤ €50 excl. VAT."},
- {id:"car",n:"Car: fuel, charging, repairs, parking, leasing",d:"car",v:50,t:"% depends on your car (Settings); VAT back max 50%."},
- {id:"travel",n:"Train, bus, taxi, plane",d:100,v:100,t:"Fully deductible."},
- {id:"hotel",n:"Hotel — business trip",d:100,v:100,t:"Fully deductible."},
- {id:"train",n:"Training, books, courses",d:100,v:100,t:"Fully deductible."},
- {id:"fees",n:"Accountant, bank, insurance, memberships",d:100,v:100,t:"Fully deductible."},
- {id:"workwear",n:"Specific work clothing",d:100,v:100,t:"Only clothing you can't wear privately (safety gear, uniform)."},
- {id:"home",n:"Home office: energy, rent, water",d:100,v:100,pro:20,t:"Only your office share of the home (e.g. by surface)."},
- {id:"private",n:"Private / not deductible",d:0,v:0,t:"Groceries, normal clothes, fines, private meals: 0%."}
+ {id:"office",d:100,v:100},{id:"it",d:100,v:100},{id:"telecom",d:100,v:100,pro:75},{id:"resto",d:69,v:0},
+ {id:"recep",d:50,v:0},{id:"gift",d:50,v:100},{id:"car",d:"car",v:50},{id:"travel",d:100,v:100},{id:"hotel",d:100,v:100},
+ {id:"train",d:100,v:100},{id:"fees",d:100,v:100},{id:"workwear",d:100,v:100},{id:"home",d:100,v:100,pro:20},{id:"private",d:0,v:0}
 ];
-const SHORT={office:"Office",it:"IT",telecom:"Phone & internet",resto:"Restaurant",recep:"Reception",gift:"Gifts",car:"Car",travel:"Transport",hotel:"Hotel",train:"Training",fees:"Fees & insurance",workwear:"Work clothing",home:"Home office",private:"Private"};
-const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const catN=id=>I18N.cat(id,0),catS=id=>I18N.cat(id,1),catT=id=>I18N.cat(id,2);
 const $=id=>document.getElementById(id);
-const eur=x=>"€"+(Math.round((x||0)*100)/100).toLocaleString("nl-BE",{minimumFractionDigits:2,maximumFractionDigits:2});
-const eur0=x=>"€"+Math.round(x||0).toLocaleString("nl-BE");
+const eur=x=>(x<0?"−":"")+"€"+Math.abs(Math.round((x||0)*100)/100).toLocaleString("nl-BE",{minimumFractionDigits:2,maximumFractionDigits:2});
+const eur0=x=>(Math.round(x||0)<0?"−":"")+"€"+Math.abs(Math.round(x||0)).toLocaleString("nl-BE");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=()=>new Date().toLocaleDateString("sv-SE");
+const fmtD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"")?new Date(d+"T12:00:00").toLocaleDateString(I18N.locale,{day:"numeric",month:"short",year:"numeric"}):(d||"");
 const KEY="acontable.v1";
 const SET_KEYS=["vatStatus","carType","carCustom","rate","apiKey","model","engine"];
 let st={set:{vatStatus:"reg",carType:"100",carCustom:75,rate:"0.50",apiKey:"",model:"claude-sonnet-5-5",engine:"auto",year:String(new Date().getFullYear())},items:[],income:[]};
@@ -44,6 +33,21 @@ function calc(it){
 }
 const net=x=>(+x.total||0)-(+x.vat||0);
 
+/* ---------- language ---------- */
+function langOpts(){return I18N.langs.map(l=>`<option value="${l}">${I18N.names[l]}</option>`).join("")}
+for(const id of ["lang","langTop"]){$(id).innerHTML=langOpts();$(id).value=I18N.lang;$(id).addEventListener("change",e=>setLang(e.target.value))}
+function setLang(l){I18N.set(l);$("lang").value=l;$("langTop").value=l;fillStatic();route()}
+function fillStatic(){
+ I18N.apply();
+ $("cat").innerHTML=CATS.map(c=>`<option value="${c.id}">${esc(catN(c.id))}</option>`).join("");
+ const cv=$("eCat").value;$("eCat").innerHTML=`<option value="">${esc(t("allCats"))}</option>`+CATS.map(c=>`<option value="${c.id}">${esc(catS(c.id))}</option>`).join("");$("eCat").value=cv;
+ const mo=`<option value="">${esc(t("allMonths"))}</option>`+I18N.months().map((m,i)=>`<option value="${String(i+1).padStart(2,"0")}">${esc(m)}</option>`).join("");
+ for(const id of ["eMonth","iMonth"]){const v=$(id).value;$(id).innerHTML=mo;$(id).value=v}
+ $("ver").textContent=t("version",{v:window.APP_VERSION||"dev"});
+ if(!$("dropInner").querySelector("img"))$("dropInner").innerHTML=`<b>${esc(t("drop"))}</b><span class="mute">${esc(t("dropSub"))}</span>`;
+ fillYears();setMode(mode);
+}
+
 /* ---------- year + routing ---------- */
 const inYear=d=>st.set.year==="all"||String(d||"").slice(0,4)===st.set.year;
 function years(){
@@ -52,7 +56,7 @@ function years(){
  return [...ys].sort().reverse();
 }
 function fillYears(){
- $("year").innerHTML=years().map(y=>`<option>${y}</option>`).join("")+`<option value="all">All years</option>`;
+ $("year").innerHTML=years().map(y=>`<option>${y}</option>`).join("")+`<option value="all">${esc(t("allYears"))}</option>`;
  if(![...$("year").options].some(o=>o.value===st.set.year))st.set.year=years()[0];
  $("year").value=st.set.year;
 }
@@ -63,55 +67,93 @@ function route(){
  const h=location.hash.slice(1);view=VIEWS.includes(h)?h:"home";
  for(const v of VIEWS)$("v-"+v).hidden=v!==view;
  for(const a of document.querySelectorAll("nav.side a"))a.classList.toggle("on",a.dataset.v===view);
- $("title").textContent=$("v-"+view).dataset.title;
- $("year").parentElement.hidden=view==="scan"||view==="settings";
+ $("title").textContent=t($("v-"+view).dataset.title);
+ $("yearWrap").hidden=view==="scan"||view==="settings";
  render();window.scrollTo(0,0);
 }
 addEventListener("hashchange",route);
 function render(){if(view==="home")home();if(view==="expenses")expTable();if(view==="income")incTable();if(view==="settings")rulesTable()}
 
 /* ---------- home ---------- */
+const PAL=[["#8fb0ff","#4f7cff","#3557c7"],["#cdbcff","#9b7bff","#6f50d6"],["#8be3f7","#38bdf8","#1d8fc0"],["#ffadc8","#ff5c8a","#c93c66"],["#8ef0c9","#22c38e","#178f67"],["#ffdc95","#fbbf24","#c48f0f"],["#d5dbe7","#94a3b8","#64748b"]];
 function home(){
  const E=st.items.filter(x=>inYear(x.date)),I=st.income.filter(x=>inYear(x.date));
- let paid=0,ded=0,vb=0;for(const x of E){const r=calc(x);paid+=+x.total||0;ded+=r.dedAmt;vb+=r.vatBack}
+ let paid=0,ded=0,vb=0,vpaid=0;for(const x of E){const r=calc(x);paid+=+x.total||0;ded+=r.dedAmt;vb+=r.vatBack;vpaid+=Math.min(+x.vat||0,+x.total||0)}
  const inc=I.reduce((a,x)=>a+net(x),0),col=I.reduce((a,x)=>a+(+x.vat||0),0);
- $("kInc").textContent=eur0(inc);$("kIncN").textContent=`${I.length} invoice${I.length===1?"":"s"}`;
- $("kExp").textContent=eur0(paid);$("kExpN").textContent=`${E.length} bill${E.length===1?"":"s"}`;
+ $("kInc").textContent=eur0(inc);$("kIncN").textContent=I.length===1?t("nInv1"):t("nInv",{n:I.length});
+ $("kExp").textContent=eur0(paid);$("kExpN").textContent=E.length===1?t("nBills1"):t("nBills",{n:E.length});
  $("kDed").textContent=eur0(ded);$("kProf").textContent=eur0(inc-ded);
- if(st.set.vatStatus==="reg"){$("kVat").textContent=eur0(col-vb);$("kVatN").textContent=`${eur0(col)} collected − ${eur0(vb)} recovered`}
- else{$("kVat").textContent="—";$("kVatN").textContent="VAT-exempt"}
- $("kSave").textContent=eur0(ded*(+st.set.rate));$("kSaveN").textContent=`at your ${Math.round(st.set.rate*100)}% bracket`;
+ if(st.set.vatStatus==="reg"){$("kVat").textContent=eur0(col-vb);$("kVatN").textContent=t("vatCol",{a:eur0(col),b:eur0(vb)})}
+ else{$("kVat").textContent="—";$("kVatN").textContent=t("vatEx")}
+ $("kSave").textContent=eur0(ded*(+st.set.rate));$("kSaveN").textContent=t("atRate",{r:Math.round(st.set.rate*100)});
+ rings([[paid?ded/paid:null,t("rDed")],[inc?(inc-ded)/inc:null,t("rMargin")],[vpaid&&st.set.vatStatus==="reg"?vb/vpaid:null,t("rVat")]]);
  let labels,key;
  if(st.set.year==="all"){labels=years().slice().reverse();key=d=>labels.indexOf(String(d).slice(0,4))}
- else{labels=MONTHS;key=d=>+String(d).slice(5,7)-1}
+ else{labels=I18N.months();key=d=>+String(d).slice(5,7)-1}
  const S=[labels.map(()=>0),labels.map(()=>0),labels.map(()=>0)];
  for(const x of I){const k=key(x.date);if(k>=0)S[0][k]+=net(x)}
  for(const x of E){const k=key(x.date);if(k>=0){S[1][k]+=calc(x).dedAmt;S[2][k]+=+x.total||0}}
  chartData={labels,S};drawChart();
  const cat={};for(const x of E){const r=calc(x);cat[x.cat]=cat[x.cat]||{p:0,d:0};cat[x.cat].p+=+x.total||0;cat[x.cat].d+=r.dedAmt}
- const rows=Object.entries(cat).sort((a,b)=>b[1].p-a[1].p),mx=Math.max(1,...rows.map(r=>r[1].p));
- $("catBars").innerHTML=rows.length?rows.map(([k,v])=>`<div><p><span>${esc(SHORT[k]||k)}</span><span>${eur0(v.p)} <span class="mute">· ${eur0(v.d)} deductible</span></span></p><em><b style="width:${Math.max(2,v.p/mx*100)}%"></b></em></div>`).join(""):`<p class="empty">No expenses in this period yet.</p>`;
- const R=[...E.map(x=>({...x,k:"Expense",name:x.vendor,amt:-(+x.total||0)})),...I.map(x=>({...x,k:"Income",name:x.client,amt:+x.total||0}))].sort((a,b)=>String(b.date).localeCompare(a.date)||b.id-a.id).slice(0,6);
- $("recent").innerHTML=R.length?`<table class="stack"><thead><tr><th>Date</th><th>Name</th><th>Type</th><th class="n">Amount</th></tr></thead><tbody>${R.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.name)}</td><td><span class="chip">${x.k}</span></td><td class="n" style="color:${x.amt<0?"var(--ink)":"var(--green)"}">${x.amt<0?"−":"+"}${eur(Math.abs(x.amt))}</td></tr>`).join("")}</tbody></table>`:`<p class="empty">Nothing yet — scan your first bill or add an invoice you sent.</p>`;
+ let rows=Object.entries(cat).filter(r=>r[1].p>0).sort((a,b)=>b[1].p-a[1].p);
+ if(rows.length>6){const rest=rows.slice(5).reduce((a,[,v])=>({p:a.p+v.p,d:a.d+v.d}),{p:0,d:0});rows=[...rows.slice(0,5),["_other",rest]]}
+ pieData=rows.map(([k,v],i)=>({label:k==="_other"?t("other"):catS(k),v:v.p,d:v.d,pal:PAL[i%PAL.length]}));drawPie();
+ const tot=pieData.reduce((a,x)=>a+x.v,0);
+ $("plist").innerHTML=pieData.map(x=>`<div><i style="background:${x.pal[1]}"></i><span>${esc(x.label)}</span><span>${eur0(x.v)} <em>· ${Math.round(x.v/tot*100)}%</em></span></div>`).join("");
+ const R=[...E.map(x=>({...x,k:"tyExp",name:x.vendor,amt:-(+x.total||0)})),...I.map(x=>({...x,k:"tyInc",name:x.client,amt:+x.total||0}))].sort((a,b)=>String(b.date).localeCompare(a.date)||b.id-a.id).slice(0,6);
+ $("recent").innerHTML=R.length?`<table class="stack"><thead><tr><th>${esc(t("hDate"))}</th><th>${esc(t("vendor"))}</th><th></th><th class="n">${esc(t("hTotal"))}</th></tr></thead><tbody>${R.map(x=>`<tr><td>${esc(fmtD(x.date))}</td><td>${esc(x.name)}</td><td><span class="chip${x.amt>0?" inc":""}">${esc(t(x.k))}</span></td><td class="n" style="font-weight:600;color:${x.amt<0?"var(--ink)":"var(--green)"}">${x.amt<0?"−":"+"}${eur(Math.abs(x.amt))}</td></tr>`).join("")}</tbody></table>`:`<p class="empty">${esc(t("nothing"))}</p>`;
 }
-let chartData=null;
+function rings(list){
+ const C=2*Math.PI*40;
+ $("rings").innerHTML=list.map(([p,label],i)=>{
+  const txt=p==null?"—":Math.round(p*100)+"%",f=p==null?0:Math.max(0,Math.min(1,p));
+  return`<div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="rg${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${["#4f7cff","#22c38e","#38bdf8"][i]}"/><stop offset="1" stop-color="${["#9b7bff","#4fd1c5","#9b7bff"][i]}"/></linearGradient></defs>
+  <circle cx="50" cy="50" r="40" fill="none" stroke="var(--soft)" stroke-width="11"/>
+  <circle class="p" cx="50" cy="50" r="40" fill="none" stroke="url(#rg${i})" stroke-width="11" stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-o="${C*(1-f)}"/>
+  <text x="50" y="57" text-anchor="middle" font-size="21" font-weight="800" fill="var(--ink)">${esc(txt)}</text></svg><b>${esc(label)}</b></div>`}).join("");
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{for(const c of document.querySelectorAll("#rings circle.p"))c.setAttribute("stroke-dashoffset",c.dataset.o)}));
+}
+let chartData=null,pieData=[];
 function drawChart(){
  const svg=$("chart");if(!chartData||svg.closest("[hidden]"))return;
- const W=svg.clientWidth||600,H=svg.clientHeight||280,pl=56,pb=26,pt=10,pr=6;
+ const W=svg.clientWidth||600,H=svg.clientHeight||290,pl=58,pb=28,pt=12,pr=6;
  const {labels,S}=chartData,mx=Math.max(1,...S.flat());
  const step=10**Math.floor(Math.log10(mx)),nice=[0.25,0.5,1,2,2.5,5,10].map(m=>m*step).find(v=>v*4>=mx)||mx,top=nice*4;
- const y=v=>pt+(H-pt-pb)*(1-v/top),gw=(W-pl-pr)/labels.length,bw=Math.max(2,Math.min(16,(gw-6)/3));
- let g="";
- for(let i=0;i<=4;i++){const v=nice*i,yy=y(v);g+=`<line x1="${pl}" x2="${W-pr}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${pl-8}" y="${yy+4}" text-anchor="end" font-size="12" fill="var(--mute)">${esc(eur0(v))}</text>`}
- const col=["var(--green)","var(--pink)","var(--sky)"];
+ const y=v=>pt+(H-pt-pb)*(1-v/top),gw=(W-pl-pr)/labels.length,bw=Math.max(3,Math.min(14,(gw-8)/3));
+ let g=`<defs><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7aa2ff"/><stop offset="1" stop-color="#4f7cff"/></linearGradient><linearGradient id="gv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c4b1ff"/><stop offset="1" stop-color="#9b7bff"/></linearGradient></defs>`;
+ for(let i=0;i<=4;i++){const v=nice*i,yy=y(v);g+=`<line x1="${pl}" x2="${W-pr}" y1="${yy}" y2="${yy}" stroke="var(--line)" ${i?'stroke-dasharray="3 5"':""}/><text x="${pl-10}" y="${yy+4}" text-anchor="end" font-size="12" fill="var(--mute)">${esc(eur0(v))}</text>`}
+ const col=["url(#gb)","url(#gv)","#c7d2fe"];
  labels.forEach((l,i)=>{
-  const x0=pl+i*gw+(gw-bw*3)/2;
-  S.forEach((s,j)=>{const h=H-pb-y(s[i]);if(h>0)g+=`<rect x="${x0+j*bw}" y="${y(s[i])}" width="${bw-1}" height="${h}" rx="2" fill="${col[j]}"><title>${esc(l)}: ${esc(eur(s[i]))}</title></rect>`});
-  if(gw>22||i%2===0)g+=`<text x="${pl+i*gw+gw/2}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(l)}</text>`;
+  const x0=pl+i*gw+(gw-bw*3-4)/2;
+  S.forEach((s,j)=>{const h=H-pb-y(s[i]);if(h>0.5)g+=`<rect x="${x0+j*(bw+2)}" y="${y(s[i])}" width="${bw}" height="${h}" rx="${Math.min(5,bw/2)}" fill="${col[j]}"><title>${esc(l)}: ${esc(eur(s[i]))}</title></rect>`});
+  if(gw>26||i%2===0)g+=`<text x="${pl+i*gw+gw/2}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(l)}</text>`;
  });
  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g;
 }
-const chartRO=new ResizeObserver(drawChart);chartRO.observe($("chart"));
+function drawPie(){
+ const svg=$("pie");if(svg.closest("[hidden]"))return;
+ const W=svg.clientWidth||360,H=svg.clientHeight||230,rx=Math.min(W*0.42,170),ry=rx*0.5,dep=Math.max(14,rx*0.16),cx=W/2,cy=(H-dep)/2+4;
+ svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+ const tot=pieData.reduce((a,x)=>a+x.v,0);
+ if(!tot){svg.innerHTML=`<ellipse cx="${cx}" cy="${cy+dep}" rx="${rx}" ry="${ry}" fill="var(--soft)"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="var(--soft)" stroke="var(--line)"/><text x="${cx}" y="${cy+5}" text-anchor="middle" font-size="14" fill="var(--mute)">${esc(t("noCats"))}</text>`;return}
+ const big=pieData.reduce((m,x,i)=>x.v>pieData[m].v?i:m,0);
+ let a=-Math.PI*0.62;
+ const S=pieData.map((x,i)=>{const span=x.v/tot*Math.PI*2,s={...x,a,b:a+span,i};a+=span;const m=(s.a+s.b)/2,k=i===big&&pieData.length>1?rx*0.07:0;s.dx=Math.cos(m)*k;s.dy=Math.sin(m)*k*0.5;s.m=m;return s});
+ const P=(s,th,z=0)=>[(cx+s.dx+rx*Math.cos(th)).toFixed(1),(cy+s.dy+ry*Math.sin(th)+z).toFixed(1)];
+ const C=(s,z=0)=>[(cx+s.dx).toFixed(1),(cy+s.dy+z).toFixed(1)];
+ const front=(s)=>{const out=[],TAU=Math.PI*2;let a0=((s.a%TAU)+TAU)%TAU,b0=a0+(s.b-s.a);for(const [lo,hi] of [[0,Math.PI],[TAU,TAU+Math.PI]]){const x=Math.max(a0,lo),y=Math.min(b0,hi);if(y>x)out.push([x,y])}return out};
+ let defs="<defs>",radial="",walls="",tops="",labels="";
+ for(const s of S){
+  defs+=`<linearGradient id="pt${s.i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${s.pal[0]}"/><stop offset="1" stop-color="${s.pal[1]}"/></linearGradient>`;
+  for(const th of [s.a,s.b]){const p=P(s,th),q=P(s,th,dep),c=C(s),cd=C(s,dep);radial+=`<path d="M${c} L${p} L${q} L${cd} Z" fill="${s.pal[2]}"/>`}
+  for(const [x,y] of front(s)){const p1=P(s,x),p2=P(s,y),q1=P(s,x,dep),q2=P(s,y,dep);walls+=`<path d="M${p1} A${rx} ${ry} 0 0 1 ${p2} L${q2} A${rx} ${ry} 0 0 0 ${q1} Z" fill="${s.pal[2]}"/>`}
+  const p1=P(s,s.a),p2=P(s,s.b),large=s.b-s.a>Math.PI?1:0;
+  tops+=pieData.length===1?`<ellipse cx="${C(s)[0]}" cy="${C(s)[1]}" rx="${rx}" ry="${ry}" fill="url(#pt${s.i})"/>`:`<path d="M${C(s)} L${p1} A${rx} ${ry} 0 ${large} 1 ${p2} Z" fill="url(#pt${s.i})" stroke="rgba(255,255,255,.35)" stroke-width="1"><title>${esc(s.label)}: ${esc(eur(s.v))}</title></path>`;
+  const pct=s.v/tot;if(pct>=0.07){const lx=cx+s.dx+rx*0.6*Math.cos(s.m),ly=cy+s.dy+ry*0.6*Math.sin(s.m)+5;labels+=`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="${pct>0.2?16:13}" font-weight="800" fill="#fff" style="paint-order:stroke" stroke="rgba(0,0,0,.18)" stroke-width="2">${Math.round(pct*100)}%</text>`}
+ }
+ svg.innerHTML=`${defs}</defs><ellipse cx="${cx}" cy="${cy+dep+ry*0.18}" rx="${rx*1.02}" ry="${ry*0.9}" fill="rgba(15,23,42,.10)" filter="blur(6px)"/>${radial}${walls}${tops}${labels}`;
+}
+const chartRO=new ResizeObserver(()=>{drawChart();drawPie()});chartRO.observe($("chart"));chartRO.observe($("pie"));
 
 /* ---------- duplicate check ---------- */
 const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g,"");
@@ -124,18 +166,16 @@ function isDup(a,b){
 
 /* ---------- scan / edit form ---------- */
 let mode="exp",editing=null,dupOf=null;
-$("cat").innerHTML=CATS.map(c=>`<option value="${c.id}">${esc(c.n)}</option>`).join("");
 function setMode(m){
  mode=m;$("tExp").classList.toggle("on",m==="exp");$("tInc").classList.toggle("on",m==="inc");
  for(const e of document.querySelectorAll(".xo"))e.hidden=m!=="exp";
  for(const e of document.querySelectorAll(".xi"))e.hidden=m!=="inc";
- $("lVendor").textContent=m==="exp"?"Vendor":"Client";
+ $("lVendor").textContent=t(m==="exp"?"vendor":"client");
  formLabels();preview();checkDup();
 }
 function formLabels(){
- const w=mode==="exp"?"expense":"income";
- $("formTitle").textContent=(editing?"Edit ":"New ")+w;
- $("saveBtn").textContent=editing?"Save changes":mode==="exp"?"Add to my expenses":"Add to my income";
+ $("formTitle").textContent=t(editing?(mode==="exp"?"editExp":"editInc"):(mode==="exp"?"newExp":"newInc"));
+ $("saveBtn").textContent=t(editing?"saveCh":mode==="exp"?"addExp":"addInc");
 }
 $("tExp").addEventListener("click",()=>{if(!editing)setMode("exp")});
 $("tInc").addEventListener("click",()=>{if(!editing)setMode("inc")});
@@ -148,12 +188,12 @@ function preview(){
  const it=cur();
  if(mode==="inc"){
   $("oNet").textContent=it.total?eur(net(it)):"–";$("oCol").textContent=it.total?eur(+it.vat||0):"–";
-  $("rule").textContent="Income counts excl. VAT. The VAT you charged is paid to the state.";return;
+  $("rule").textContent=t("incRule");return;
  }
- if(!it.total){for(const k of["oDed","oVat","oSave"])$(k).textContent="–";$("rule").textContent=(CATS.find(x=>x.id===it.cat)||{}).t||"";return}
+ if(!it.total){for(const k of["oDed","oVat","oSave"])$(k).textContent="–";$("rule").textContent=it.cat?catT(it.cat):"";return}
  const r=calc(it);
  $("oDed").textContent=eur(r.dedAmt);$("oVat").textContent=eur(r.vatBack);$("oSave").textContent=eur(r.save);
- $("rule").textContent=`${r.c.n}: ${Math.round(r.ded)}% deductible × ${it.pro||0}% professional use. ${r.c.t}`+(st.set.vatStatus==="exempt"?" You are VAT-exempt, so the price incl. VAT counts.":"");
+ $("rule").textContent=t("ruleLine",{c:catN(r.c.id),d:Math.round(r.ded),p:it.pro||0,t:catT(r.c.id)})+(st.set.vatStatus==="exempt"?t("exNote"):"");
 }
 const list=()=>mode==="exp"?st.items:st.income;
 function checkDup(){
@@ -161,8 +201,8 @@ function checkDup(){
  dupOf=it.total||it.inv?list().find(x=>x.id!==editing&&isDup(it,x))||null:null;
  $("dup").hidden=!dupOf;
  if(dupOf){
-  const why=norm(it.inv)&&norm(it.inv)===norm(dupOf.inv)?`invoice number ${dupOf.inv}`:"same name, date and amount";
-  $("dupMsg").textContent=`Already in your ${mode==="exp"?"expenses":"income"} (${why}): ${dupOf.vendor||dupOf.client||"?"}, ${dupOf.date||"no date"}, ${eur(+dupOf.total)}.`;
+  const why=norm(it.inv)&&norm(it.inv)===norm(dupOf.inv)?t("dupInv",{n:dupOf.inv}):t("dupSame");
+  $("dupMsg").textContent=t("dupMsg",{list:t(mode==="exp"?"listExp":"listInc"),why,name:dupOf.vendor||dupOf.client||"?",date:dupOf.date?fmtD(dupOf.date):t("noDate"),amt:eur(+dupOf.total)});
  }
  return dupOf;
 }
@@ -180,19 +220,19 @@ $("dupShow").addEventListener("click",()=>{if(dupOf)showRow(mode,dupOf.id)});
 $("dupAdd").addEventListener("click",()=>saveItem(true));
 function saveItem(force){
  const it=cur();
- if(!it.total){$("status").textContent="Enter or scan a total first.";return}
- if(!force&&checkDup()){$("status").textContent="Not saved — this looks like one already in your list.";$("dup").scrollIntoView({block:"nearest"});return}
+ if(!it.total){$("status").textContent=t("stTotal");return}
+ if(!force&&checkDup()){$("status").textContent=t("stNotSaved");$("dup").scrollIntoView({block:"nearest"});return}
  const L=list();
  if(editing){const i=L.findIndex(x=>x.id===editing);if(i>=0)L[i]={...L[i],...it}}
  else L.unshift({...it,id:Date.now()});
  const m=mode,id=editing;save();clearForm();fillYears();
- $("status").textContent=id?"Saved.":m==="exp"?"Added to your expenses. Scan the next bill.":"Added to your income.";
+ $("status").textContent=t(id?"stSaved":m==="exp"?"stAddedExp":"stAddedInc");
  if(id)showRow(m,id);
 }
 $("form").addEventListener("submit",e=>{e.preventDefault();saveItem(false)});
 function clearForm(){
  $("form").reset();$("pro").value=100;editing=null;dupOf=null;$("dup").hidden=true;
- $("dropInner").innerHTML=`<b>Drop a bill here</b><span class="mute">or choose a file (JPG, PNG, PDF)</span>`;
+ $("dropInner").innerHTML=`<b>${esc(t("drop"))}</b><span class="mute">${esc(t("dropSub"))}</span>`;
  formLabels();preview();
 }
 $("clear").addEventListener("click",()=>{clearForm();$("status").textContent=""});
@@ -209,13 +249,11 @@ $("eNew").addEventListener("click",()=>{clearForm();setMode("exp")});
 $("iNew").addEventListener("click",()=>{clearForm();setMode("inc")});
 
 /* ---------- tables ---------- */
-const monthOpts='<option value="">All months</option>'+MONTHS.map((m,i)=>`<option value="${String(i+1).padStart(2,"0")}">${m}</option>`).join("");
-$("eMonth").innerHTML=monthOpts;$("iMonth").innerHTML=monthOpts;
-$("eCat").innerHTML+=CATS.map(c=>`<option value="${c.id}">${esc(SHORT[c.id])}</option>`).join("");
 let sortE={k:"date",d:-1},sortI={k:"date",d:-1};
 const match=(x,q,fields)=>!q||fields.some(f=>norm(x[f]).includes(q));
 function sorter(s){return (a,b)=>{const va=s.k==="total"?+a.total||0:String(a[s.k]||""),vb=s.k==="total"?+b.total||0:String(b[s.k]||"");return(va<vb?-1:va>vb?1:b.id-a.id)*s.d}}
-const sortBtn=(s,k,label,t)=>`<button type="button" data-sort="${k}" data-t="${t}">${label}${s.k===k?(s.d<0?" ↓":" ↑"):""}</button>`;
+const sortBtn=(s,k,key,tb)=>`<button type="button" data-sort="${k}" data-t="${tb}">${esc(t(key))}${s.k===k?(s.d<0?" ↓":" ↑"):""}</button>`;
+const acts=(m,id)=>`<td class="a"><button class="mini" data-edit="${m}" data-id="${id}">${esc(t("edit"))}</button> <button class="mini" data-del="${m}" data-id="${id}">${esc(t("del"))}</button></td>`;
 function expRows(){
  const q=norm($("eQ").value),c=$("eCat").value,m=$("eMonth").value;
  return st.items.filter(x=>inYear(x.date)&&(!c||x.cat===c)&&(!m||String(x.date).slice(5,7)===m)&&match(x,q,["vendor","desc","inv"])).sort(sorter(sortE));
@@ -223,9 +261,9 @@ function expRows(){
 function expTable(){
  const L=expRows();let p=0,d=0,v=0;
  const rows=L.map(x=>{const r=calc(x);p+=+x.total||0;d+=r.dedAmt;v+=r.vatBack;const twin=st.items.some(y=>y.id!==x.id&&isDup(x,y));
-  return`<tr data-id="${x.id}"><td>${esc(x.date)}</td><td>${esc(x.vendor)}<br><small class="mute">${esc(x.desc)}${x.inv?" · nr. "+esc(x.inv):""}</small>${twin?'<br><span class="tag">Duplicate?</span>':""}</td><td><span class="chip">${esc(SHORT[x.cat]||x.cat)}</span></td><td class="n">${eur(+x.total)}</td><td class="n">${Math.round(r.ded)}% × ${esc(x.pro)}%</td><td class="n">${eur(r.dedAmt)}</td><td class="n">${eur(r.vatBack)}</td><td class="a"><button class="mini" data-edit="exp" data-id="${x.id}">Edit</button> <button class="mini" data-del="exp" data-id="${x.id}">Delete</button></td></tr>`}).join("");
+  return`<tr data-id="${x.id}"><td>${esc(fmtD(x.date))}</td><td>${esc(x.vendor)}<br><small class="mute">${esc(x.desc)}${x.inv?" · nr. "+esc(x.inv):""}</small>${twin?`<br><span class="tag">${esc(t("dupTag"))}</span>`:""}</td><td><span class="chip">${esc(catS(x.cat))}</span></td><td class="n">${eur(+x.total)}</td><td class="n">${Math.round(r.ded)}% × ${esc(x.pro)}%</td><td class="n">${eur(r.dedAmt)}</td><td class="n">${eur(r.vatBack)}</td>${acts("exp",x.id)}</tr>`}).join("");
  $("eSpent").textContent=eur(p);$("eDed").textContent=eur(d);$("eVat").textContent=eur(v);$("eN").textContent=L.length;
- $("eTable").innerHTML=L.length?`<div class="scroll"><table class="stack"><thead><tr><th>${sortBtn(sortE,"date","Date","e")}</th><th>${sortBtn(sortE,"vendor","Vendor","e")}</th><th>Category</th><th class="n">${sortBtn(sortE,"total","Total","e")}</th><th class="n">Rule</th><th class="n">Deductible</th><th class="n">VAT back</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="empty">No expenses here yet. <a href="#scan">Scan a bill</a>.</p>`;
+ $("eTable").innerHTML=L.length?`<div class="scroll"><table class="stack"><thead><tr><th>${sortBtn(sortE,"date","hDate","e")}</th><th>${sortBtn(sortE,"vendor","hVendor","e")}</th><th>${esc(t("hCat"))}</th><th class="n">${sortBtn(sortE,"total","hTotal","e")}</th><th class="n">${esc(t("hRule"))}</th><th class="n">${esc(t("hDed"))}</th><th class="n">${esc(t("hVat"))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="empty">${esc(t("emptyE"))} <a href="#scan">${esc(t("scanOne"))}</a>.</p>`;
  hitRow();
 }
 function incTable(){
@@ -233,9 +271,9 @@ function incTable(){
  const L=st.income.filter(x=>inYear(x.date)&&(!m||String(x.date).slice(5,7)===m)&&match(x,q,["client","desc","inv"])).sort(sorter(sortI));
  let n=0,v=0;
  const rows=L.map(x=>{n+=net(x);v+=+x.vat||0;const twin=st.income.some(y=>y.id!==x.id&&isDup(x,y));
-  return`<tr data-id="${x.id}"><td>${esc(x.date)}</td><td>${esc(x.client)}<br><small class="mute">${esc(x.desc)}${x.inv?" · nr. "+esc(x.inv):""}</small>${twin?'<br><span class="tag">Duplicate?</span>':""}</td><td class="n">${eur(net(x))}</td><td class="n">${eur(+x.vat||0)}</td><td class="n">${eur(+x.total)}</td><td class="a"><button class="mini" data-edit="inc" data-id="${x.id}">Edit</button> <button class="mini" data-del="inc" data-id="${x.id}">Delete</button></td></tr>`}).join("");
+  return`<tr data-id="${x.id}"><td>${esc(fmtD(x.date))}</td><td>${esc(x.client)}<br><small class="mute">${esc(x.desc)}${x.inv?" · nr. "+esc(x.inv):""}</small>${twin?`<br><span class="tag">${esc(t("dupTag"))}</span>`:""}</td><td class="n">${eur(net(x))}</td><td class="n">${eur(+x.vat||0)}</td><td class="n">${eur(+x.total)}</td>${acts("inc",x.id)}</tr>`}).join("");
  $("iNet").textContent=eur(n);$("iVat").textContent=eur(v);$("iN").textContent=L.length;
- $("iTable").innerHTML=L.length?`<div class="scroll"><table class="stack"><thead><tr><th>${sortBtn(sortI,"date","Date","i")}</th><th>${sortBtn(sortI,"client","Client","i")}</th><th class="n">Excl. VAT</th><th class="n">VAT</th><th class="n">${sortBtn(sortI,"total","Total","i")}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="empty">No income yet. Add the invoices you send to clients to see your profit.</p>`;
+ $("iTable").innerHTML=L.length?`<div class="scroll"><table class="stack"><thead><tr><th>${sortBtn(sortI,"date","hDate","i")}</th><th>${sortBtn(sortI,"client","hClient","i")}</th><th class="n">${esc(t("hNet"))}</th><th class="n">${esc(t("hVatI"))}</th><th class="n">${sortBtn(sortI,"total","hTotal","i")}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="empty">${esc(t("emptyI"))}</p>`;
  hitRow();
 }
 for(const id of ["eQ","eCat","eMonth"])$(id).addEventListener("input",expTable);
@@ -246,7 +284,7 @@ document.addEventListener("click",e=>{
  const ed=e.target.closest("[data-edit]");if(ed){edit(ed.dataset.edit,+ed.dataset.id);return}
  const del=e.target.closest("[data-del]");
  if(del){const L=del.dataset.del==="exp"?st.items:st.income,i=L.findIndex(x=>x.id===+del.dataset.id);
-  if(i>=0&&confirm(`Delete ${L[i].vendor||L[i].client||"this item"} (${eur(+L[i].total)})?`)){L.splice(i,1);save();render()}}
+  if(i>=0&&confirm(t("delQ",{name:L[i].vendor||L[i].client||t("thisItem"),amt:eur(+L[i].total)}))){L.splice(i,1);save();render()}}
 });
 
 /* ---------- files out ---------- */
@@ -255,35 +293,35 @@ async function saveFile(name,data,type,statusEl){
  if(native()){
   try{const {Filesystem,Share}=window.Capacitor.Plugins;
    const w=await Filesystem.writeFile({path:name,data,directory:"CACHE",encoding:"utf8"});
-   await Share.share({title:name,url:w.uri,dialogTitle:"Save or send the file"});statusEl.textContent="File ready.";
-  }catch(e){statusEl.textContent="Couldn't share the file."}
+   await Share.share({title:name,url:w.uri,dialogTitle:name});statusEl.textContent=t("fileReady");
+  }catch(e){statusEl.textContent=t("fileNo")}
   return;
  }
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;
  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
- statusEl.textContent="Saved to your Downloads.";
+ statusEl.textContent=t("fileSaved");
 }
 function toCSV(){
  const h=["date","invoice_number","vendor","description","category","total_incl_vat","vat","professional_use_pct","deduction_pct","deductible_cost","vat_recoverable"];
  const q=v=>{v=String(v??"");return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
- return [h.join(";")].concat(expRows().map(it=>{const r=calc(it);return[it.date,it.inv||"",it.vendor,it.desc,r.c.n,(+it.total).toFixed(2),(+it.vat||0).toFixed(2),it.pro,Math.round(r.ded),r.dedAmt.toFixed(2),r.vatBack.toFixed(2)].map(q).join(";")})).join("\n");
+ return [h.join(";")].concat(expRows().map(it=>{const r=calc(it);return[it.date,it.inv||"",it.vendor,it.desc,catN(r.c.id),(+it.total).toFixed(2),(+it.vat||0).toFixed(2),it.pro,Math.round(r.ded),r.dedAmt.toFixed(2),r.vatBack.toFixed(2)].map(q).join(";")})).join("\n");
 }
-$("csv").addEventListener("click",()=>{if(!expRows().length){$("eStatus").textContent="Nothing to export.";return}saveFile(`acontable-expenses-${today()}.csv`,"﻿"+toCSV(),"text/csv",$("eStatus"))});
-$("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(toCSV().replace(/;/g,"\t"));$("eStatus").textContent="Copied — paste into Excel or Sheets."}catch(e){$("eStatus").textContent="Copy was blocked."}});
+$("csv").addEventListener("click",()=>{if(!expRows().length){$("eStatus").textContent=t("noExport");return}saveFile(`acontable-expenses-${today()}.csv`,"﻿"+toCSV(),"text/csv",$("eStatus"))});
+$("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(toCSV().replace(/;/g,"\t"));$("eStatus").textContent=t("copied")}catch(e){$("eStatus").textContent=t("copyNo")}});
 $("bak").addEventListener("click",()=>saveFile(`acontable-backup-${today()}.json`,JSON.stringify({app:"acontable",saved:new Date().toISOString(),...st,set:{...st.set,apiKey:""}},null,1),"application/json",$("sStatus")));
 $("restore").addEventListener("change",async e=>{
  const f=e.target.files[0];e.target.value="";if(!f)return;
  try{const d=JSON.parse(await f.text());
   if(d.app!=="acontable"||!Array.isArray(d.items))throw 0;
-  if(!confirm(`Replace the data on this device with the backup (${d.items.length} expenses, ${(d.income||[]).length} income)?`))return;
-  st={set:{...st.set,...d.set,apiKey:st.set.apiKey},items:d.items,income:d.income||[]};save();fillYears();loadSettings();$("sStatus").textContent="Backup restored.";
- }catch(_){$("sStatus").textContent="That file isn't an Acontable backup."}
+  if(!confirm(t("restQ",{e:d.items.length,i:(d.income||[]).length})))return;
+  st={set:{...st.set,...d.set,apiKey:st.set.apiKey},items:d.items,income:d.income||[]};save();fillYears();loadSettings();$("sStatus").textContent=t("restOk");
+ }catch(_){$("sStatus").textContent=t("restNo")}
 });
 
 /* ---------- settings ---------- */
 function loadSettings(){for(const k of SET_KEYS)$(k).value=st.set[k];$("carCustomWrap").hidden=st.set.carType!=="custom"}
 for(const k of SET_KEYS)$(k).addEventListener("input",()=>{st.set[k]=$(k).value.trim();save();$("carCustomWrap").hidden=st.set.carType!=="custom";rulesTable();preview()});
-function rulesTable(){$("rulesBody").innerHTML=CATS.map(c=>`<tr><td>${esc(c.n)}</td><td class="n">${c.d==="car"?carPct()+"%":c.d+"%"}</td><td class="n">${c.v===50?"max 50%":c.v+"%"}</td><td>${esc(c.t)}</td></tr>`).join("")}
+function rulesTable(){$("rulesBody").innerHTML=CATS.map(c=>`<tr><td>${esc(catN(c.id))}</td><td class="n">${c.d==="car"?carPct()+"%":c.d+"%"}</td><td class="n">${c.v===50?esc(t("max50")):c.v+"%"}</td><td>${esc(catT(c.id))}</td></tr>`).join("")}
 
 /* ---------- reading bills ---------- */
 const drop=$("drop");
@@ -305,10 +343,10 @@ async function toInput(file){
  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
  const n=Math.min(pdf.numPages,20),pg=[];
  for(let i=1;i<=n;i++){
-  $("status").textContent=`Looking through page ${i} of ${n}…`;
+  $("status").textContent=t("stPage",{i,n});
   const p=await pdf.getPage(i),tc=await p.getTextContent();
-  const t=tc.items.map(x=>x.str+(x.hasEOL?"\n":"")).join("");
-  pg.push({i,p,t,score:(t.match(KW)||[]).length+(/\d+[.,]\d{2}/.test(t)?3:0)});
+  const tx=tc.items.map(x=>x.str+(x.hasEOL?"\n":"")).join("");
+  pg.push({i,p,t:tx,score:(tx.match(KW)||[]).length+(/\d+[.,]\d{2}/.test(tx)?3:0)});
  }
  const hasText=pg.some(x=>x.t.replace(/\s/g,"").length>40);
  const pick=(hasText?[...pg].filter(x=>x.score>0).sort((a,b)=>b.score-a.score):pg).slice(0,3).sort((a,b)=>a.i-b.i);
@@ -329,7 +367,7 @@ Return ONLY a JSON object with these keys:
 "vat" (number, total VAT amount; if only rates are shown compute it from the lines: 21%, 12%, 6% or 0%; 0 if none),
 "invoice_number" (invoice, ticket or receipt number as printed, "" if none; not the customer number or VAT number),
 "description" (max 8 words, what was ${m==="exp"?"bought":"sold"}),
-"category" (one id from this list: ${CATS.map(c=>c.id+" = "+c.n).join("; ")}),
+"category" (one id from this list: ${CATS.map(c=>c.id+" = "+I18N.cat(c.id,0)).join("; ")}),
 "confidence" ("high","medium" or "low").
 Hints: restaurants, cafés, brasseries -> resto; fuel stations, EV charging, garages, parking -> car; supermarket food -> private unless clearly office supplies; Proximus, Telenet, Orange, Base -> telecom; SNCB/NMBS, De Lijn, STIB/MIVB, TEC -> travel.
 Use dot decimals. If the image is not a receipt or invoice, return {"error":"not a receipt"}.`;
@@ -346,8 +384,8 @@ async function readClaude(img){
  try{r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",signal:ctl.signal,headers:{"content-type":"application/json","x-api-key":st.set.apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
   body:JSON.stringify({model:st.set.model||"claude-sonnet-5-5",max_tokens:800,messages:[{role:"user",content}]})})}finally{clearTimeout(tm)}
  if(!r.ok){const e=new Error("api");e.status=r.status;try{e.detail=(await r.json()).error.message}catch(_){}throw e}
- const j=await r.json(),t=(j.content||[]).filter(x=>x.type==="text").map(x=>x.text).join("");
- return JSON.parse(t.slice(t.indexOf("{"),t.lastIndexOf("}")+1));
+ const j=await r.json(),tx=(j.content||[]).filter(x=>x.type==="text").map(x=>x.text).join("");
+ return JSON.parse(tx.slice(tx.indexOf("{"),tx.lastIndexOf("}")+1));
 }
 let ocrWorker=null;
 async function readOffline(img){
@@ -355,9 +393,9 @@ async function readOffline(img){
  if(!text||text.replace(/\s/g,"").length<40){
   if(!window.Tesseract)throw new Error("OCR missing");
   if(!ocrWorker){
-   $("status").textContent="Starting the offline reader (first time takes a few seconds)…";
+   $("status").textContent=t("stOcrStart");
    ocrWorker=await Tesseract.createWorker(["fra","nld","eng"],1,{workerPath:"vendor/tesseract/worker.min.js",corePath:"vendor/tesseract-core",langPath:"vendor/tessdata",gzip:false,
-    logger:m=>{if(m.status==="recognizing text")$("status").textContent=`Reading offline… ${Math.round(m.progress*100)}%`}});
+    logger:m=>{if(m.status==="recognizing text")$("status").textContent=t("stOcr",{p:Math.round(m.progress*100)})}});
   }
   text="";for(const b of img.blobs){const r=await ocrWorker.recognize(b);text+=r.data.text+"\n"}
  }
@@ -374,35 +412,34 @@ function fill(v){
 }
 async function scan(file){
  editing=null;formLabels();
- $("status").textContent="Preparing…";
+ $("status").textContent=t("stPrep");
  let img;
- try{img=await toInput(file)}catch(e){$("status").textContent="Couldn't open that file. Try a JPG or PNG photo.";return}
+ try{img=await toInput(file)}catch(e){$("status").textContent=t("stOpen");return}
  $("dropInner").innerHTML=`<img alt="Your bill" src="${img.url}">`;
  const useClaude=st.set.engine!=="offline"&&st.set.apiKey&&navigator.onLine!==false;
  let note="";
  if(useClaude){
   try{
-   $("status").textContent=img.pages>1?`Reading with Claude (pages ${img.used.join(", ")} of ${img.pages})…`:"Reading with Claude…";
+   $("status").textContent=img.pages>1?t("stClaudeP",{p:img.used.join(", "),n:img.pages}):t("stClaude");
    const v=await readClaude(img);
-   if(!v||v.error){$("status").textContent="That doesn't look like a bill. Fill in the form by hand if it is one.";return}
+   if(!v||v.error){$("status").textContent=t("stNotBill");return}
    fill(v);
-   $("status").textContent=dupOf?"Careful: this one is already in your list.":v.confidence==="low"?"Read, but not sure — please check the amounts.":"Done. Check the fields, then save.";
+   $("status").textContent=t(dupOf?"stDupScan":v.confidence==="low"?"stLow":"stDone");
    return;
-  }catch(e){note=e.status===401?"Your API key was refused — check it in Settings. ":e.status===429||e.status===529?"Claude is busy right now. ":e.status===400&&e.detail?`Claude said: ${e.detail}. `:"Couldn't reach Claude. "}
+  }catch(e){note=e.status===401?t("stKey"):e.status===429||e.status===529?t("stBusy"):e.status===400&&e.detail?t("stSaid",{m:e.detail}):t("stReach")}
  }
  try{
   const v=await readOffline(img);fill(v);
-  $("status").textContent=note+(dupOf?"Careful: this one is already in your list.":v.total?"Read offline — please check the amounts and category.":"Couldn't find a total — type the amounts in the form.");
- }catch(e){$("status").textContent=note+"Couldn't read this bill — type the amounts in the form."}
+  $("status").textContent=note+t(dupOf?"stDupScan":v.total?"stOff":"stNoTotal");
+ }catch(e){$("status").textContent=note+t("stFail")}
 }
 
 /* ---------- shared with update.js ---------- */
 window.AcUI={
  banner(msg,btn,fn){$("updMsg").textContent=msg;$("updBtn").textContent=btn;$("updBtn").onclick=fn;$("upd").hidden=false},
- info(t){$("updInfo").textContent=t},
+ info(x){$("updInfo").textContent=x},
  onCheck(fn){$("updCheck").onclick=fn}
 };
-$("ver").textContent="Version "+(window.APP_VERSION||"dev");
 
-loadSettings();fillYears();setMode("exp");route();
+loadSettings();fillStatic();route();
 }

@@ -23,13 +23,13 @@
   const D = window.acDesktop;
   if (D && !D.portable) {
     D.onStatus(s => {
-      if (s.state === "downloaded") UI.banner(`Version ${s.version} is ready.`, "Restart and update", () => D.install());
-      else if (s.state === "available") UI.info(`Downloading version ${s.version}…`);
-      else if (s.state === "progress") UI.info(`Downloading the update… ${s.percent}%`);
-      else if (s.state === "none") UI.info(`You have the latest version (${V}).`);
-      else if (s.state === "error") UI.info("Couldn't check for updates right now.");
+      if (s.state === "downloaded") UI.banner(t("uReady", { v: s.version }), t("uRestartUpd"), () => D.install());
+      else if (s.state === "available") UI.info(t("uDl", { v: s.version }));
+      else if (s.state === "progress") UI.info(t("uProg", { p: s.percent }));
+      else if (s.state === "none") UI.info(t("uLatest", { v: V }));
+      else if (s.state === "error") UI.info(t("uErr"));
     });
-    UI.onCheck(() => { UI.info("Checking…"); D.check(); });
+    UI.onCheck(() => { UI.info(t("uChecking")); D.check(); });
     return;
   }
 
@@ -42,16 +42,16 @@
   async function check(manual) {
     if (busy) return; busy = true;
     try {
-      if (manual) UI.info("Checking…");
+      if (manual) UI.info(t("uChecking"));
       const { ver, assets } = await latest();
-      if (!newer(ver, V)) { if (manual) UI.info(`You have the latest version (${V}).`); return; }
+      if (!newer(ver, V)) { if (manual) UI.info(t("uLatest", { v: V })); return; }
 
       if (D && D.portable) {           // portable exe: point to the installer
         const exe = find(assets, /Setup.*\.exe$/);
-        if (exe) UI.banner(`Version ${ver} is available.`, "Download", () => openLink(exe.browser_download_url));
+        if (exe) UI.banner(t("uAvail", { v: ver }), t("uDownload"), () => openLink(exe.browser_download_url));
         return;
       }
-      if (!U) { if (manual) UI.info(`Version ${ver} is available on GitHub.`); return; }
+      if (!U) { if (manual) UI.info(t("uAvailGh", { v: ver })); return; }
 
       const web = find(assets, /^acontable-web-.*-n\d+\.zip$/);
       const need = web ? +web.name.match(/-n(\d+)\.zip$/)[1] : Infinity;
@@ -59,19 +59,19 @@
       try { const b = await U.getBuiltinVersion(); const m = String(b.version || "").match(/-n(\d+)$/); if (m) have = +m[1]; } catch (e) {}
       if (need > have) {
         const apk = find(assets, /\.apk$/);
-        if (apk) UI.banner(`Version ${ver} needs a new app install.`, "Download update", () => openLink(apk.browser_download_url));
+        if (apk) UI.banner(t("uNeedApk", { v: ver }), t("uDlUpd"), () => openLink(apk.browser_download_url));
         return;
       }
-      UI.info(`Downloading version ${ver}…`);
+      UI.info(t("uDl", { v: ver }));
       const bundle = await U.download({ url: web.browser_download_url, version: ver });
       await U.next({ id: bundle.id });     // used automatically at the next start
-      UI.info(`Version ${ver} is downloaded and will be used next time you open the app.`);
-      UI.banner(`Version ${ver} is ready.`, "Restart now", () => U.set({ id: bundle.id }));
+      UI.info(t("uNext", { v: ver }));
+      UI.banner(t("uReady", { v: ver }), t("uRestart"), () => U.set({ id: bundle.id }));
     } catch (e) {
-      if (manual) UI.info("Couldn't check for updates. Are you online?");
+      if (manual) UI.info(t("uOffline"));
     } finally { busy = false; }
   }
   UI.onCheck(() => check(true));
   if (U || (D && D.portable)) { check(false); setInterval(() => check(false), 30 * 60 * 1000); }
-  else UI.info("Updates are checked in the installed Windows and Android apps.");
+  else UI.info(t("uWeb"));
 })();
