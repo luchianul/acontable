@@ -289,7 +289,7 @@ tr.hit{outline:3px solid var(--violet);outline-offset:-3px;animation:pulse 1s ea
 <style>
 .sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
 .sets label{display:grid;gap:5px;font-size:14px;color:var(--mute);font-weight:500}
-#v-settings .card+.card{margin-top:16px}
+#v-settings>.card+.card{margin-top:16px}
 .rules td,.rules th{font-size:14px}
 </style>
 <section id="v-settings" data-title="tSettings" hidden>
@@ -320,6 +320,26 @@ tr.hit{outline:3px solid var(--violet);outline-offset:-3px;animation:pulse 1s ea
    <p class="note" data-i="mailHow"></p>
   </div>
   <p class="note" id="mailPhone" data-i="mailPhone"></p>
+ </div>
+ <div class="card" id="syncCard">
+  <h2 data-i="syncT"></h2>
+  <div id="syncPc" hidden>
+   <p class="note" data-i="syncNotePc"></p>
+   <div class="sum" style="margin:10px 0"><div class="card"><span data-i="syncAddr"></span><strong id="sAddr">–</strong></div><div class="card"><span data-i="syncCode"></span><strong id="sCode" style="letter-spacing:.12em">–</strong></div></div>
+   <p class="note" id="sDevs"></p>
+   <div class="row"><button class="sec" id="sForget" type="button" data-i="syncForget"></button></div>
+   <p class="note" data-i="syncFw"></p>
+  </div>
+  <div id="syncPhone" hidden>
+   <p class="note" data-i="syncNotePhone"></p>
+   <div id="sPairForm" class="sets">
+    <label><span data-i="syncPcAddr"></span><input id="sHost" inputmode="decimal" placeholder="192.168.1.20" autocomplete="off"></label>
+    <label><span data-i="syncCode"></span><input id="sPin" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="off"></label>
+   </div>
+   <div class="row" style="margin-top:12px"><button class="pri" id="sConnect" type="button" data-i="syncConnect"></button><button class="pri" id="sNow" type="button" data-i="syncNow" hidden></button><button class="sec" id="sOff" type="button" data-i="syncOff" hidden></button></div>
+   <p class="status" id="sState" role="status"></p>
+  </div>
+  <p class="note" id="syncWeb" data-i="syncWeb"></p>
  </div>
  <div class="card">
   <h2 data-i="readT"></h2>
@@ -358,6 +378,7 @@ tr.hit{outline:3px solid var(--violet);outline-offset:-3px;animation:pulse 1s ea
 <script src="vendor/tesseract/tesseract.min.js"></script>
 <script src="parse.js"></script>
 <script src="ubl.js"></script>
+<script src="sync.js"></script>
 <script src="app.js"></script>
 <script src="update.js"></script>
 </body>

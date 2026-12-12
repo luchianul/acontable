@@ -13,10 +13,12 @@ const today=()=>new Date().toLocaleDateString("sv-SE");
 const fmtD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"")?new Date(d+"T12:00:00").toLocaleDateString(I18N.locale,{day:"numeric",month:"short",year:"numeric"}):(d||"");
 const KEY="acontable.v1";
 const SET_KEYS=["vatStatus","carType","carCustom","rate","apiKey","model","engine","myVat"];
-let st={set:{myVat:"",vatStatus:"reg",carType:"100",carCustom:75,rate:"0.50",apiKey:"",model:"claude-sonnet-5-5",engine:"auto",year:String(new Date().getFullYear())},items:[],income:[]};
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)st={set:{...st.set,...s.set},items:s.items,income:s.income||[]}}catch(e){}
+let st={set:{myVat:"",vatStatus:"reg",carType:"100",carCustom:75,rate:"0.50",apiKey:"",model:"claude-sonnet-5-5",engine:"auto",year:String(new Date().getFullYear())},items:[],income:[],del:{},setU:0};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)st={set:{...st.set,...s.set},items:s.items,income:s.income||[],del:s.del||{},setU:s.setU||0}}catch(e){}
 st.items.forEach((x,i)=>{if(!x.id)x.id=Date.now()-i});
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const saveRaw=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+let syncSoon=()=>{};
+const save=()=>{saveRaw();syncSoon()};
 
 /* ---------- rules ---------- */
 function carPct(){return st.set.carType==="custom"?Math.max(0,Math.min(120,+st.set.carCustom||0)):+st.set.carType}
@@ -280,8 +282,8 @@ function saveItem(force){
  if(!it.total){$("status").textContent=t("stTotal");return}
  if(!force&&checkDup()){$("status").textContent=t("stNotSaved");$("dup").scrollIntoView({block:"nearest"});return}
  const L=list();
- if(editing){const i=L.findIndex(x=>x.id===editing);if(i>=0)L[i]={...L[i],...it}}
- else L.unshift({...it,id:Date.now()});
+ if(editing){const i=L.findIndex(x=>x.id===editing);if(i>=0)L[i]={...L[i],...it,u:Date.now()}}
+ else L.unshift({...it,id:Date.now(),u:Date.now()});
  const m=mode,id=editing;save();clearForm();fillYears();
  $("status").textContent=t(id?"stSaved":m==="exp"?"stAddedExp":"stAddedInc");
  if(id)showRow(m,id);
@@ -341,7 +343,7 @@ document.addEventListener("click",e=>{
  const ed=e.target.closest("[data-edit]");if(ed){edit(ed.dataset.edit,+ed.dataset.id);return}
  const del=e.target.closest("[data-del]");
  if(del){const L=del.dataset.del==="exp"?st.items:st.income,i=L.findIndex(x=>x.id===+del.dataset.id);
-  if(i>=0&&confirm(t("delQ",{name:L[i].vendor||L[i].client||t("thisItem"),amt:eur(+L[i].total)}))){L.splice(i,1);save();render()}}
+  if(i>=0&&confirm(t("delQ",{name:L[i].vendor||L[i].client||t("thisItem"),amt:eur(+L[i].total)}))){st.del[L[i].id]=Date.now();L.splice(i,1);save();render()}}
 });
 
 /* ---------- files out ---------- */
@@ -371,13 +373,13 @@ $("restore").addEventListener("change",async e=>{
  try{const d=JSON.parse(await f.text());
   if(d.app!=="acontable"||!Array.isArray(d.items))throw 0;
   if(!confirm(t("restQ",{e:d.items.length,i:(d.income||[]).length})))return;
-  st={set:{...st.set,...d.set,apiKey:st.set.apiKey},items:d.items,income:d.income||[]};save();fillYears();loadSettings();$("sStatus").textContent=t("restOk");
+  st={set:{...st.set,...d.set,apiKey:st.set.apiKey},items:d.items.map(x=>({...x,u:x.u||Date.now()})),income:(d.income||[]).map(x=>({...x,u:x.u||Date.now()})),del:d.del||{},setU:Date.now()};save();fillYears();loadSettings();$("sStatus").textContent=t("restOk");
  }catch(_){$("sStatus").textContent=t("restNo")}
 });
 
 /* ---------- settings ---------- */
 function loadSettings(){for(const k of SET_KEYS)$(k).value=st.set[k];$("carCustomWrap").hidden=st.set.carType!=="custom"}
-for(const k of SET_KEYS)$(k).addEventListener("input",()=>{st.set[k]=$(k).value.trim();save();$("carCustomWrap").hidden=st.set.carType!=="custom";rulesTable();preview()});
+for(const k of SET_KEYS)$(k).addEventListener("input",()=>{st.set[k]=$(k).value.trim();if(k!=="apiKey"&&k!=="engine")st.setU=Date.now();save();$("carCustomWrap").hidden=st.set.carType!=="custom";rulesTable();preview()});
 function rulesTable(){$("rulesBody").innerHTML=CATS.map(c=>`<tr><td>${esc(catN(c.id))}</td><td class="n">${c.d==="car"?carPct()+"%":c.d+"%"}</td><td class="n">${c.v===50?esc(t("max50")):c.v+"%"}</td><td>${esc(catT(c.id))}</td></tr>`).join("")}
 
 /* ---------- reading bills ---------- */
@@ -472,7 +474,7 @@ async function scan(file){
  if(/\.xml$/i.test(file.name||"")||/xml/.test(file.type||"")){
   let d;try{d=AcUBL.parse(await file.text())}catch(e){$("status").textContent=t("stXmlBad");return}
   let dir=dirOf(d);
-  if(!dir){dir=mode;st.set.myVat=dir==="exp"?d.customer.vat||d.customer.id:d.supplier.vat||d.supplier.id;save();loadSettings()}
+  if(!dir){dir=mode;st.set.myVat=dir==="exp"?d.customer.vat||d.customer.id:d.supplier.vat||d.supplier.id;st.setU=Date.now();save();loadSettings()}
   const it=fromUBL(d,dir);setMode(dir);
   $("dropInner").innerHTML=`<b>${esc(it.vendor||it.client)}</b><span class="mute">Peppol · ${esc(d.inv)} · ${esc(fmtD(d.date))}</span>`;
   fill({vendor:it.vendor||it.client,date:it.date,total:it.total,vat:it.vat,description:it.desc,invoice_number:it.inv,category:it.cat});
@@ -512,13 +514,13 @@ function fromUBL(d,dir){
  return{...base,vendor:d.supplier.name,cat,pro:String(c.pro||100)};
 }
 function importDocs(docs){
- if(!myId()){const g=AcUBL.guessMyId(docs);if(g){st.set.myVat="BE0"+g.padStart(9,"0");loadSettings()}}
+ if(!myId()){const g=AcUBL.guessMyId(docs);if(g){st.set.myVat="BE0"+g.padStart(9,"0");st.setU=Date.now();loadSettings()}}
  let e=0,i=0,skip=0,unk=0;
  for(const d of docs){
   const dir=dirOf(d);if(!dir){unk++;continue}
   const it=fromUBL(d,dir),L=dir==="exp"?st.items:st.income;
   if(L.some(x=>isDup(it,x))){skip++;continue}
-  L.unshift({...it,id:Date.now()+Math.floor(Math.random()*1000)});dir==="exp"?e++:i++;
+  L.unshift({...it,id:Date.now()+Math.floor(Math.random()*1000),u:Date.now()});dir==="exp"?e++:i++;
  }
  save();fillYears();render();
  return{e,i,skip,unk};
@@ -546,6 +548,69 @@ if(D&&D.mail){
   const c=await D.mail.ack({maxUid:r.maxUid,box:r.box,validity:r.validity,added:res.e+res.i});showCfg(c);
   if(res.e+res.i)AcUI.banner(t("mailNew",{n:res.e+res.i,e:res.e,i:res.i}),t("mailShow"),()=>{$("upd").hidden=true;location.hash=res.e?"expenses":"income"});
  });
+}
+
+/* ---------- Wi-Fi sync PC <-> phone ---------- */
+function applyState(m){st.items=m.items;st.income=m.income;st.del=m.del;st.set=m.set;st.setU=m.setU;saveRaw();fillYears();loadSettings();render()}
+const isNative=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+if(D&&D.sync){
+ $("syncPc").hidden=false;$("syncWeb").hidden=true;
+ const show=async()=>{const i=await D.sync.info();$("sAddr").textContent=i.ips[0]||"–";$("sCode").textContent=i.code;
+  $("sDevs").textContent=i.devices.length?t("syncDevices",{n:i.devices.length})+(i.devices.some(d=>d.last)?" · "+t("syncLastAt",{d:new Date(i.devices.map(d=>d.last).filter(Boolean).sort().pop()).toLocaleString(I18N.locale)}):""):t("syncNone")};
+ show();D.sync.onChanged(show);addEventListener("hashchange",()=>{if(location.hash==="#settings")show()});
+ $("sForget").addEventListener("click",async()=>{await D.sync.forget();show()});
+ D.sync.onMerge(remote=>{const m=AcSync.merge(st,remote);applyState(m);return AcSync.outgoing(st)});
+}else if(isNative()){
+ $("syncPhone").hidden=false;$("syncWeb").hidden=true;
+ const SK="acontable.sync";let cfg={};try{cfg=JSON.parse(localStorage.getItem(SK))||{}}catch(e){}
+ const keep=()=>{try{localStorage.setItem(SK,JSON.stringify(cfg))}catch(e){}};
+ async function http(method,url,data,token,ms){
+  const H=window.Capacitor.Plugins.CapacitorHttp,headers={"content-type":"application/json"};if(token)headers.authorization="Bearer "+token;
+  if(H){const r=await H.request({url,method,headers,data,connectTimeout:ms||4000,readTimeout:Math.max(ms||4000,30000)});let d=r.data;if(typeof d==="string"){try{d=JSON.parse(d)}catch(e){}}return{status:r.status,data:d}}
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),ms||4000);
+  try{const r=await fetch(url,{method,headers,body:data?JSON.stringify(data):undefined,signal:ctl.signal});return{status:r.status,data:await r.json().catch(()=>null)}}finally{clearTimeout(tm)}
+ }
+ const url=(h,p)=>`http://${h}:48123/acontable/${p}`;
+ const ui=msg=>{const on=!!cfg.token;$("sPairForm").hidden=on;$("sConnect").hidden=on;$("sNow").hidden=!on;$("sOff").hidden=!on;
+  $("sState").textContent=msg||(on?t("syncOk",{h:cfg.hostName||cfg.host,d:cfg.last?new Date(cfg.last).toLocaleString(I18N.locale):"—"}):"")};
+ ui();
+ $("sConnect").addEventListener("click",async()=>{
+  const h=$("sHost").value.trim(),code=$("sPin").value.trim();if(!h||!code)return;
+  ui(t("syncBusy"));
+  try{const r=await http("POST",url(h,"pair"),{code,name:"Android"});
+   if(r.status===200&&r.data&&r.data.token){cfg={host:h,token:r.data.token,id:r.data.id,hostName:r.data.host,last:""};keep();ui();syncNow(true)}
+   else ui(r.status===403?t("syncBadCode"):r.status===429?t("syncWait"):t("syncNoPc"))}
+  catch(e){ui(t("syncNoPc"))}
+ });
+ $("sOff").addEventListener("click",()=>{cfg={};keep();ui()});
+ $("sNow").addEventListener("click",()=>syncNow(true));
+ let busy=false,lastScan=0;
+ async function findPc(){ // the PC may have a new address: look for it on the same network
+  if(Date.now()-lastScan<10*60e3||!cfg.host)return false;lastScan=Date.now();
+  const base=cfg.host.split(".").slice(0,3).join(".");
+  for(let s=1;s<255;s+=32){
+   const hits=await Promise.all(Array.from({length:Math.min(32,255-s)},(_,k)=>`${base}.${s+k}`).map(h=>http("GET",url(h,"hello"),null,null,1200).then(r=>r.data&&r.data.id===cfg.id?h:null).catch(()=>null)));
+   const h=hits.find(Boolean);if(h){cfg.host=h;keep();return true}
+  }
+  return false;
+ }
+ async function syncNow(manual){
+  if(busy||!cfg.token)return;busy=true;if(manual)ui(t("syncBusy"));
+  try{
+   let r;
+   try{r=await http("POST",url(cfg.host,"sync"),{state:AcSync.outgoing(st)},cfg.token)}
+   catch(e){if(await findPc())r=await http("POST",url(cfg.host,"sync"),{state:AcSync.outgoing(st)},cfg.token);else throw e}
+   if(r.status===401){cfg={};keep();ui(t("syncRepair"));return}
+   if(r.status!==200||!r.data||!r.data.state)throw new Error("bad");
+   const before={items:st.items,income:st.income};const m=AcSync.merge(st,r.data.state);applyState(m);
+   cfg.last=new Date().toISOString();cfg.hostName=r.data.host||cfg.hostName;keep();
+   const n=AcSync.changes(before,m);ui(manual&&n?t("syncDone",{n}):"");
+  }catch(e){if(manual)ui(t("syncNoPc"))}
+  finally{busy=false}
+ }
+ let tm=null;syncSoon=()=>{clearTimeout(tm);tm=setTimeout(()=>syncNow(false),3000)};
+ setTimeout(()=>syncNow(false),2500);setInterval(()=>syncNow(false),2*60e3);
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncNow(false)});
 }
 
 /* ---------- shared with update.js ---------- */

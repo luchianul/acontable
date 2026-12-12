@@ -56,6 +56,14 @@ PKG=$("$SM" --list 2>/dev/null | grep -oE "platforms;android-${COMPILE}(\.[0-9]+
 echo "::notice title=Android platform::compileSdk $COMPILE, package ${PKG:-not listed (Gradle will download it)}"
 if [ -n "$PKG" ]; then step "Install $PKG" "$SM" "$PKG" "platform-tools"; fi
 
+# Wi-Fi sync talks to the PC over plain http on the home network:
+#  - allow cleartext traffic, and
+#  - stay on target SDK 36 so Android 17 keeps allowing local-network access without a runtime prompt
+sed -i 's/<application\([ >]\|$\)/<application android:usesCleartextTraffic="true"\1/' android/app/src/main/AndroidManifest.xml
+sed -i -E 's/targetSdkVersion *= *[0-9]+/targetSdkVersion = 36/' android/variables.gradle
+grep -q usesCleartextTraffic android/app/src/main/AndroidManifest.xml || { echo "::error title=Manifest::cleartext flag not set"; exit 1; }
+echo "::notice title=Android target::$(grep -E 'targetSdkVersion' android/variables.gradle | tr -s ' ')"
+
 pip install --quiet pillow > /dev/null 2>&1 || true
 step "App icons" python3 scripts/icons.py --android
 

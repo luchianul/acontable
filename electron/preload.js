@@ -6,6 +6,12 @@ contextBridge.exposeInMainWorld("acDesktop", {
   check: () => ipcRenderer.send("upd:check"),
   install: () => ipcRenderer.send("upd:install"),
   onStatus: cb => ipcRenderer.on("upd:status", (_e, s) => cb(s)),
+  sync: {
+    info: () => ipcRenderer.invoke("sync:info"),
+    forget: () => ipcRenderer.invoke("sync:forget"),
+    onMerge: cb => ipcRenderer.on("sync:merge", async (_e, { id, remote }) => { const state = await cb(remote); ipcRenderer.send("sync:merged", { id, state }); }),
+    onChanged: cb => ipcRenderer.on("sync:changed", () => cb())
+  },
   mail: {
     get: () => ipcRenderer.invoke("mail:get"),
     set: v => ipcRenderer.invoke("mail:set", v),

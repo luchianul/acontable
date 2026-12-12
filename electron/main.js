@@ -68,6 +68,23 @@ ipcMain.handle("mail:set", (_e, v) => mail.setConfig(v || {}));
 ipcMain.handle("mail:ack", (_e, v) => mail.ack(v || {}));
 ipcMain.on("mail:sync", () => mailSync(true));
 
+/* ---------- Wi-Fi sync with the phone ---------- */
+const sync = require("./sync");
+const pending = new Map();
+let seq = 0;
+function mergeInWindow(remote) {
+  return new Promise((resolve, reject) => {
+    if (!win || win.isDestroyed()) return reject(new Error("window closed"));
+    const id = ++seq;
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error("timeout")); }, 20000);
+    pending.set(id, v => { clearTimeout(timer); resolve(v); });
+    win.webContents.send("sync:merge", { id, remote });
+  });
+}
+ipcMain.on("sync:merged", (_e, { id, state }) => { const f = pending.get(id); if (f) { pending.delete(id); f(state); } });
+ipcMain.handle("sync:info", () => sync.info());
+ipcMain.handle("sync:forget", () => sync.forget());
+
 ipcMain.on("upd:check", () => { if (updater) updater.checkForUpdates().catch(() => {}); else send({ state: "none" }); });
 ipcMain.on("upd:install", () => { if (updater) updater.quitAndInstall(false, true); });
 
@@ -80,6 +97,7 @@ app.whenReady().then(() => {
   });
   createWindow();
   setupUpdates();
+  sync.start({ merge: mergeInWindow, onChange: () => { if (win && !win.isDestroyed()) win.webContents.send("sync:changed"); } });
   setTimeout(() => mailSync(false), 15000);
   setInterval(() => mailSync(false), 10 * 60 * 1000);
   app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
