@@ -1,0 +1,8 @@
+{
+  "appId": "be.acontable.app",
+  "appName": "Acontable",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
