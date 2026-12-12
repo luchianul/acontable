@@ -542,11 +542,44 @@ if(D&&D.mail){
   if(s.state==="busy")$("mStatus").textContent=t("mailBusy");
   if(s.state==="error"){$("mStatus").textContent=s.code==="auth"?t("mailErrAuth"):s.code==="config"?t("mailNever"):t("mailErr",{m:s.message})}
  });
+ $("mRescan").addEventListener("click",()=>{$("mStatus").textContent=t("mailBusy");D.mail.rescan()});
+ const RK="acontable.mailreport";
+ const showReport=()=>{let rep=[];try{rep=JSON.parse(localStorage.getItem(RK))||[]}catch(e){}
+  $("mReport").hidden=!rep.length;
+  $("mReportBody").innerHTML=rep.map(x=>`<tr><td>${esc(x.date?fmtD(x.date.slice(0,10)):"")}</td><td>${esc(x.subject.slice(0,70))}</td><td><span class="chip${/^added/.test(x.r)?" inc":""}">${esc(t("r_"+x.r))}</span></td></tr>`).join("")};
+ showReport();
+ const sentRe=/confirm|a fost trimis|a été envoyée|est envoyée|werd verzonden|is verzonden|has been sent/i;
+ async function fromPdf(x){
+  const bytes=Uint8Array.from(atob(x.pdf),c=>c.charCodeAt(0));
+  const img=await toInput(new File([bytes],x.name||"invoice.pdf",{type:"application/pdf"}));
+  const v=await readOffline(img);if(!v.total)return null;
+  const dir=sentRe.test(x.subject+" "+x.text)?"inc":"exp";
+  const invM=(x.subject+" "+x.text).match(/(?:factura|facture|factuur|invoice)\s*(?:n[°o.]*\s*)?([0-9][0-9\-\/]{2,})/i);
+  const base={inv:(dir==="inc"&&invM?invM[1]:v.invoice_number)||(invM?invM[1]:""),date:v.date||(x.date||"").slice(0,10),total:(+v.total).toFixed(2),vat:(+v.vat||0).toFixed(2),desc:v.description||"",src:"pdf"};
+  if(dir==="inc")return{dir,it:{...base,client:v.vendor||""}};
+  const c=CATS.find(k=>k.id===v.category)||CATS[0];
+  return{dir,it:{...base,vendor:v.vendor||"",cat:c.id,pro:String(c.pro||100)}};
+ }
  D.mail.onItems(async r=>{
-  const docs=[];for(const x of r.items){try{docs.push(AcUBL.parse(x.xml))}catch(e){}}
-  const res=importDocs(docs);
-  const c=await D.mail.ack({maxUid:r.maxUid,box:r.box,validity:r.validity,added:res.e+res.i});showCfg(c);
-  if(res.e+res.i)AcUI.banner(t("mailNew",{n:res.e+res.i,e:res.e,i:res.i}),t("mailShow"),()=>{$("upd").hidden=true;location.hash=res.e?"expenses":"income"});
+  const xs=r.items||[],docs=xs.map(x=>{if(!x.xml)return null;try{return AcUBL.parse(x.xml)}catch(e){return null}});
+  if(!myId()){const g=AcUBL.guessMyId(docs.filter(Boolean));if(g){st.set.myVat="BE0"+g.padStart(9,"0");st.setU=Date.now();loadSettings()}}
+  let e=0,i=0;const rep=[];
+  for(let k=0;k<xs.length;k++){
+   const x=xs[k];let res="none";
+   try{
+    let dir=null,it=null;
+    if(x.xml){const d=docs[k];if(!d)res="badXml";else{dir=dirOf(d);if(!dir)res="notMine";else it=fromUBL(d,dir)}}
+    else if(x.pdf){const p=await fromPdf(x);if(!p)res="pdfFail";else{dir=p.dir;it=p.it}}
+    if(it){const L=dir==="exp"?st.items:st.income;
+     if(L.some(y=>isDup(it,y)))res="dup";
+     else{L.unshift({...it,id:Date.now()+Math.floor(Math.random()*1e4),u:Date.now()});dir==="exp"?e++:i++;res=(x.pdf?"pdf":"added")+(dir==="exp"?"Exp":"Inc")}}
+   }catch(err){res=x.pdf?"pdfFail":"badXml"}
+   rep.push({date:x.date,subject:x.subject||x.name||"",r:res});
+  }
+  save();fillYears();render();
+  if(rep.length){try{localStorage.setItem(RK,JSON.stringify(rep.slice(-100)))}catch(err){}showReport()}
+  const c=await D.mail.ack({maxUid:r.maxUid,box:r.box,validity:r.validity,added:e+i});showCfg(c);
+  if(e+i)AcUI.banner(t("mailNew",{n:e+i,e,i}),t("mailShow"),()=>{$("upd").hidden=true;location.hash=e?"expenses":"income"});
  });
 }
 

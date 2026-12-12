@@ -67,6 +67,7 @@ ipcMain.handle("mail:get", () => mail.getConfig());
 ipcMain.handle("mail:set", (_e, v) => mail.setConfig(v || {}));
 ipcMain.handle("mail:ack", (_e, v) => mail.ack(v || {}));
 ipcMain.on("mail:sync", () => mailSync(true));
+ipcMain.on("mail:rescan", () => { mail.reset(); mailSync(true); });
 
 /* ---------- Wi-Fi sync with the phone ---------- */
 const sync = require("./sync");

@@ -61,10 +61,13 @@ async function fetchNew() {
         const msg = await client.fetchOne(String(uid), { source: true }, { uid: true });
         if (!msg || !msg.source) continue;
         const mail = await simpleParser(msg.source);
-        for (const a of mail.attachments || []) {
-          const isXml = /\.xml$/i.test(a.filename || "") || /\/xml$/i.test(a.contentType || "");
-          if (isXml && a.content) items.push({ uid, subject: mail.subject || "", date: mail.date ? mail.date.toISOString() : "", name: a.filename || "invoice.xml", xml: a.content.toString("utf8") });
-        }
+        const head = { uid, subject: mail.subject || "", date: mail.date ? mail.date.toISOString() : "", text: String(mail.text || "").slice(0, 1500) };
+        const atts = (mail.attachments || []).filter(a => a.content);
+        const xmls = atts.filter(a => /\.xml$/i.test(a.filename || "") || /\/xml$/i.test(a.contentType || ""));
+        const pdfs = atts.filter(a => /\.pdf$/i.test(a.filename || "") || /\/pdf$/i.test(a.contentType || ""));
+        if (xmls.length) for (const a of xmls) items.push({ ...head, name: a.filename || "invoice.xml", xml: a.content.toString("utf8") });
+        else if (pdfs.length) items.push({ ...head, name: pdfs[0].filename || "invoice.pdf", pdf: pdfs[0].content.toString("base64") });
+        else items.push({ ...head, none: true });
         maxUid = Math.max(maxUid, uid);
       }
     } finally { lock.release(); }
@@ -84,4 +87,6 @@ function fail(code, message) {
   const c = load(); c.lastRun = new Date().toISOString(); c.lastError = code === "auth" ? "auth" : message; store(c); return pub(c);
 }
 
-module.exports = { getConfig: () => pub(load()), setConfig, fetchNew, ack, fail, isAuto: () => { const c = load(); return c.auto && c.user && c.passEnc; } };
+function reset() { const c = load(); c.lastUid = 0; store(c); return pub(c); }
+
+module.exports = { reset, getConfig: () => pub(load()), setConfig, fetchNew, ack, fail, isAuto: () => { const c = load(); return c.auto && c.user && c.passEnc; } };

@@ -315,8 +315,9 @@ tr.hit{outline:3px solid var(--violet);outline-offset:-3px;animation:pulse 1s ea
     <label><span data-i="mailSince"></span><input id="mSince" type="date"></label>
    </div>
    <label class="row small" style="margin:12px 0"><input id="mAuto" type="checkbox" style="min-height:0;width:20px;height:20px"> <span data-i="mailAuto"></span></label>
-   <div class="row"><button class="pri" id="mSave" type="button" data-i="mailSave"></button></div>
+   <div class="row"><button class="pri" id="mSave" type="button" data-i="mailSave"></button><button class="sec" id="mRescan" type="button" data-i="mailRescan"></button></div>
    <p class="status" id="mStatus" role="status"></p>
+   <details id="mReport" hidden><summary class="small" style="cursor:pointer;font-weight:600" data-i="mailDetails"></summary><div class="scroll"><table class="stack"><tbody id="mReportBody"></tbody></table></div></details>
    <p class="note" data-i="mailHow"></p>
   </div>
   <p class="note" id="mailPhone" data-i="mailPhone"></p>

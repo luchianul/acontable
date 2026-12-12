@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld("acDesktop", {
     set: v => ipcRenderer.invoke("mail:set", v),
     ack: v => ipcRenderer.invoke("mail:ack", v),
     sync: () => ipcRenderer.send("mail:sync"),
+    rescan: () => ipcRenderer.send("mail:rescan"),
     onItems: cb => ipcRenderer.on("mail:items", (_e, r) => cb(r)),
     onStatus: cb => ipcRenderer.on("mail:status", (_e, s) => cb(s))
   }
