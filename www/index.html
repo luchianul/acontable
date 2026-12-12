@@ -101,6 +101,8 @@ header p{color:var(--sky);margin:10px 0 0;max-width:62ch}
 .out span{display:block;font-size:13px;color:var(--mute)}
 .out strong{font-size:24px;font-weight:600}
 .out .hl strong{color:var(--pink)}
+.dup{margin:16px 0 0;padding:14px 16px;border:2px solid var(--pink);border-radius:14px;background:light-dark(#fff0f4,#3a1426)}
+.dup p{margin:0;font-weight:600}.dup .row{margin-top:10px}
 .note{font-size:14px;color:var(--mute);margin:8px 0}
 .status{font-size:14px;min-height:22px;margin:10px 0 0}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
@@ -129,7 +131,15 @@ header p{color:var(--sky);margin:10px 0 0;max-width:62ch}
     <label>VAT on the bill (€)<input id="vat" type="number" step="0.01" inputmode="decimal"></label>
     <label>Professional use %<input id="pro" type="number" min="0" max="100" value="100" inputmode="numeric"></label>
     <label class="w">Category<select id="cat"></select></label>
-    <label class="w">What was bought<input id="desc"></label>
+    <label>Invoice number<input id="inv" autocomplete="off"></label>
+    <label>What was bought<input id="desc"></label>
+   </div>
+   <div class="dup" id="dup" hidden role="alert">
+    <p id="dupMsg"></p>
+    <div class="row">
+     <button class="pri" type="button" id="dupShow">Show it in my list</button>
+     <button class="sec" type="button" id="dupAdd">Add anyway</button>
+    </div>
    </div>
    <div class="out">
     <div class="hl"><span>Deductible cost</span><strong id="oDed">–</strong></div>
@@ -155,6 +165,10 @@ table{width:100%;border-collapse:collapse;background:var(--card);border-radius:1
 th,td{text-align:start;padding:10px;border-bottom:1px solid var(--line);font-size:15px;vertical-align:top}
 th{font-size:13px;color:var(--mute);font-weight:600}
 td.n,th.n{text-align:end;white-space:nowrap}
+tr.hit td{background:light-dark(#fff0f4,#3a1426)}tr.hit td:first-child{box-shadow:inset 4px 0 0 var(--pink)}
+tr.hit{outline:3px solid var(--pink);outline-offset:-3px;animation:pulse 1s ease-in-out 3}
+@keyframes pulse{50%{outline-color:transparent}}
+.tag{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:99px;background:var(--pink);color:#fff;font-size:13px;font-weight:600}
 .del{min-height:36px;padding:0 10px;background:transparent;color:var(--mute);border:1px solid var(--line)}
 .empty{color:var(--mute);padding:20px;background:var(--card);border-radius:14px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}

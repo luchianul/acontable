@@ -151,12 +151,25 @@
     }
     if (vendor) score += 1;
 
+    // invoice / ticket number: after its label, on the same line or the next one
+    let invoice = "";
+    const INV = /(num(é|e)ro de (la )?facture|facture n(°|o|r)\.?|n(°|o)\.? (de )?facture|factuurnummer|factuur ?(nr|nummer)\.?|invoice (no|number|nr|#)\.?|rechnungs?(nummer|[- ]nr\.?)|(ticket|bon|kassabon|document|doc) ?(nr|n°|no)\.?)\s*[:#.]?\s*(.*)$/i;
+    const TOKEN = /^([A-Z0-9][A-Z0-9\-\/.]{2,30})/i;
+    for (let i = 0; i < lines.length && !invoice; i++) {
+      const m = lines[i].match(INV);
+      if (!m) continue;
+      for (const cand of [m[m.length - 1], lines[i + 1] || ""]) {
+        const t = (cand.trim().match(TOKEN) || [])[1];
+        if (t && /\d/.test(t) && !datesIn(t).length) { invoice = t.replace(/[.\-\/]+$/, ""); break; }
+      }
+    }
+
     let category = "office", catHit = false;
     for (const [id, re] of CATS) if (re.test(vendor + "\n" + whole)) { category = id; catHit = true; break; }
     if (catHit) score += 1;
 
     return {
-      vendor, date, total: Math.round(total * 100) / 100, vat,
+      vendor, date, total: Math.round(total * 100) / 100, vat, invoice_number: invoice,
       description: DESC[category] || "", category,
       confidence: score >= 5 ? "medium" : "low"
     };

@@ -22,6 +22,7 @@ const KEY="acontable.v1";
 const SET_KEYS=["vatStatus","carType","carCustom","rate","apiKey","model","engine"];
 let st={set:{vatStatus:"reg",carType:"100",carCustom:75,rate:"0.50",apiKey:"",model:"claude-sonnet-5-5",engine:"auto"},items:[]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)st={set:{...st.set,...s.set},items:s.items}}catch(e){}
+st.items.forEach((x,i)=>{if(!x.id)x.id=Date.now()-i});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 
 $("cat").innerHTML=CATS.map(c=>`<option value="${c.id}">${esc(c.n)}</option>`).join("");
@@ -46,7 +47,7 @@ function calc(it){
 function rulesTable(){
  $("rulesBody").innerHTML=CATS.map(c=>`<tr><td>${esc(c.n)}</td><td class="n">${c.d==="car"?carPct()+"%":c.d+"%"}</td><td class="n">${c.v===50?"max 50%":c.v+"%"}</td><td>${esc(c.t)}</td></tr>`).join("");
 }
-function cur(){return{vendor:$("vendor").value.trim(),date:$("date").value,total:$("total").value,vat:$("vat").value||0,pro:$("pro").value,cat:$("cat").value,desc:$("desc").value.trim()}}
+function cur(){return{inv:$("inv").value.trim(),vendor:$("vendor").value.trim(),date:$("date").value,total:$("total").value,vat:$("vat").value||0,pro:$("pro").value,cat:$("cat").value,desc:$("desc").value.trim()}}
 function preview(){
  const it=cur();
  if(!it.total){for(const k of["oDed","oVat","oSave"])$(k).textContent="–";$("rule").textContent=(CATS.find(x=>x.id===it.cat)||{}).t||"";return}
@@ -57,7 +58,8 @@ function preview(){
 function ledger(){
  const L=st.items;let sp=0,de=0,va=0,sa=0;
  const rows=L.map((it,i)=>{const r=calc(it);sp+=+it.total||0;de+=r.dedAmt;va+=r.vatBack;sa+=r.save;
-  return`<tr><td>${esc(it.date)}</td><td>${esc(it.vendor)}<br><small>${esc(it.desc)}</small></td><td>${esc(r.c.n)}</td><td class="n">${eur(+it.total)}</td><td class="n">${Math.round(r.ded)}% × ${esc(it.pro)}%</td><td class="n">${eur(r.dedAmt)}</td><td class="n">${eur(r.vatBack)}</td><td><button class="del" data-i="${i}" aria-label="Remove">Remove</button></td></tr>`}).join("");
+  const twin=L.some((x,j)=>j!==i&&isDup(it,x));
+  return`<tr data-id="${esc(it.id)}"><td>${esc(it.date)}</td><td>${esc(it.vendor)}<br><small>${esc(it.desc)}${it.inv?" · nr. "+esc(it.inv):""}</small>${twin?'<br><span class="tag">Duplicate?</span>':""}</td><td>${esc(r.c.n)}</td><td class="n">${eur(+it.total)}</td><td class="n">${Math.round(r.ded)}% × ${esc(it.pro)}%</td><td class="n">${eur(r.dedAmt)}</td><td class="n">${eur(r.vatBack)}</td><td><button class="del" data-i="${i}" aria-label="Remove">Remove</button></td></tr>`}).join("");
  $("ledger").innerHTML=L.length?`<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Vendor</th><th>Category</th><th class="n">Total</th><th class="n">Rule</th><th class="n">Deductible</th><th class="n">VAT back</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="empty">No expenses yet. Scan your first bill above.</div>`;
  $("tSpent").textContent=eur(sp);$("tDed").textContent=eur(de);$("tVat").textContent=eur(va);$("tSave").textContent=eur(sa);
 }
@@ -65,19 +67,52 @@ function refresh(){$("carCustomWrap").hidden=st.set.carType!=="custom";rulesTabl
 
 for(const k of SET_KEYS)$(k).addEventListener("input",()=>{st.set[k]=$(k).value.trim();save();refresh()});
 for(const k of ["vendor","date","total","vat","pro","desc"])$(k).addEventListener("input",preview);
+for(const k of ["inv","vendor","date","total"])$(k).addEventListener("change",()=>checkDup());
+
+/* ---------- duplicate check ---------- */
+const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g,"");
+const sameVendor=(a,b)=>{a=norm(a);b=norm(b);return !a||!b||a.slice(0,4)===b.slice(0,4)};
+function isDup(a,b){
+ if(norm(a.inv)&&norm(a.inv)===norm(b.inv)&&sameVendor(a.vendor,b.vendor))return true;
+ return !!(a.date&&a.date===b.date&&Math.abs((+a.total||0)-(+b.total||0))<0.005&&+a.total>0&&norm(a.vendor)&&norm(a.vendor)===norm(b.vendor));
+}
+let dupOf=null;
+function checkDup(){
+ const it=cur();
+ dupOf=it.total||it.inv?st.items.find(x=>isDup(it,x))||null:null;
+ $("dup").hidden=!dupOf;
+ if(dupOf){
+  const why=norm(it.inv)&&norm(it.inv)===norm(dupOf.inv)?`invoice number ${dupOf.inv}`:`same shop, date and amount`;
+  $("dupMsg").textContent=`This bill is already in your list (${why}): ${dupOf.vendor||"?"}, ${dupOf.date||"no date"}, ${eur(+dupOf.total)}.`;
+ }
+ return dupOf;
+}
+function showRow(id){
+ for(const r of document.querySelectorAll("tr.hit"))r.classList.remove("hit");
+ const tr=document.querySelector(`tr[data-id="${id}"]`);
+ if(!tr)return;
+ tr.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"center"});
+ tr.classList.add("hit");
+}
+$("dupShow").addEventListener("click",()=>{if(dupOf)showRow(dupOf.id)});
+$("dupAdd").addEventListener("click",()=>addItem(true));
 $("cat").addEventListener("change",()=>{const c=CATS.find(x=>x.id===$("cat").value);$("pro").value=c.pro||100;preview()});
 $("ledger").addEventListener("click",e=>{const b=e.target.closest(".del");if(!b)return;st.items.splice(+b.dataset.i,1);save();ledger()});
-$("form").addEventListener("submit",e=>{e.preventDefault();const it=cur();
+function addItem(force){
+ const it=cur();
  if(!it.total){$("status").textContent="Enter or scan a total first.";return}
- st.items.unshift({...it,id:Date.now()});save();ledger();clearForm();$("status").textContent="Added. Scan the next bill.";});
-function clearForm(){$("form").reset();$("pro").value=100;$("dropInner").innerHTML="<b>Drop a bill here</b><small>or choose a file (JPG, PNG, PDF)</small>";preview()}
+ if(!force&&checkDup()){$("status").textContent="Not added — this bill looks like one already in your list.";$("dup").scrollIntoView({block:"nearest"});return}
+ st.items.unshift({...it,id:Date.now()});save();ledger();clearForm();$("status").textContent="Added. Scan the next bill.";
+}
+$("form").addEventListener("submit",e=>{e.preventDefault();addItem(false)});
+function clearForm(){$("form").reset();dupOf=null;$("dup").hidden=true;$("pro").value=100;$("dropInner").innerHTML="<b>Drop a bill here</b><small>or choose a file (JPG, PNG, PDF)</small>";preview()}
 $("clear").addEventListener("click",()=>{clearForm();$("status").textContent=""});
 
 /* ---------- export ---------- */
 function toCSV(){
- const h=["date","vendor","description","category","total_incl_vat","vat","professional_use_pct","deduction_pct","deductible_cost","vat_recoverable"];
+ const h=["date","invoice_number","vendor","description","category","total_incl_vat","vat","professional_use_pct","deduction_pct","deductible_cost","vat_recoverable"];
  const q=v=>{v=String(v??"");return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
- return [h.join(";")].concat(st.items.map(it=>{const r=calc(it);return[it.date,it.vendor,it.desc,r.c.n,(+it.total).toFixed(2),(+it.vat||0).toFixed(2),it.pro,Math.round(r.ded),r.dedAmt.toFixed(2),r.vatBack.toFixed(2)].map(q).join(";")})).join("\n");
+ return [h.join(";")].concat(st.items.map(it=>{const r=calc(it);return[it.date,it.inv||"",it.vendor,it.desc,r.c.n,(+it.total).toFixed(2),(+it.vat||0).toFixed(2),it.pro,Math.round(r.ded),r.dedAmt.toFixed(2),r.vatBack.toFixed(2)].map(q).join(";")})).join("\n");
 }
 const native=()=>window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform();
 $("csv").addEventListener("click",async()=>{
@@ -143,6 +178,7 @@ const PROMPT=`You read a receipt or invoice for a self-employed person in Belgiu
 Return ONLY a JSON object with these keys:
 "vendor" (shop or company name), "date" (YYYY-MM-DD or ""), "total" (number, total paid incl. VAT, in euro),
 "vat" (number, total VAT amount; if only rates are shown compute it from the lines: 21%, 12%, 6% or 0%; 0 if none),
+"invoice_number" (invoice, ticket or receipt number as printed, "" if none; not the customer number or VAT number),
 "description" (max 8 words, what was bought),
 "category" (one id from this list: ${CATS.map(c=>c.id+" = "+c.n).join("; ")}),
 "confidence" ("high","medium" or "low").
@@ -198,9 +234,11 @@ function fill(v){
  $("total").value=v.total&&isFinite(+v.total)?(+v.total).toFixed(2):"";
  $("vat").value=isFinite(+v.vat)?(+v.vat).toFixed(2):"0.00";
  $("desc").value=v.description||"";
+ $("inv").value=v.invoice_number||"";
  const c=CATS.find(x=>x.id===v.category)||CATS[0];
  $("cat").value=c.id;$("pro").value=c.pro||100;
  preview();
+ checkDup();
 }
 
 async function scan(file){
@@ -217,6 +255,7 @@ async function scan(file){
    if(!v||v.error){$("status").textContent="That doesn't look like a receipt. Fill in the form by hand if it is one.";return}
    fill(v);
    $("status").textContent=v.confidence==="low"?"Read, but not sure — please check the amounts.":"Done. Check the fields, then add it.";
+   if(dupOf)$("status").textContent="Careful: this bill is already in your list.";
    return;
   }catch(e){
    note=e.status===401?"Your API key was refused — check it in settings. ":e.status===429||e.status===529?"Claude is busy right now. ":e.status===400&&e.detail?`Claude said: ${e.detail}. `:"Couldn't reach Claude. ";
@@ -227,6 +266,7 @@ async function scan(file){
   if(!v.total){$("status").textContent=note+"Couldn't find a total — type the amounts in the form.";fill(v);return}
   fill(v);
   $("status").textContent=note+"Read offline — please check the amounts and category.";
+  if(dupOf)$("status").textContent=note+"Careful: this bill is already in your list.";
  }catch(e){$("status").textContent=note+"Couldn't read this bill — type the amounts in the form."}
 }
 refresh();

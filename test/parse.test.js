@@ -7,6 +7,10 @@ const cases = [
     name: "telecom invoice (FR, totals block)",
     text: `Telecom Example SA
 Facture
+Numéro de client :
+1.6838240
+Numéro de facture :
+2602452835
 Date de facturation:
 25 novembre 2026
 Période de facturation: 15 oct 2026 - 14 nov 2026
@@ -15,7 +19,7 @@ Montant total de la facture : 109,00 € TVA incl.
 14,75 € (70,25 x 21%)
 Le montant dû sera débité de votre compte le 05/12/2026
 Proximus`,
-    want: { total: 109, vat: 14.75, date: "2026-11-25", category: "telecom" }
+    want: { total: 109, vat: 14.75, date: "2026-11-25", category: "telecom", invoice_number: "2602452835" }
   },
   {
     name: "telecom invoice read by OCR (columns merged)",
@@ -32,11 +36,12 @@ TVA-BTW BE0456.810.810 Proximus`,
     name: "fuel receipt (NL)",
     text: `SHELL ANTWERPEN
 Datum 03/12/2026 14:22
+Ticket nr: 4471-0932
 Euro 95  42,10 L
 Totaal te betalen   78,32
 BTW 21%   13,59
 Bankkaart 78,32`,
-    want: { total: 78.32, vat: 13.59, date: "2026-12-03", category: "car" }
+    want: { total: 78.32, vat: 13.59, date: "2026-12-03", category: "car", invoice_number: "4471-0932" }
   },
   {
     name: "restaurant bill (FR)",
@@ -55,7 +60,7 @@ TVA 12% 5,61`,
 Brood 2,49
 Melk 1,15
 TOTAAL 3,64`,
-    want: { total: 3.64, date: "2026-12-01", category: "private" }
+    want: { total: 3.64, date: "2026-12-01", category: "private", invoice_number: "" }
   }
 ];
 
