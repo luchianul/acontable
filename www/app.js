@@ -44,6 +44,7 @@ function fillStatic(){
  const mo=`<option value="">${esc(t("allMonths"))}</option>`+I18N.months().map((m,i)=>`<option value="${String(i+1).padStart(2,"0")}">${esc(m)}</option>`).join("");
  for(const id of ["eMonth","iMonth"]){const v=$(id).value;$(id).innerHTML=mo;$(id).value=v}
  $("ver").textContent=t("version",{v:window.APP_VERSION||"dev"});
+ $("verSide").textContent=t("version",{v:window.APP_VERSION||"dev"});
  if(!$("dropInner").querySelector("img"))$("dropInner").innerHTML=`<b>${esc(t("drop"))}</b><span class="mute">${esc(t("dropSub"))}</span>`;
  fillYears();setMode(mode);
 }

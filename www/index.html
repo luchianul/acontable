@@ -39,47 +39,59 @@ input:focus,select:focus{border-color:var(--violet);outline:none}
 <body>
 
 <style>
-.topbar{position:sticky;top:calc(10px + env(safe-area-inset-top));z-index:40;max-width:1180px;margin:calc(10px + env(safe-area-inset-top)) auto 0;display:flex;align-items:center;gap:12px;padding:8px 10px 8px 16px;border-radius:24px}
-.wrapx{padding:0 clamp(10px,2.4vw,28px)}
-.brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800;letter-spacing:-.02em;flex:none}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+aside.side{position:sticky;top:0;height:100vh;padding:calc(14px + env(safe-area-inset-top)) 0 14px 14px;z-index:40}
+aside.side>.in{height:100%;display:flex;flex-direction:column;gap:4px;padding:16px 12px;border-radius:26px}
+.brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800;letter-spacing:-.02em;flex:none}
 .brand i{width:34px;height:34px;border-radius:11px;background:var(--grad);display:grid;place-items:center;font-style:normal;font-size:17px;color:#fff;box-shadow:0 6px 16px -6px rgba(79,124,255,.7)}
-nav.pills{flex:1;display:flex;justify-content:center;gap:4px}
-nav.pills .in{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:18px}
-nav.pills a{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:14px;color:var(--mute);text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap;transition:background .2s,color .2s,box-shadow .2s}
-nav.pills a svg{width:18px;height:18px;flex:none}
-nav.pills a:hover{color:var(--ink)}
-nav.pills a.on{background:var(--solid);color:var(--ink);box-shadow:0 2px 10px -2px rgba(15,23,42,.18)}
-nav.pills a.on svg{color:var(--blue)}
-.tright{display:flex;align-items:center;gap:8px;flex:none}
-.tright select{min-height:40px;background:var(--soft);font-size:15px;padding:0 10px}
-main{padding:22px 0 120px;width:100%;max-width:1180px;margin:0 auto}
-.top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:flex-end;justify-content:space-between;margin:10px 0 22px}
+aside .brand{padding:4px 10px 20px}
+nav.pills{display:flex;flex-direction:column;gap:4px}
+nav.pills a{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border-radius:14px;color:var(--mute);text-decoration:none;font-weight:600;transition:background .2s,color .2s}
+nav.pills a svg{width:21px;height:21px;flex:none}
+nav.pills a:hover{color:var(--ink);background:var(--soft)}
+nav.pills a.on{background:var(--grad);color:#fff;box-shadow:0 8px 20px -8px rgba(79,124,255,.7)}
+aside .ver{margin-top:auto;font-size:13px;color:var(--mute);padding:0 12px}
+.mainc{padding:0 clamp(14px,3vw,36px);min-width:0}
+.topbar{max-width:1180px;margin:0 auto;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding-top:calc(18px + env(safe-area-inset-top))}
+.topbar .brand{display:none}
+.tright{display:flex;align-items:center;gap:8px}
+.tright select{min-height:40px;background:var(--card);box-shadow:var(--sh);font-size:15px;padding:0 10px}
+main{padding:0 0 120px;width:100%;max-width:1180px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:flex-end;justify-content:space-between;margin:4px 0 22px}
 .top h1{font-size:clamp(28px,4.2vw,40px)}
 .top p{margin:6px 0 0;color:var(--mute)}
-.upd{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.upd{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:12px 0 18px}
 .upd span{font-weight:600}
-@media(max-width:1020px){nav.pills a span{display:none}nav.pills a{padding:0 13px}}
 @media(max-width:860px){
- .topbar{padding:8px 8px 8px 12px;-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--solid)}
- nav.pills{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:50}
- nav.pills .in{flex:1;justify-content:space-around;background:var(--card);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);box-shadow:var(--sh);border:1px solid var(--line);border-radius:28px;padding:6px}
+ .app{grid-template-columns:minmax(0,1fr)}
+ .mainc{padding:0 12px}
+ aside.side{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));top:auto;height:auto;padding:0;z-index:50}
+ aside.side>.in{flex-direction:row;padding:6px;border-radius:28px}
+ aside .brand,aside .ver{display:none}
+ nav.pills{flex-direction:row;flex:1;justify-content:space-around;gap:2px}
  nav.pills a{flex:1;flex-direction:column;gap:2px;font-size:11px;padding:6px 2px;min-height:54px;justify-content:center;border-radius:22px}
- nav.pills a span{display:block}
- nav.pills a.on{background:var(--grad);color:#fff}nav.pills a.on svg{color:#fff}
- .tright{margin-left:auto}
- .brand b{display:none}
+ nav.pills a svg{width:20px;height:20px}
+ .topbar{position:sticky;top:calc(10px + env(safe-area-inset-top));z-index:40;margin-top:calc(10px + env(safe-area-inset-top));padding:8px 8px 8px 10px;justify-content:space-between;background:var(--solid);border-radius:24px;box-shadow:var(--sh);border:1px solid var(--line)}
+ .topbar .brand{display:flex}.topbar .brand b{display:none}
+ .tright select{background:var(--soft);box-shadow:none}
+ main{padding-top:14px}
 }
 </style>
-<div class="wrapx">
-<header class="topbar card">
+<div class="app">
+<aside class="side"><div class="in card">
  <div class="brand"><i>€</i><b>Acontable</b></div>
- <nav class="pills" aria-label="Main"><div class="in">
+ <nav class="pills" aria-label="Main">
  <a href="#home" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span data-i="home">Home</span></a>
  <a href="#scan" data-v="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></svg><span data-i="scan">Scan</span></a>
  <a href="#expenses" data-v="expenses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg><span data-i="expenses">Expenses</span></a>
  <a href="#income" data-v="income"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19l5-6 4 3 7-9M15 7h5v5"/></svg><span data-i="income">Income</span></a>
  <a href="#settings" data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg><span data-i="settings">Settings</span></a>
- </div></nav>
+ </nav>
+ <div class="ver" id="verSide"></div>
+</div></aside>
+<div class="mainc">
+<header class="topbar">
+ <div class="brand"><i>€</i><b>Acontable</b></div>
  <div class="tright">
   <select id="year" data-ia="year"></select>
   <select id="langTop" data-ia="language"></select>
@@ -319,6 +331,7 @@ tr.hit{outline:3px solid var(--violet);outline-offset:-3px;animation:pulse 1s ea
  </div>
 </section>
 </main>
+</div>
 </div>
 
 <script src="version.js"></script>
