@@ -1,5 +1,6 @@
 name: Build exe and apk
 
+# All build steps live in scripts/ci-*.sh, so they can change without editing this file.
 on:
   push:
     branches: [main]
@@ -18,15 +19,13 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
-      - run: npm test
-      - run: npm run build:win
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: Build Windows app
+        shell: bash
+        run: bash scripts/ci-windows.sh
       - uses: actions/upload-artifact@v4
         with:
           name: acontable-windows
-          path: dist/*.exe
+          path: dist/release/*
           if-no-files-found: error
 
   android:
@@ -43,10 +42,12 @@ jobs:
           java-version: 21
       - name: Build apk
         run: bash scripts/ci-android.sh
+        env:
+          ANDROID_DEBUG_KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
       - uses: actions/upload-artifact@v4
         with:
           name: acontable-android
-          path: dist/*.apk
+          path: dist/release/*
           if-no-files-found: error
 
   release:
@@ -67,8 +68,10 @@ jobs:
           tag_name: v${{ steps.v.outputs.version }}
           name: Acontable ${{ steps.v.outputs.version }}
           target_commitish: ${{ github.sha }}
+          make_latest: true
           overwrite_files: true
           files: out/*
           body: |
-            **Windows:** `Acontable-Setup-*.exe` installs the app; `Acontable-Portable-*.exe` runs without installing.
-            **Android:** download `Acontable-*.apk` on the phone and open it (allow "install unknown apps" once).
+            **Windows:** `Acontable-Setup-*.exe` installs the app and keeps it updated by itself; `Acontable-Portable-*.exe` runs without installing.
+            **Android:** `Acontable-*.apk` — open it on the phone. After that, updates come by themselves.
+            The `latest.yml` and `acontable-web-*.zip` files are used by the automatic updates.
