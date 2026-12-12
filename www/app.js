@@ -183,7 +183,7 @@ async function readOffline(img){
   if(!ocrWorker){
    $("status").textContent="Starting the offline reader (first time takes a few seconds)…";
    ocrWorker=await Tesseract.createWorker(["fra","nld","eng"],1,{
-    workerPath:"vendor/tesseract/worker.min.js",corePath:"vendor/tesseract-core",langPath:"vendor/tessdata",gzip:true,
+    workerPath:"vendor/tesseract/worker.min.js",corePath:"vendor/tesseract-core",langPath:"vendor/tessdata",gzip:false,
     logger:m=>{if(m.status==="recognizing text")$("status").textContent=`Reading offline… ${Math.round(m.progress*100)}%`}});
   }
   text="";

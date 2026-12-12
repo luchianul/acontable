@@ -23,8 +23,12 @@ for (const f of fs.readdirSync(core)) {
   if (/^tesseract-core(-simd|-relaxedsimd)?-lstm\.(js|wasm|wasm\.js)$/.test(f)) copy(path.join(core, f), out("tesseract-core/" + f));
 }
 
-// small "best_int" models: French, Dutch, English (~2 MB in total)
+// small "best_int" models: French, Dutch, English. Stored unzipped, because the
+// Android build silently unzips and renames .gz files inside the app.
+const zlib = require("zlib");
 for (const lang of ["fra", "nld", "eng"]) {
-  copy(nm(`@tesseract.js-data/${lang}/4.0.0_best_int/${lang}.traineddata.gz`), out(`tessdata/${lang}.traineddata.gz`));
+  const gz = fs.readFileSync(nm(`@tesseract.js-data/${lang}/4.0.0_best_int/${lang}.traineddata.gz`));
+  fs.mkdirSync(out("tessdata"), { recursive: true });
+  fs.writeFileSync(out(`tessdata/${lang}.traineddata`), zlib.gunzipSync(gz));
 }
 console.log("vendor files copied to www/vendor");
