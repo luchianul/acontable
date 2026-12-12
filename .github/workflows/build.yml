@@ -41,32 +41,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - name: Android SDK (already on the runner)
-        run: |
-          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" > /dev/null
-      - run: npm ci
-      - run: npm test
-      - name: Create the Android project
-        run: |
-          npm run vendor
-          npx cap add android
-          npx cap sync android
-      - name: App icons
-        run: |
-          pip install --quiet pillow
-          python3 scripts/icons.py --android
       - name: Build apk
-        working-directory: android
-        run: |
-          VERSION=$(node -p "require('../package.json').version")
-          CODE=${{ github.run_number }}
-          sed -i "s/versionCode [0-9]*/versionCode $CODE/; s/versionName \"[^\"]*\"/versionName \"$VERSION\"/" app/build.gradle
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
-          mkdir -p ../dist
-          cp app/build/outputs/apk/debug/app-debug.apk ../dist/Acontable-$VERSION.apk
+        run: bash scripts/ci-android.sh
       - uses: actions/upload-artifact@v4
         with:
           name: acontable-android
