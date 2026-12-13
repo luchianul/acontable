@@ -55,7 +55,7 @@ smb_test() {
   printf 'pw123\npw123\n' | sudo smbpasswd -a -s actest
   sudo systemctl restart smbd 2>/dev/null || sudo service smbd restart
   mkdir -p /tmp/nas && cd /tmp/nas
-  for u in eu/agno3/jcifs/jcifs-ng/2.1.10/jcifs-ng-2.1.10.jar org/bouncycastle/bcprov-jdk15on/1.68/bcprov-jdk15on-1.68.jar org/slf4j/slf4j-api/1.7.30/slf4j-api-1.7.30.jar; do curl -fsSLO "https://repo1.maven.org/maven2/$u"; done
+  for u in eu/agno3/jcifs/jcifs-ng/2.1.10/jcifs-ng-2.1.10.jar org/bouncycastle/bcprov-jdk15on/1.70/bcprov-jdk15on-1.70.jar org/slf4j/slf4j-api/1.7.30/slf4j-api-1.7.30.jar; do curl -fsSLO "https://repo1.maven.org/maven2/$u"; done
   mkdir -p src/be/acontable/app && cp "$REPO_DIR/native/android/NasCore.java" src/be/acontable/app/ && cp "$REPO_DIR/native/android/test/NasTest.java" src/ && ls -R src
   javac -d out -cp "*" src/be/acontable/app/NasCore.java src/NasTest.java
   java -cp "out:*" NasTest 127.0.0.1 acshare actest pw123
@@ -98,7 +98,7 @@ android {
 }
 dependencies {
     implementation('eu.agno3.jcifs:jcifs-ng:2.1.10') { exclude group: 'org.bouncycastle' }
-    implementation 'org.bouncycastle:bcprov-jdk15on:1.68'
+    implementation 'org.bouncycastle:bcprov-jdk15on:1.70'
 }
 GRADLE
 echo "::notice title=Native::NasPlugin added in $JAVA_DIR"
