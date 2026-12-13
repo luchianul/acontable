@@ -500,6 +500,29 @@ button.chip{border:0;min-height:30px;cursor:pointer;font:inherit;font-size:13px;
   </div>
   <p class="note" id="mailPhone" data-i="mailPhone"></p>
  </div>
+ <div class="card" id="nasCard">
+  <h2 data-i="nasT"></h2>
+  <div id="nasPc" hidden>
+   <p class="note" data-i="nasNotePc"></p>
+   <div class="sets"><label><span data-i="nasFolder"></span><span class="row"><input id="nasDir" placeholder="Z:\Acontable" autocomplete="off" spellcheck="false" style="flex:1"><button class="sec" type="button" id="nasPick" data-i="nasPick"></button></span></label></div>
+  </div>
+  <div id="nasPhone" hidden>
+   <p class="note" data-i="nasNotePhone"></p>
+   <div class="sets">
+    <label><span data-i="nasHost"></span><input id="nasHost" inputmode="decimal" placeholder="192.168.1.50" autocomplete="off"></label>
+    <label><span data-i="nasShare"></span><input id="nasShare" placeholder="share" autocomplete="off" spellcheck="false"></label>
+    <label><span data-i="nasDirP"></span><input id="nasSub" placeholder="Acontable" autocomplete="off" spellcheck="false"></label>
+    <label><span data-i="nasUser"></span><input id="nasUser" autocomplete="off" spellcheck="false"></label>
+    <label><span data-i="nasPass"></span><input id="nasPass" type="password" autocomplete="off"></label>
+   </div>
+  </div>
+  <div id="nasCtl" hidden>
+   <label class="row small" style="margin:12px 0"><input type="checkbox" id="nasBak" style="min-height:0;width:20px;height:20px"> <span data-i="nasBackup"></span></label>
+   <div class="row"><button class="pri" type="button" id="nasSave" data-i="nasSave"></button><button class="sec" type="button" id="nasOff" data-i="nasOff"></button></div>
+   <p class="status" id="nasSt" role="status"></p>
+  </div>
+  <p class="note" id="nasWeb" data-i="nasWeb"></p>
+ </div>
  <div class="card" id="syncCard">
   <h2 data-i="syncT"></h2>
   <div id="syncPc" hidden>

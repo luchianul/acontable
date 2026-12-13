@@ -44,6 +44,23 @@ else
   echo "::warning title=Signing::Secret ANDROID_DEBUG_KEYSTORE missing - this APK will not install over a previous one"
 fi
 
+# --- test the Samba code against a real Samba server on this runner ---
+smb_test() {
+  set -e
+  sudo apt-get install -y -qq samba > /dev/null
+  sudo mkdir -p /srv/acshare && sudo chmod 777 /srv/acshare
+  printf '[acshare]\n path = /srv/acshare\n read only = no\n guest ok = no\n' | sudo tee -a /etc/samba/smb.conf > /dev/null
+  sudo useradd -M actest 2>/dev/null || true
+  printf 'pw123\npw123\n' | sudo smbpasswd -a -s actest
+  sudo systemctl restart smbd 2>/dev/null || sudo service smbd restart
+  mkdir -p /tmp/nas && cd /tmp/nas
+  for u in eu/agno3/jcifs/jcifs-ng/2.1.10/jcifs-ng-2.1.10.jar org/bouncycastle/bcprov-jdk15on/1.69/bcprov-jdk15on-1.69.jar org/slf4j/slf4j-api/1.7.30/slf4j-api-1.7.30.jar; do curl -fsSLO "https://repo1.maven.org/maven2/$u"; done
+  mkdir -p src/be/acontable/app && cp "$OLDPWD/native/android/NasCore.java" src/be/acontable/app/ && cp "$OLDPWD/native/android/test/NasTest.java" src/
+  javac -d out -cp "*" src/be/acontable/app/NasCore.java src/NasTest.java
+  java -cp "out:*" NasTest 127.0.0.1 acshare actest pw123
+}
+step "Samba test" bash -c "$(declare -f smb_test); smb_test"
+
 # --- web app + Capacitor project ---
 step "npm ci" npm ci
 step "Tests" npm test
@@ -63,6 +80,25 @@ sed -i 's/<application\([ >]\|$\)/<application android:usesCleartextTraffic="tru
 sed -i -E 's/targetSdkVersion *= *[0-9]+/targetSdkVersion = 36/' android/variables.gradle
 grep -q usesCleartextTraffic android/app/src/main/AndroidManifest.xml || { echo "::error title=Manifest::cleartext flag not set"; exit 1; }
 echo "::notice title=Android target::$(grep -E 'targetSdkVersion' android/variables.gradle | tr -s ' ')"
+
+# native code of our own: Samba (SMB) access to the network drive
+JAVA_DIR=$(dirname "$(find android/app/src/main/java -name MainActivity.java | head -1)")
+cp native/android/NasCore.java native/android/NasPlugin.java native/android/MainActivity.java "$JAVA_DIR/"
+cat >> android/app/build.gradle <<'GRADLE'
+
+// Acontable: Samba client for the network drive
+android {
+    packaging {
+        resources {
+            excludes += ['META-INF/versions/9/OSGI-INF/MANIFEST.MF', 'META-INF/DEPENDENCIES', 'META-INF/INDEX.LIST', 'META-INF/*.kotlin_module']
+        }
+    }
+}
+dependencies {
+    implementation 'eu.agno3.jcifs:jcifs-ng:2.1.10'
+}
+GRADLE
+echo "::notice title=Native::NasPlugin added in $JAVA_DIR"
 
 pip install --quiet pillow > /dev/null 2>&1 || true
 step "App icons" python3 scripts/icons.py --android

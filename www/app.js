@@ -17,8 +17,8 @@ let st={set:{platiUrl:"",myVat:"",vatStatus:"reg",carType:"100",carCustom:75,rat
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)st={set:{...st.set,...s.set},items:s.items,income:s.income||[],del:s.del||{},setU:s.setU||0,plati:s.plati,tax:s.tax,priv:s.priv}}catch(e){}
 st.items.forEach((x,i)=>{if(!x.id)x.id=Date.now()-i});
 const saveRaw=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
-let syncSoon=()=>{};
-const save=()=>{saveRaw();syncSoon()};
+let syncSoon=()=>{},nasSoon=()=>{};
+const save=()=>{saveRaw();syncSoon();nasSoon()};
 
 /* ---------- rules ---------- */
 function carPct(){return st.set.carType==="custom"?Math.max(0,Math.min(120,+st.set.carCustom||0)):+st.set.carType}
@@ -900,6 +900,51 @@ if(D&&D.sync){
  let tm=null;syncSoon=()=>{clearTimeout(tm);tm=setTimeout(()=>syncNow(false),3000)};
  setTimeout(()=>syncNow(false),2500);setInterval(()=>syncNow(false),2*60e3);
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncNow(false)});
+}
+
+/* ---------- network drive (NAS): one shared file every device merges with ---------- */
+{
+ const NK="acontable.nas";let nas={};try{nas=JSON.parse(localStorage.getItem(NK))||{}}catch(e){}
+ const keepN=()=>{try{localStorage.setItem(NK,JSON.stringify(nas))}catch(e){}};
+ const P=isNative()&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Nas;
+ const pc=!!(D&&D.nas),ok=pc||!!P;
+ $("nasWeb").hidden=ok;$("nasCtl").hidden=!ok;$("nasPc").hidden=!pc;$("nasPhone").hidden=!(P&&!pc);
+ const ready=()=>pc?!!nas.dir:!!(nas.host&&nas.share);
+ const fill=()=>{$("nasDir").value=nas.dir||"";$("nasHost").value=nas.host||"";$("nasShare").value=nas.share||"";$("nasSub").value=nas.sub??"Acontable";$("nasUser").value=nas.user||"";$("nasPass").value=nas.pass||"";$("nasBak").checked=nas.bak!==undefined?nas.bak:pc;
+  $("nasSt").textContent=!ready()?t("nasNone"):nas.err?t("nasErr",{m:nas.err}):nas.last?t("nasOk",{d:new Date(nas.last).toLocaleString(I18N.locale)}):""};
+ fill();
+ const sub=()=>String(nas.sub??"Acontable").replace(/^[\\/]+|[\\/]+$/g,"");
+ const rel=f=>(sub()?sub()+"/":"")+f;
+ async function io(op,text,file){
+  if(pc){const r=await D.nas[op](nas.dir,text);if(!r.ok)throw new Error(r.error);return r.v}
+  const o={host:nas.host,share:nas.share,user:nas.user||"",pass:nas.pass||""};
+  if(op==="read"){const r=await P.read({...o,path:rel("acontable-data.json")});return r.exists?r.data:null}
+  if(op==="write")return P.write({...o,path:rel("acontable-data.json"),data:text});
+  if(op==="backup")return P.write({...o,path:rel("backups/"+file),data:text,onlyIfAbsent:true});
+ }
+ let busy=false;
+ async function nasSync(manual){
+  if(!ok||!ready()||busy)return;busy=true;if(manual)$("nasSt").textContent=t("nasBusy");
+  try{
+   const txt=await io("read");let remote=null;
+   if(txt){try{const j=JSON.parse(txt);if(j&&j.app==="acontable"&&j.state)remote=j.state}catch(e){}}
+   if(remote)applyState(AcSync.merge(st,remote));
+   const mine=AcSync.outgoing(st);
+   if(!remote||JSON.stringify(mine)!==JSON.stringify(remote))await io("write",JSON.stringify({app:"acontable",saved:new Date().toISOString(),state:mine}));
+   const day=today();
+   if((nas.bak!==undefined?nas.bak:pc)&&nas.bakDay!==day){const b=JSON.stringify({app:"acontable",saved:new Date().toISOString(),...st,set:{...st.set,apiKey:""}},null,1);await io("backup",b,`acontable-backup-${day}.json`);nas.bakDay=day}
+   nas.last=new Date().toISOString();nas.err="";keepN();fill();
+  }catch(e){nas.err=String(e&&e.message||e).slice(0,160);keepN();if(manual||true)fill()}
+  finally{busy=false}
+ }
+ let tmr=null;nasSoon=()=>{if(!ok||!ready())return;clearTimeout(tmr);tmr=setTimeout(()=>nasSync(false),4000)};
+ $("nasSave").addEventListener("click",()=>{
+  if(pc)nas.dir=$("nasDir").value.trim();else{nas.host=$("nasHost").value.trim();nas.share=$("nasShare").value.trim().replace(/^[\\/]+|[\\/]+$/g,"");nas.sub=$("nasSub").value.trim();nas.user=$("nasUser").value.trim();nas.pass=$("nasPass").value}
+  nas.bak=$("nasBak").checked;nas.err="";keepN();fill();nasSync(true);
+ });
+ $("nasOff").addEventListener("click",()=>{nas={};keepN();fill()});
+ if(pc)$("nasPick").addEventListener("click",async()=>{const d=await D.nas.pick();if(d){$("nasDir").value=d}});
+ if(ok){setTimeout(()=>nasSync(false),3000);setInterval(()=>nasSync(false),2*60e3);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")nasSync(false)})}
 }
 
 /* ---------- shared with update.js ---------- */

@@ -6,6 +6,12 @@ contextBridge.exposeInMainWorld("acDesktop", {
   check: () => ipcRenderer.send("upd:check"),
   install: () => ipcRenderer.send("upd:install"),
   onStatus: cb => ipcRenderer.on("upd:status", (_e, s) => cb(s)),
+  nas: {
+    read: dir => ipcRenderer.invoke("nas:read", { dir }),
+    write: (dir, text) => ipcRenderer.invoke("nas:write", { dir, text }),
+    backup: (dir, text) => ipcRenderer.invoke("nas:backup", { dir, text }),
+    pick: () => ipcRenderer.invoke("nas:pick")
+  },
   sync: {
     info: () => ipcRenderer.invoke("sync:info"),
     forget: () => ipcRenderer.invoke("sync:forget"),

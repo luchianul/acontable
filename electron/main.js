@@ -86,6 +86,15 @@ ipcMain.on("sync:merged", (_e, { id, state }) => { const f = pending.get(id); if
 ipcMain.handle("sync:info", () => sync.info());
 ipcMain.handle("sync:forget", () => sync.forget());
 
+/* ---------- network drive (NAS) folder ---------- */
+const nas = require("./nas");
+const { dialog } = require("electron");
+const wrap = f => async (_e, v) => { try { return { ok: true, v: await f(v || {}) }; } catch (e) { return { ok: false, error: String(e.message || e) }; } };
+ipcMain.handle("nas:read", wrap(v => nas.read(v.dir)));
+ipcMain.handle("nas:write", wrap(v => nas.write(v.dir, v.text)));
+ipcMain.handle("nas:backup", wrap(v => nas.backup(v.dir, v.text)));
+ipcMain.handle("nas:pick", async () => { const r = await dialog.showOpenDialog(win, { properties: ["openDirectory", "createDirectory"] }); return r.canceled ? "" : r.filePaths[0]; });
+
 ipcMain.on("upd:check", () => { if (updater) updater.checkForUpdates().catch(() => {}); else send({ state: "none" }); });
 ipcMain.on("upd:install", () => { if (updater) updater.quitAndInstall(false, true); });
 
