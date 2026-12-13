@@ -24,6 +24,7 @@ public final class NasCore {
         p.setProperty("jcifs.smb.client.responseTimeout", "20000");
         p.setProperty("jcifs.smb.client.soTimeout", "25000");
         p.setProperty("jcifs.resolveOrder", "DNS,BCAST");
+        p.setProperty("jcifs.smb.client.useRawNTLM", "true");   // plain NTLM: works with home NAS Samba servers
         CIFSContext base = new BaseContext(new PropertyConfiguration(p));
         if (user == null || user.isEmpty()) return base.withGuestCrendentials();
         return base.withCredentials(new NtlmPasswordAuthenticator(domain == null ? "" : domain, user, pass == null ? "" : pass));
