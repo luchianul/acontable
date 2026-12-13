@@ -36,14 +36,16 @@
     // forget deletions older than a year
     const cut = Date.now() - 365 * 864e5;
     for (const k of Object.keys(del)) if (del[k] < cut) delete del[k];
-    return { items, income, del, set, setU };
+    const lp = local.plati || { tpl: [], m: {}, u: 0 }, rp = remote.plati;
+    const plati = rp && (rp.u || 0) > (lp.u || 0) ? { ...rp, sheetMonth: lp.sheetMonth || rp.sheetMonth } : lp;
+    return { items, income, del, set, setU, plati };
   }
 
   /* what is sent to the other device: never the API key */
   function outgoing(st) {
     const set = { ...st.set };
     for (const k of LOCAL_ONLY) delete set[k];
-    return { items: st.items, income: st.income, del: st.del || {}, set, setU: st.setU || 0 };
+    return { items: st.items, income: st.income, del: st.del || {}, set, setU: st.setU || 0, plati: st.plati };
   }
 
   const changes = (before, after) => {

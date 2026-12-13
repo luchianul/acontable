@@ -12,9 +12,9 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const today=()=>new Date().toLocaleDateString("sv-SE");
 const fmtD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"")?new Date(d+"T12:00:00").toLocaleDateString(I18N.locale,{day:"numeric",month:"short",year:"numeric"}):(d||"");
 const KEY="acontable.v1";
-const SET_KEYS=["vatStatus","carType","carCustom","rate","apiKey","model","engine","myVat"];
-let st={set:{myVat:"",vatStatus:"reg",carType:"100",carCustom:75,rate:"0.50",apiKey:"",model:"claude-sonnet-5-5",engine:"auto",year:String(new Date().getFullYear())},items:[],income:[],del:{},setU:0};
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)st={set:{...st.set,...s.set},items:s.items,income:s.income||[],del:s.del||{},setU:s.setU||0}}catch(e){}
+const SET_KEYS=["vatStatus","carType","carCustom","rate","apiKey","model","engine","myVat","platiUrl"];
+let st={set:{platiUrl:"",myVat:"",vatStatus:"reg",carType:"100",carCustom:75,rate:"0.50",apiKey:"",model:"claude-sonnet-5-5",engine:"auto",year:String(new Date().getFullYear())},items:[],income:[],del:{},setU:0};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)st={set:{...st.set,...s.set},items:s.items,income:s.income||[],del:s.del||{},setU:s.setU||0,plati:s.plati}}catch(e){}
 st.items.forEach((x,i)=>{if(!x.id)x.id=Date.now()-i});
 const saveRaw=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 let syncSoon=()=>{};
@@ -48,6 +48,7 @@ function payChip(m,x){
 const payOk=(x,v)=>!v||(v==="paid"?isPaid(x):v==="unpaid"?!isPaid(x):!isPaid(x)&&overdue(x)>0);
 function badges(){
  const e=st.items.filter(x=>!isPaid(x)&&overdue(x)>0).length,i=st.income.filter(x=>!isPaid(x)&&overdue(x)>0).length;
+ const pl=platiOpen().length;$("nbP").hidden=!pl;$("nbP").textContent=pl;
  $("nbE").hidden=!e;$("nbE").textContent=e;$("nbI").hidden=!i;$("nbI").textContent=i;
 }
 
@@ -82,7 +83,7 @@ function fillYears(){
  $("year").value=st.set.year;
 }
 $("year").addEventListener("change",()=>{st.set.year=$("year").value;save();route()});
-const VIEWS=["home","scan","expenses","income","settings"];
+const VIEWS=["home","scan","expenses","income","plati","settings"];
 let view="home";
 function route(){
  const h=location.hash.slice(1);view=VIEWS.includes(h)?h:"home";
@@ -90,17 +91,18 @@ function route(){
  for(const a of document.querySelectorAll("nav.pills a"))a.classList.toggle("on",a.dataset.v===view);
  if(view==="home"){const h=new Date().getHours();$("title").textContent=t(h<12?"gm":h<18?"ga":"ge")+" 👋";$("sub").textContent=t("greetSub",{y:st.set.year==="all"?t("allYears").toLowerCase():st.set.year});$("sub").hidden=false}
  else{$("title").textContent=t($("v-"+view).dataset.title);$("sub").hidden=true}
- $("year").hidden=view==="scan"||view==="settings";
+ $("year").hidden=view==="scan"||view==="settings"||view==="plati";
  render();window.scrollTo(0,0);
 }
 addEventListener("hashchange",route);
-function render(){badges();if(view==="home")home();if(view==="expenses")expTable();if(view==="income")incTable();if(view==="settings")rulesTable()}
+function render(){badges();if(view==="home")home();if(view==="expenses")expTable();if(view==="income")incTable();if(view==="settings")rulesTable();if(view==="plati"){platiView();platiPull()}}
 
 /* ---------- home ---------- */
 const PAL=[["#8fb0ff","#4f7cff","#3557c7"],["#cdbcff","#9b7bff","#6f50d6"],["#8be3f7","#38bdf8","#1d8fc0"],["#ffadc8","#ff5c8a","#c93c66"],["#8ef0c9","#22c38e","#178f67"],["#ffdc95","#fbbf24","#c48f0f"],["#d5dbe7","#94a3b8","#64748b"]];
 function oweCards(){
- const I=st.income.filter(x=>!isPaid(x)),E=st.items.filter(x=>!isPaid(x));
- $("owe").hidden=!I.length&&!E.length;
+ const I=st.income.filter(x=>!isPaid(x)),E=st.items.filter(x=>!isPaid(x)),PL=platiOpen();
+ $("owe").hidden=!I.length&&!E.length&&!PL.length;
+ $("owePl").hidden=!PL.length;$("owePlA").textContent=eur(PL.reduce((a,x)=>a+(+x.s||0),0));$("owePlN").textContent=t("nUnpaid",{n:PL.length});
  const fillC=(L,k)=>{const o=L.filter(x=>overdue(x)>0).length;$(k).hidden=!L.length;$(k).classList.toggle("bad",o>0);
   $(k+"A").textContent=eur(L.reduce((a,x)=>a+(+x.total||0),0));
   $(k+"N").textContent=t("nUnpaid",{n:L.length})+(o?" · "+t("nOverdue",{n:o}):"")};
@@ -618,8 +620,81 @@ if(D&&D.mail){
  });
 }
 
+/* ---------- monthly payments (Plăți) ---------- */
+if(!st.plati||!st.plati.m)st.plati={tpl:[],m:{},u:0};
+const mKey=d=>d.toLocaleDateString("sv-SE").slice(0,7);
+const curKey=()=>mKey(new Date());
+const pid=()=>Date.now()+Math.floor(Math.random()*1e6);
+let pView=curKey();
+function ensureMonth(k){const P=st.plati;if(!P.m[k]&&k>=curKey()&&P.tpl.length){P.m[k]=P.tpl.map(x=>({id:pid(),tid:x.id,n:x.n,s:x.s,p:false}));return true}return false}
+function platiOpen(){if(ensureMonth(curKey()))saveRaw();return (st.plati.m[curKey()]||[]).filter(x=>!x.p)}
+function pTouch(){st.plati.u=Date.now();save();platiPushSoon();badges()}
+const shiftM=(k,n)=>{const d=new Date(k+"-15T12:00:00");d.setMonth(d.getMonth()+n);return mKey(d)};
+$("pPrev").addEventListener("click",()=>{pView=shiftM(pView,-1);platiView()});
+$("pNext").addEventListener("click",()=>{pView=shiftM(pView,1);platiView()});
+function platiView(){
+ if(ensureMonth(pView))saveRaw();
+ const L=st.plati.m[pView]||[],todo=L.filter(x=>!x.p),done=L.filter(x=>x.p),sum=a=>a.reduce((s,x)=>s+(+x.s||0),0);
+ $("pMonth").textContent=new Date(pView+"-15T12:00:00").toLocaleDateString(I18N.locale,{month:"long",year:"numeric"});
+ $("pLeftA").textContent=eur(sum(todo));$("pLeftN").textContent=t("nUnpaid",{n:todo.length});
+ $("pPaidA").textContent=eur(sum(done));$("pPaidN").textContent=t("pOf",{a:done.length,b:L.length});
+ const pct=L.length?Math.round(sum(done)/Math.max(sum(L),0.01)*100):0;$("pPct").textContent=t("pProgress",{p:L.length?pct:0});$("pBar").style.width=(L.length?pct:0)+"%";
+ const row=x=>`<div class="card prow${x.p?" done":""}" data-pid="${x.id}"><div><input type="text" value="${esc(x.n)}" data-pf="n" aria-label="${esc(t("pName"))}">${x.tid?`<span class="rec">↻ ${esc(t("pEvery"))}</span>`:""}</div><input type="number" step="0.01" inputmode="decimal" value="${esc(x.s)}" data-pf="s" aria-label="${esc(t("pAmount"))}"><button type="button" class="pp" data-pt>${esc(t(x.p?"pPaidBtn":"pPayBtn"))}</button><button type="button" class="px" data-px aria-label="${esc(t("del"))}">✕</button></div>`;
+ $("pTodo").innerHTML=todo.length?todo.map(row).join(""):`<p class="empty">${esc(t(L.length?"pAllDone":pView<curKey()?"pNoMonth":"pEmpty"))}</p>`;
+ $("pDoneL").innerHTML=done.map(row).join("");$("pDoneL").parentElement.hidden=!done.length;
+}
+const pItem=el=>{const r=el.closest("[data-pid]");return r&&(st.plati.m[pView]||[]).find(x=>x.id===+r.dataset.pid)};
+$("v-plati").addEventListener("change",e=>{
+ const f=e.target.dataset.pf;if(!f)return;const x=pItem(e.target);if(!x)return;
+ x[f]=e.target.value.trim();
+ if(x.tid){const tp=st.plati.tpl.find(y=>y.id===x.tid);if(tp)tp[f]=x[f]}
+ pTouch();platiView();
+});
+$("v-plati").addEventListener("click",e=>{
+ if(e.target.closest("[data-pt]")){const x=pItem(e.target);if(x){x.p=!x.p;x.d=x.p?today():"";pTouch();platiView()}return}
+ if(e.target.closest("[data-px]")){const x=pItem(e.target);if(!x||!confirm(t("pDelQ",{n:x.n})))return;
+  if(x.tid&&confirm(t("pDelAll")))st.plati.tpl=st.plati.tpl.filter(y=>y.id!==x.tid);
+  st.plati.m[pView]=st.plati.m[pView].filter(y=>y.id!==x.id);pTouch();platiView()}
+});
+$("pForm").addEventListener("submit",e=>{
+ e.preventDefault();const n=$("pName").value.trim(),sv=$("pSum").value||"0";if(!n)return;
+ const it={id:pid(),n,s:sv,p:false};
+ if($("pRec").checked){const tid=pid();st.plati.tpl.push({id:tid,n,s:sv});it.tid=tid}
+ (st.plati.m[pView]=st.plati.m[pView]||[]).push(it);
+ $("pName").value="";$("pSum").value="";pTouch();platiView();
+});
+/* Google Sheet link: the same list as the web page luchianul.github.io/plati */
+let pPushT=null,pPulling=false;
+function platiPushSoon(){if(!st.set.platiUrl)return;clearTimeout(pPushT);pPushT=setTimeout(platiPush,1500)}
+async function platiPush(){
+ if(!st.set.platiUrl)return;const k=curKey();if(ensureMonth(k))saveRaw();
+ const L=st.plati.m[k]||[];
+ try{await fetch(st.set.platiUrl,{method:"POST",mode:"no-cors",body:JSON.stringify(L.map(x=>({nume:x.n,suma:x.s,status:!!x.p})))});
+  st.plati.sheetMonth=k;saveRaw();$("pSheetSt").textContent=t("pSheetOk",{d:new Date().toLocaleTimeString(I18N.locale)})}
+ catch(e){$("pSheetSt").textContent=t("pSheetErr")}
+}
+async function platiPull(){
+ if(!st.set.platiUrl||pPulling)return;pPulling=true;
+ try{
+  const u=st.set.platiUrl,r=await fetch(u+(u.includes("?")?"&":"?")+"t="+Date.now(),{cache:"no-store"});
+  const a=await r.json();if(!Array.isArray(a))throw 0;
+  const P=st.plati,k=curKey();
+  if(!P.tpl.length&&a.length)P.tpl=a.map(x=>({id:pid(),n:String(x.nume||""),s:String(x.suma??"")}));
+  if(P.sheetMonth&&P.sheetMonth!==k){platiPush();return} // a new month started: the sheet gets the fresh list
+  const old=P.m[k]||[];
+  const nu=a.map(x=>{const n=String(x.nume||""),o=old.find(y=>y.n===n),tp=P.tpl.find(y=>y.n===n);return{id:o?o.id:pid(),tid:tp?tp.id:o&&o.tid,n,s:String(x.suma??""),p:!!x.status,d:o&&o.d||(x.status?today():"")}});
+  const sig=L=>JSON.stringify(L.map(x=>[x.n,String(x.s),!!x.p]));
+  if(sig(nu)!==sig(old)){P.m[k]=nu;P.u=Date.now();saveRaw();badges();if(view==="plati")platiView();if(view==="home")home()}
+  P.sheetMonth=k;saveRaw();
+  $("pSheetSt").textContent=t("pSheetOk",{d:new Date().toLocaleTimeString(I18N.locale)});
+ }catch(e){$("pSheetSt").textContent=t("pSheetErr")}
+ finally{pPulling=false}
+}
+$("platiUrl").addEventListener("change",()=>{st.plati.sheetMonth="";saveRaw();platiPull()});
+setTimeout(platiPull,1500);setInterval(platiPull,5*60e3);
+
 /* ---------- Wi-Fi sync PC <-> phone ---------- */
-function applyState(m){st.items=m.items;st.income=m.income;st.del=m.del;st.set=m.set;st.setU=m.setU;saveRaw();fillYears();loadSettings();render()}
+function applyState(m){st.items=m.items;st.income=m.income;st.del=m.del;st.set=m.set;st.setU=m.setU;if(m.plati)st.plati=m.plati;saveRaw();fillYears();loadSettings();render()}
 const isNative=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 if(D&&D.sync){
  $("syncPc").hidden=false;$("syncWeb").hidden=true;

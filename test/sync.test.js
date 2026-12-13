@@ -27,4 +27,7 @@ assert.strictEqual(m2.items.find(x => x.id === 2).total, "55.00");
 // an edit made after a deletion brings the item back; an older one does not
 const r = S.merge({ items: [{ id: 7, u: now + 5 }], income: [], del: {}, set: {} }, { items: [], income: [], del: { 7: now }, set: {} });
 assert.strictEqual(r.items.length, 1);
+const pm = S.merge({ items: [], income: [], del: {}, set: {}, plati: { tpl: [], m: { "2026-12": [{ n: "Rent", p: false }] }, u: 1 } },
+                   { items: [], income: [], del: {}, set: {}, plati: { tpl: [], m: { "2026-12": [{ n: "Rent", p: true }] }, u: 2 } });
+assert.strictEqual(pm.plati.m["2026-12"][0].p, true);                    // newer payments list wins
 console.log("ok   sync merge");
