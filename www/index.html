@@ -90,6 +90,7 @@ nav.pills a.onlym{display:none}
  <a href="#plati" data-v="plati" class="xm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2.5 2.5L16 13"/></svg><span data-i="payments">Payments</span><b class="nb" id="nbP" hidden></b></a>
  <a href="#tax" data-v="tax" class="xm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6M3 21h18"/></svg><span data-i="taxTab">Tax</span><b class="nb" id="nbT" hidden></b></a>
  <a href="#soc" data-v="soc" class="xm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg><span data-i="socTab">Social</span><b class="nb" id="nbS" hidden></b></a>
+ <a href="#priv" data-v="priv" class="xm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2l1.5 4h9L18 2M4 6h16l-1.5 14a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2z"/><path d="M9 11a3 3 0 0 0 6 0"/></svg><span data-i="privTab">Personal</span></a>
  <a href="#more" data-v="more" class="onlym"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span data-i="more">More</span><b class="nb" id="nbM" hidden></b></a>
  <a href="#settings" data-v="settings" class="xm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg><span data-i="settings">Settings</span></a>
  </nav>
@@ -382,6 +383,18 @@ button.chip{border:0;min-height:30px;cursor:pointer;font:inherit;font-size:13px;
 .tact button{min-height:38px;font-size:14px}
 .tinfo{font-size:14px;color:var(--mute);margin:0 0 12px}
 .est{border-left:5px solid var(--violet)}
+#prBars div{margin-bottom:12px}
+#prBars p{display:flex;justify-content:space-between;gap:10px;margin:0 0 5px;font-size:15px}
+#prBars em{display:block;background:var(--soft);border-radius:6px}
+#prBars b{display:block;height:10px;border-radius:6px;background:var(--grad)}
+.prow2{display:grid;grid-template-columns:minmax(0,1fr) 110px 150px 120px 36px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.prow2:first-child{border-top:0}
+.prow2 input,.prow2 select{background:transparent;min-height:40px;padding:0 8px}
+.prow2 input:hover,.prow2 input:focus,.prow2 select:hover{background:var(--soft)}
+.prow2 input[type=number]{text-align:end;font-weight:800;color:var(--blue)}
+.prow2 b{text-align:end;font-weight:700}
+.prow2 .px{min-height:36px;padding:0;background:transparent;color:var(--mute);font-size:17px}
+@media(max-width:640px){.prow2{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:10px 0}.prow2 input[type=text]{grid-column:1/-1}.prow2 .px{justify-self:end}}
 @media(max-width:640px){.trow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:10px 0}.trow .lab,.trow input[type=text]{grid-column:1/-1}.trow .px{justify-self:end}}
 .moregrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .moregrid a{display:flex;flex-direction:column;gap:10px;padding:20px;text-decoration:none;color:inherit;font-weight:700;position:relative}
@@ -422,11 +435,31 @@ button.chip{border:0;min-height:30px;cursor:pointer;font:inherit;font-size:13px;
  <div class="card est" id="sEst"></div>
 </section>
 
+<section id="v-priv" data-title="tPriv" hidden>
+ <div class="ttools"><select id="privYear" data-ia="year"></select></div>
+ <div class="psum">
+  <div class="card"><span data-i="prYear"></span><strong id="prYA">€0</strong></div>
+  <div class="card"><span data-i="prMonth"></span><strong id="prMA">€0</strong></div>
+  <div class="card"><span data-i="prShare"></span><strong id="prSA">–</strong><small class="mute" id="prSN"></small></div>
+ </div>
+ <div class="card"><h2 data-i="prWhere"></h2><div class="bars" id="prBars"></div><p class="note" data-i="prNote"></p></div>
+ <h2 class="sech" data-i="prEstT"></h2>
+ <p class="tinfo" data-i="prEstNote"></p>
+ <div class="card" id="prRows"></div>
+ <form class="card padd" id="prForm" autocomplete="off" style="margin-top:12px">
+  <input type="text" id="prN" data-ip="prNameP" data-ia="prName" required>
+  <input type="number" id="prA" step="0.01" inputmode="decimal" placeholder="€" data-ia="pAmount">
+  <select id="prF" data-ia="prFreq"><option value="w" data-i="fw"></option><option value="m" data-i="fm" selected></option><option value="y" data-i="fy"></option></select>
+  <button class="pri" type="submit" data-i="pAdd"></button>
+ </form>
+</section>
+
 <section id="v-more" data-title="more" hidden>
  <div class="moregrid">
   <a class="card lift" href="#plati"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2.5 2.5L16 13"/></svg><span data-i="payments"></span><b class="nb" id="nbP2" hidden></b></a>
   <a class="card lift" href="#tax"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6M3 21h18"/></svg><span data-i="taxTab"></span><b class="nb" id="nbT2" hidden></b></a>
   <a class="card lift" href="#soc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg><span data-i="socTab"></span><b class="nb" id="nbS2" hidden></b></a>
+  <a class="card lift" href="#priv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2l1.5 4h9L18 2M4 6h16l-1.5 14a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2z"/><path d="M9 11a3 3 0 0 0 6 0"/></svg><span data-i="privTab"></span></a>
   <a class="card lift" href="#settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg><span data-i="settings"></span></a>
  </div>
 </section>

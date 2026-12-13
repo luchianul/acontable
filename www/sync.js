@@ -40,14 +40,16 @@
     const plati = rp && (rp.u || 0) > (lp.u || 0) ? { ...rp, sheetMonth: lp.sheetMonth || rp.sheetMonth } : lp;
     const lt = local.tax || { u: 0 }, rt = remote.tax;
     const tax = rt && (rt.u || 0) > (lt.u || 0) ? rt : local.tax;
-    return { items, income, del, set, setU, plati, tax };
+    const lv = local.priv || { u: 0 }, rv = remote.priv;
+    const priv = rv && (rv.u || 0) > (lv.u || 0) ? rv : local.priv;
+    return { items, income, del, set, setU, plati, tax, priv };
   }
 
   /* what is sent to the other device: never the API key */
   function outgoing(st) {
     const set = { ...st.set };
     for (const k of LOCAL_ONLY) delete set[k];
-    return { items: st.items, income: st.income, del: st.del || {}, set, setU: st.setU || 0, plati: st.plati, tax: st.tax };
+    return { items: st.items, income: st.income, del: st.del || {}, set, setU: st.setU || 0, plati: st.plati, tax: st.tax, priv: st.priv };
   }
 
   const changes = (before, after) => {

@@ -14,7 +14,7 @@ const fmtD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"")?new Date(d+"T12:00:00").toLocale
 const KEY="acontable.v1";
 const SET_KEYS=["vatStatus","carType","carCustom","rate","apiKey","model","engine","myVat","platiUrl"];
 let st={set:{platiUrl:"",myVat:"",vatStatus:"reg",carType:"100",carCustom:75,rate:"0.50",apiKey:"",model:"claude-sonnet-5-5",engine:"auto",year:String(new Date().getFullYear())},items:[],income:[],del:{},setU:0};
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)st={set:{...st.set,...s.set},items:s.items,income:s.income||[],del:s.del||{},setU:s.setU||0,plati:s.plati,tax:s.tax}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)st={set:{...st.set,...s.set},items:s.items,income:s.income||[],del:s.del||{},setU:s.setU||0,plati:s.plati,tax:s.tax,priv:s.priv}}catch(e){}
 st.items.forEach((x,i)=>{if(!x.id)x.id=Date.now()-i});
 const saveRaw=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 let syncSoon=()=>{};
@@ -85,19 +85,19 @@ function fillYears(){
  $("year").value=st.set.year;
 }
 $("year").addEventListener("change",()=>{st.set.year=$("year").value;save();route()});
-const VIEWS=["home","scan","expenses","income","plati","tax","soc","more","settings"];
+const VIEWS=["home","scan","expenses","income","plati","tax","soc","priv","more","settings"];
 let view="home";
 function route(){
  const h=location.hash.slice(1);view=VIEWS.includes(h)?h:"home";
  for(const v of VIEWS)$("v-"+v).hidden=v!==view;
- for(const a of document.querySelectorAll("nav.pills a"))a.classList.toggle("on",a.dataset.v===view||(a.dataset.v==="more"&&["plati","tax","soc","settings"].includes(view)));
+ for(const a of document.querySelectorAll("nav.pills a"))a.classList.toggle("on",a.dataset.v===view||(a.dataset.v==="more"&&["plati","tax","soc","priv","settings"].includes(view)));
  if(view==="home"){const h=new Date().getHours();$("title").textContent=t(h<12?"gm":h<18?"ga":"ge")+" 👋";$("sub").textContent=t("greetSub",{y:st.set.year==="all"?t("allYears").toLowerCase():st.set.year});$("sub").hidden=false}
  else{$("title").textContent=t($("v-"+view).dataset.title);$("sub").hidden=true}
- $("year").hidden=["scan","settings","plati","tax","soc","more"].includes(view);
+ $("year").hidden=["scan","settings","plati","tax","soc","priv","more"].includes(view);
  render();window.scrollTo(0,0);
 }
 addEventListener("hashchange",route);
-function render(){badges();if(view==="home")home();if(view==="expenses")expTable();if(view==="income")incTable();if(view==="settings")rulesTable();if(view==="plati"){platiView();platiPull()}if(view==="tax")taxView();if(view==="soc")socView()}
+function render(){badges();if(view==="home")home();if(view==="expenses")expTable();if(view==="income")incTable();if(view==="settings")rulesTable();if(view==="plati"){platiView();platiPull()}if(view==="tax")taxView();if(view==="soc")socView();if(view==="priv")privView()}
 
 /* ---------- home ---------- */
 const PAL=[["#8fb0ff","#4f7cff","#3557c7"],["#cdbcff","#9b7bff","#6f50d6"],["#8be3f7","#38bdf8","#1d8fc0"],["#ffadc8","#ff5c8a","#c93c66"],["#8ef0c9","#22c38e","#178f67"],["#ffdc95","#fbbf24","#c48f0f"],["#d5dbe7","#94a3b8","#64748b"]];
@@ -808,8 +808,39 @@ $("sAddReg").addEventListener("click",()=>{socRows(socY).push({id:pid(),label:t(
 $("sFill").addEventListener("click",()=>{const L=socRows(socY),f=L.find(x=>x.q&&+x.amount>0);if(!f)return;for(const x of L)if(x.q&&!x.paid&&!(+x.amount>0))x.amount=f.amount;tTouch();socView()});
 $("sToExp").addEventListener("change",e=>{st.tax.toExp=e.target.checked;for(const y of Object.keys(st.tax.soc))for(const x of st.tax.soc[y])linkSocExp(x);tTouch();socView()});
 
+/* ---------- personal (non-deductible) spending ---------- */
+if(!st.priv||!st.priv.est)st.priv={est:[],u:0};
+let privY=String(new Date().getFullYear());
+const FREQ={w:52,m:12,y:1};
+const yearly=x=>(+x.a||0)*(FREQ[x.f]||12);
+function platiYear(y){ // every bill of the Payments tab in year y; months still to come use the monthly list
+ let sum=0;const cur=curKey(),tpl=st.plati.tpl.reduce((a,x)=>a+(+x.s||0),0);
+ for(let m=1;m<=12;m++){const k=`${y}-${String(m).padStart(2,"0")}`,L=st.plati.m[k];
+  if(L)sum+=L.reduce((a,x)=>a+(+x.s||0),0);else if(k>=cur)sum+=tpl}
+ return sum;
+}
+function privView(){
+ yearSel("privYear",privY,v=>{privY=v;privView()});
+ const E=st.items.filter(x=>String(x.date).startsWith(privY)&&x.cat!=="social");
+ let priv=0,nonded=0;
+ for(const x of E){const r=calc(x),rest=Math.max(0,(+x.total||0)-r.vatBack-r.dedAmt);if(x.cat==="private")priv+=rest;else nonded+=rest}
+ const pl=platiYear(privY),est=st.priv.est.map(x=>({n:x.n,v:yearly(x)}));
+ const parts=[[t("prPlati"),pl],...est.map(x=>[x.n||"?",x.v]),[t("prPrivate"),priv],[t("prNonDed"),nonded]].filter(p=>p[1]>0);
+ const tot=parts.reduce((a,p)=>a+p[1],0);
+ $("prYA").textContent=eur(tot);$("prMA").textContent=eur(tot/12);
+ const inc=st.income.filter(x=>String(x.date).startsWith(privY)).reduce((a,x)=>a+net(x),0);
+ $("prSA").textContent=inc?Math.round(tot/inc*100)+"%":"–";$("prSN").textContent=inc?t("prOfInc",{a:eur(inc)}):"";
+ const mx=Math.max(1,...parts.map(p=>p[1]));
+ $("prBars").innerHTML=parts.length?parts.sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div><p><span>${esc(n)}</span><span>${eur0(v)} <span class="mute">· ${eur0(v/12)}/${esc(t("moShort"))}</span></span></p><em><b style="width:${Math.max(2,v/mx*100)}%"></b></em></div>`).join(""):`<p class="empty">${esc(t("prEmpty"))}</p>`;
+ $("prRows").innerHTML=st.priv.est.length?st.priv.est.map(x=>`<div class="prow2" data-eid="${x.id}"><input type="text" value="${esc(x.n)}" data-ef="n" aria-label="${esc(t("prName"))}"><input type="number" step="0.01" value="${esc(x.a)}" data-ef="a" aria-label="${esc(t("pAmount"))}"><select data-ef="f" aria-label="${esc(t("prFreq"))}">${["w","m","y"].map(f=>`<option value="${f}"${x.f===f?" selected":""}>${esc(t("f"+f))}</option>`).join("")}</select><b>${esc(t("prYearly",{a:eur0(yearly(x))}))}</b><button type="button" class="px" data-ex aria-label="${esc(t("del"))}">✕</button></div>`).join(""):`<p class="empty">${esc(t("prNoEst"))}</p>`;
+}
+const pTouchPriv=()=>{st.priv.u=Date.now();save();privView()};
+$("prRows").addEventListener("change",e=>{const f=e.target.dataset.ef,r=e.target.closest("[data-eid]");if(!f||!r)return;const x=st.priv.est.find(y=>y.id===+r.dataset.eid);if(x){x[f]=e.target.value.trim();pTouchPriv()}});
+$("prRows").addEventListener("click",e=>{if(!e.target.closest("[data-ex]"))return;const r=e.target.closest("[data-eid]");st.priv.est=st.priv.est.filter(y=>y.id!==+r.dataset.eid);pTouchPriv()});
+$("prForm").addEventListener("submit",e=>{e.preventDefault();const n=$("prN").value.trim();if(!n)return;st.priv.est.push({id:pid(),n,a:$("prA").value||"0",f:$("prF").value});$("prN").value="";$("prA").value="";pTouchPriv()});
+
 /* ---------- Wi-Fi sync PC <-> phone ---------- */
-function applyState(m){st.items=m.items;st.income=m.income;st.del=m.del;st.set=m.set;st.setU=m.setU;if(m.plati)st.plati=m.plati;if(m.tax)st.tax=m.tax;saveRaw();fillYears();loadSettings();render()}
+function applyState(m){st.items=m.items;st.income=m.income;st.del=m.del;st.set=m.set;st.setU=m.setU;if(m.plati)st.plati=m.plati;if(m.tax)st.tax=m.tax;if(m.priv)st.priv=m.priv;saveRaw();fillYears();loadSettings();render()}
 const isNative=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 if(D&&D.sync){
  $("syncPc").hidden=false;$("syncWeb").hidden=true;
