@@ -76,6 +76,7 @@
     ["hotel", /h(ô|o)tel|booking\.com|airbnb|nuit(é|e)e|overnachting|\bibis\b|novotel|mercure/i],
     ["car", /shell|\besso\b|\bq8\b|totalenergies|texaco|lukoil|dats ?24|gabriels|octa\+|carburant|diesel|essence|benzine|super 95|euro 95|tankstation|station[- ]service|parking|interparking|indigo|allego|ionity|fastned|kwh|recharge|laadsessie|garage|pneu|banden|carglass|car wash|carwash/i],
     ["resto", /restaurant|brasserie|bistro|pizzeria|trattoria|ristorante|traiteur|couverts?|plat du jour|dagschotel|horeca|sushi|burger|deliveroo|uber ?eats|takeaway|lunch|d(î|i)ner|caf(é|e)\b/i],
+    ["social", /xerius|liantis|acerta|securex|partena|\bucm\b|group s\b|cotisations? sociales?|sociale bijdragen?|caisse d.assurances sociales|sociaal verzekeringsfonds/i],
     ["fees", /comptab|boekhoud|accountant|fiduciaire|assurance|verzekering|frais bancaires|bankkosten|xerius|liantis|acerta|securex|partena|\bucm\b|cotisation|bijdrage|cotisations sociales/i],
     ["train", /formation|opleiding|cursus|training|s(é|e)minaire|seminar|webinar|livre|\bboek\b|boekhandel|librairie|udemy|coursera/i],
     ["it", /media ?markt|coolblue|vanden borre|kr(ë|e)fel|\bapple\b|laptop|ordinateur|computer|smartphone|tablet|(é|e)cran|monitor|imprimante|printer/i],

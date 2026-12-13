@@ -38,14 +38,16 @@
     for (const k of Object.keys(del)) if (del[k] < cut) delete del[k];
     const lp = local.plati || { tpl: [], m: {}, u: 0 }, rp = remote.plati;
     const plati = rp && (rp.u || 0) > (lp.u || 0) ? { ...rp, sheetMonth: lp.sheetMonth || rp.sheetMonth } : lp;
-    return { items, income, del, set, setU, plati };
+    const lt = local.tax || { u: 0 }, rt = remote.tax;
+    const tax = rt && (rt.u || 0) > (lt.u || 0) ? rt : local.tax;
+    return { items, income, del, set, setU, plati, tax };
   }
 
   /* what is sent to the other device: never the API key */
   function outgoing(st) {
     const set = { ...st.set };
     for (const k of LOCAL_ONLY) delete set[k];
-    return { items: st.items, income: st.income, del: st.del || {}, set, setU: st.setU || 0, plati: st.plati };
+    return { items: st.items, income: st.income, del: st.del || {}, set, setU: st.setU || 0, plati: st.plati, tax: st.tax };
   }
 
   const changes = (before, after) => {

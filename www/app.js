@@ -2,7 +2,7 @@
 const CATS=[
  {id:"office",d:100,v:100},{id:"it",d:100,v:100},{id:"telecom",d:100,v:100,pro:75},{id:"resto",d:69,v:0},
  {id:"recep",d:50,v:0},{id:"gift",d:50,v:100},{id:"car",d:"car",v:50},{id:"travel",d:100,v:100},{id:"hotel",d:100,v:100},
- {id:"train",d:100,v:100},{id:"fees",d:100,v:100},{id:"workwear",d:100,v:100},{id:"home",d:100,v:100,pro:20},{id:"private",d:0,v:0}
+ {id:"train",d:100,v:100},{id:"fees",d:100,v:100},{id:"workwear",d:100,v:100},{id:"home",d:100,v:100,pro:20},{id:"social",d:100,v:0},{id:"private",d:0,v:0}
 ];
 const catN=id=>I18N.cat(id,0),catS=id=>I18N.cat(id,1),catT=id=>I18N.cat(id,2);
 const $=id=>document.getElementById(id);
@@ -14,7 +14,7 @@ const fmtD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"")?new Date(d+"T12:00:00").toLocale
 const KEY="acontable.v1";
 const SET_KEYS=["vatStatus","carType","carCustom","rate","apiKey","model","engine","myVat","platiUrl"];
 let st={set:{platiUrl:"",myVat:"",vatStatus:"reg",carType:"100",carCustom:75,rate:"0.50",apiKey:"",model:"claude-sonnet-5-5",engine:"auto",year:String(new Date().getFullYear())},items:[],income:[],del:{},setU:0};
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)st={set:{...st.set,...s.set},items:s.items,income:s.income||[],del:s.del||{},setU:s.setU||0,plati:s.plati}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)st={set:{...st.set,...s.set},items:s.items,income:s.income||[],del:s.del||{},setU:s.setU||0,plati:s.plati,tax:s.tax}}catch(e){}
 st.items.forEach((x,i)=>{if(!x.id)x.id=Date.now()-i});
 const saveRaw=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 let syncSoon=()=>{};
@@ -48,7 +48,9 @@ function payChip(m,x){
 const payOk=(x,v)=>!v||(v==="paid"?isPaid(x):v==="unpaid"?!isPaid(x):!isPaid(x)&&overdue(x)>0);
 function badges(){
  const e=st.items.filter(x=>!isPaid(x)&&overdue(x)>0).length,i=st.income.filter(x=>!isPaid(x)&&overdue(x)>0).length;
- const pl=platiOpen().length;$("nbP").hidden=!pl;$("nbP").textContent=pl;
+ const pl=platiOpen().length,tx=taxOver(),sc=socOver();
+ const nb=(id,n)=>{$(id).hidden=!n;$(id).textContent=n};
+ nb("nbP",pl);nb("nbP2",pl);nb("nbT",tx);nb("nbT2",tx);nb("nbS",sc);nb("nbS2",sc);nb("nbM",pl+tx+sc);
  $("nbE").hidden=!e;$("nbE").textContent=e;$("nbI").hidden=!i;$("nbI").textContent=i;
 }
 
@@ -83,25 +85,28 @@ function fillYears(){
  $("year").value=st.set.year;
 }
 $("year").addEventListener("change",()=>{st.set.year=$("year").value;save();route()});
-const VIEWS=["home","scan","expenses","income","plati","settings"];
+const VIEWS=["home","scan","expenses","income","plati","tax","soc","more","settings"];
 let view="home";
 function route(){
  const h=location.hash.slice(1);view=VIEWS.includes(h)?h:"home";
  for(const v of VIEWS)$("v-"+v).hidden=v!==view;
- for(const a of document.querySelectorAll("nav.pills a"))a.classList.toggle("on",a.dataset.v===view);
+ for(const a of document.querySelectorAll("nav.pills a"))a.classList.toggle("on",a.dataset.v===view||(a.dataset.v==="more"&&["plati","tax","soc","settings"].includes(view)));
  if(view==="home"){const h=new Date().getHours();$("title").textContent=t(h<12?"gm":h<18?"ga":"ge")+" 👋";$("sub").textContent=t("greetSub",{y:st.set.year==="all"?t("allYears").toLowerCase():st.set.year});$("sub").hidden=false}
  else{$("title").textContent=t($("v-"+view).dataset.title);$("sub").hidden=true}
- $("year").hidden=view==="scan"||view==="settings"||view==="plati";
+ $("year").hidden=["scan","settings","plati","tax","soc","more"].includes(view);
  render();window.scrollTo(0,0);
 }
 addEventListener("hashchange",route);
-function render(){badges();if(view==="home")home();if(view==="expenses")expTable();if(view==="income")incTable();if(view==="settings")rulesTable();if(view==="plati"){platiView();platiPull()}}
+function render(){badges();if(view==="home")home();if(view==="expenses")expTable();if(view==="income")incTable();if(view==="settings")rulesTable();if(view==="plati"){platiView();platiPull()}if(view==="tax")taxView();if(view==="soc")socView()}
 
 /* ---------- home ---------- */
 const PAL=[["#8fb0ff","#4f7cff","#3557c7"],["#cdbcff","#9b7bff","#6f50d6"],["#8be3f7","#38bdf8","#1d8fc0"],["#ffadc8","#ff5c8a","#c93c66"],["#8ef0c9","#22c38e","#178f67"],["#ffdc95","#fbbf24","#c48f0f"],["#d5dbe7","#94a3b8","#64748b"]];
 function oweCards(){
  const I=st.income.filter(x=>!isPaid(x)),E=st.items.filter(x=>!isPaid(x)),PL=platiOpen();
- $("owe").hidden=!I.length&&!E.length&&!PL.length;
+ const TX=taxOpen(),SC=socOpen(String(new Date().getFullYear()));
+ $("owe").hidden=!I.length&&!E.length&&!PL.length&&!TX.n&&!SC.n;
+ $("oweTax").hidden=!TX.n;$("oweTaxA").textContent=eur(TX.a);$("oweTaxN").textContent=t("nUnpaid",{n:TX.n})+(TX.o?" · "+t("nOverdue",{n:TX.o}):"");$("oweTax").classList.toggle("bad",TX.o>0);
+ $("oweSoc").hidden=!SC.n;$("oweSocA").textContent=eur(SC.a);$("oweSocN").textContent=t("nUnpaid",{n:SC.n})+(SC.o?" · "+t("nOverdue",{n:SC.o}):"");$("oweSoc").classList.toggle("bad",SC.o>0);
  $("owePl").hidden=!PL.length;$("owePlA").textContent=eur(PL.reduce((a,x)=>a+(+x.s||0),0));$("owePlN").textContent=t("nUnpaid",{n:PL.length});
  const fillC=(L,k)=>{const o=L.filter(x=>overdue(x)>0).length;$(k).hidden=!L.length;$(k).classList.toggle("bad",o>0);
   $(k+"A").textContent=eur(L.reduce((a,x)=>a+(+x.total||0),0));
@@ -693,8 +698,118 @@ async function platiPull(){
 $("platiUrl").addEventListener("change",()=>{st.plati.sheetMonth="";saveRaw();platiPull()});
 setTimeout(platiPull,1500);setInterval(platiPull,5*60e3);
 
+/* ---------- income tax & social contributions ---------- */
+if(!st.tax||!st.tax.debts)st.tax={debts:[],va:{},soc:{},u:0,toExp:true};
+const tTouch=()=>{st.tax.u=Date.now();save();badges()};
+const r2=x=>Math.round((+x||0)*100)/100;
+const daysTo=d=>d?Math.round((new Date(d+"T12:00:00")-new Date(today()+"T12:00:00"))/864e5):null;
+const VAD=y=>+y===2026?["2026-04-10","2026-07-10","2026-10-12","2026-12-21","2027-02-22"]:[`${y}-04-10`,`${y}-07-10`,`${y}-10-10`,`${y}-12-20`,`${+y+1}-02-20`];
+const QD=y=>[`${y}-03-31`,`${y}-06-30`,`${y}-09-30`,`${y}-12-31`];
+let taxY=String(new Date().getFullYear()),socY=taxY;
+function yearSel(id,cur,on){const y0=new Date().getFullYear(),ys=[];for(let y=y0+1;y>=y0-4;y--)ys.push(String(y));$(id).innerHTML=ys.map(y=>`<option>${y}</option>`).join("");$(id).value=cur;$(id).onchange=e=>on(e.target.value)}
+function stChip(x){
+ if(x.paid)return["inc",t("pPaidBtn")];
+ if(!(+x.amount>0))return["",t("pNoAmt")];
+ const d=daysTo(x.date);if(d===null)return["warn",t("pPayBtn")];
+ return d<0?["bad",t("stOverdue",{n:-d})]:d===0?["warn",t("stDueToday")]:["warn",t("stDueIn",{n:d})];
+}
+function tRow(k,x,label,opt={}){
+ const [cls,txt]=stChip(x);
+ return`<div class="trow${x.paid?" done":""}" data-k="${k}" data-rid="${x.id}">${opt.edit?`<input type="text" value="${esc(x.label||"")}" data-tf="label" aria-label="${esc(t("pName"))}">`:`<span class="lab">${esc(label)}</span>`}<input type="date" value="${esc(x.date||"")}" data-tf="date" aria-label="${esc(t("fDue"))}"><input type="number" step="0.01" inputmode="decimal" placeholder="€" value="${esc(x.amount??"")}" data-tf="amount" aria-label="${esc(t("pAmount"))}"><button type="button" class="chip ${cls}" data-tp title="${esc(t(x.paid?"markUnpaid":"markPaid"))}">${esc(txt)}</button>${opt.del?`<button type="button" class="px" data-tx aria-label="${esc(t("del"))}">✕</button>`:"<span></span>"}</div>`;
+}
+const debtPaid=d=>(d.inst||[]).filter(x=>x.paid).reduce((a,x)=>a+(+x.amount||0),0);
+const debtRem=d=>Math.max(0,r2((+d.total||0)-debtPaid(d)));
+function debtOver(d){if(debtRem(d)<=0)return 0;const un=(d.inst||[]).filter(x=>!x.paid);if(un.length)return un.filter(x=>daysTo(x.date)<0).length;return daysTo(d.due)<0?1:0}
+function taxOpen(){const L=st.tax.debts.filter(d=>debtRem(d)>0);return{n:L.length,a:L.reduce((a,d)=>a+debtRem(d),0),o:L.reduce((a,d)=>a+debtOver(d),0)}}
+function taxOver(){return st.tax.debts.reduce((a,d)=>a+debtOver(d),0)}
+function ensureVa(y){if(!st.tax.va[y]){st.tax.va[y]=VAD(y).map((d,i)=>({id:pid(),n:i+1,date:d,amount:"",paid:false}));return true}return false}
+function taxView(){
+ if(ensureVa(taxY))saveRaw();
+ yearSel("taxYear",taxY,v=>{taxY=v;taxView()});
+ const D=st.tax.debts,VA=st.tax.va[taxY];
+ const rem=D.reduce((a,d)=>a+debtRem(d),0),paid=D.reduce((a,d)=>a+debtPaid(d),0)+VA.filter(x=>x.paid).reduce((a,x)=>a+(+x.amount||0),0);
+ const vaOpen=VA.filter(x=>!x.paid&&+x.amount>0).reduce((a,x)=>a+(+x.amount||0),0);
+ $("tLeftA").textContent=eur(rem+vaOpen);$("tLeftN").textContent=t("nUnpaid",{n:D.filter(d=>debtRem(d)>0).length+VA.filter(x=>!x.paid&&+x.amount>0).length});
+ $("tPaidA").textContent=eur(paid);$("tPaidN").textContent="";
+ const all=rem+vaOpen+paid,pct=all?Math.round(paid/all*100):0;$("tPct").textContent=t("tPct",{p:pct});$("tBar").style.width=pct+"%";
+ $("tDebts").innerHTML=D.length?D.map(d=>{const rm=debtRem(d),pp=d.total?Math.min(100,Math.round(debtPaid(d)/d.total*100)):0;
+  return`<div class="card tcard" data-debt="${d.id}"><div class="th"><input type="text" value="${esc(d.title)}" data-df="title" aria-label="${esc(t("tTitleP"))}"><input type="number" class="tot" step="0.01" value="${esc(d.total)}" data-df="total" aria-label="${esc(t("tTotalL"))}"><input type="date" value="${esc(d.due||"")}" data-df="due" aria-label="${esc(t("fDue"))}"><button type="button" class="px" data-dx aria-label="${esc(t("del"))}" style="min-height:36px;background:transparent;color:var(--mute);font-size:17px">✕</button></div>
+  <div class="tleft">${esc(t("tRemain",{a:eur(rm),b:eur(+d.total||0)}))}${rm>0&&!(d.inst||[]).some(x=>!x.paid)&&daysTo(d.due)<0?` · <span class="chip bad">${esc(t("stOverdue",{n:-daysTo(d.due)}))}</span>`:""}</div><div class="pbar"><i style="width:${pp}%"></i></div>
+  ${(d.inst||[]).map((x,i)=>tRow("inst:"+d.id,x,t("instL",{n:i+1}),{del:true})).join("")}
+  <div class="tact"><button class="sec" type="button" data-da="add">${esc(t("tAddInst"))}</button><span class="row small">${esc(t("tSplit"))} <input type="number" min="2" max="36" value="${(d.inst||[]).length>1?(d.inst||[]).length:6}" class="nsplit" style="width:70px;min-height:38px"> ${esc(t("tInst"))} <button class="sec" type="button" data-da="split">OK</button></span>${rm>0?`<button class="pri" type="button" data-da="all">${esc(t("tPayAll"))}</button>`:""}</div></div>`}).join(""):`<p class="empty">${esc(t("tNoBills"))}</p>`;
+ $("tVaCard").innerHTML=VA.map((x,i)=>tRow("va",x,i<4?t("vaL",{n:i+1}):t("vaL5"))).join("");
+ document.querySelector('#v-tax [data-i="tVa"]').textContent=t("tVa",{y:taxY});
+}
+function findRow(k,id){
+ if(k==="va")return st.tax.va[taxY].find(x=>x.id===id);
+ if(k==="soc")return st.tax.soc[socY].find(x=>x.id===id);
+ if(k.startsWith("inst:")){const d=st.tax.debts.find(d=>d.id===+k.slice(5));return d&&(d.inst||[]).find(x=>x.id===id)}
+}
+function rowEvents(root,redraw){
+ root.addEventListener("change",e=>{
+  const f=e.target.dataset.tf,r=e.target.closest("[data-rid]");
+  if(f&&r){const x=findRow(r.dataset.k,+r.dataset.rid);if(x){x[f]=e.target.value.trim();if(r.dataset.k==="soc")linkSocExp(x);tTouch();redraw()}return}
+  const df=e.target.dataset.df,c=e.target.closest("[data-debt]");
+  if(df&&c){const d=st.tax.debts.find(d=>d.id===+c.dataset.debt);if(d){d[df]=e.target.value.trim();tTouch();redraw()}}
+ });
+ root.addEventListener("click",e=>{
+  const r=e.target.closest("[data-rid]");
+  if(r&&e.target.closest("[data-tp]")){const x=findRow(r.dataset.k,+r.dataset.rid);if(x){x.paid=!x.paid;x.paidOn=x.paid?today():"";if(r.dataset.k==="soc")linkSocExp(x);tTouch();redraw()}return}
+  if(r&&e.target.closest("[data-tx]")){const k=r.dataset.k,id=+r.dataset.rid;
+   if(k==="soc"){const L=st.tax.soc[socY],x=L.find(y=>y.id===id);if(x){x.paid=false;linkSocExp(x);st.tax.soc[socY]=L.filter(y=>y.id!==id)}}
+   else if(k.startsWith("inst:")){const d=st.tax.debts.find(d=>d.id===+k.slice(5));if(d)d.inst=d.inst.filter(y=>y.id!==id)}
+   tTouch();redraw();return}
+  const c=e.target.closest("[data-debt]");if(!c)return;
+  const d=st.tax.debts.find(d=>d.id===+c.dataset.debt);if(!d)return;d.inst=d.inst||[];
+  if(e.target.closest("[data-dx]")){if(confirm(t("tDelBill"))){st.tax.debts=st.tax.debts.filter(y=>y!==d);tTouch();redraw()}return}
+  const a=e.target.closest("[data-da]");if(!a)return;const rm=debtRem(d);
+  if(a.dataset.da==="add")d.inst.push({id:pid(),date:addDays(today(),30),amount:String(r2(rm)),paid:false});
+  if(a.dataset.da==="all"&&rm>0){d.inst=d.inst.filter(x=>x.paid);d.inst.push({id:pid(),date:today(),amount:String(r2(rm)),paid:true,paidOn:today()})}
+  if(a.dataset.da==="split"){const n=Math.max(2,Math.min(36,+c.querySelector(".nsplit").value||6));
+   d.inst=d.inst.filter(x=>x.paid);const left=debtRem(d);if(left<=0)return redraw();
+   const start=d.due&&d.due>today()?d.due:addDays(today(),30),per=Math.floor(left/n*100)/100;
+   for(let i=0;i<n;i++){const dt=new Date(start+"T12:00:00");dt.setMonth(dt.getMonth()+i);d.inst.push({id:pid(),date:dt.toLocaleDateString("sv-SE"),amount:String(i<n-1?per:r2(left-per*(n-1))),paid:false})}}
+  tTouch();redraw();
+ });
+}
+rowEvents($("v-tax"),()=>taxView());
+$("tForm").addEventListener("submit",e=>{e.preventDefault();const title=$("tTitle").value.trim();if(!title)return;
+ st.tax.debts.push({id:pid(),title,total:$("tTotal").value||"0",due:$("tDue").value||"",inst:[]});$("tTitle").value="";$("tTotal").value="";$("tDue").value="";tTouch();taxView()});
+
+/* social contributions */
+function ensureSoc(y){if(!st.tax.soc[y]){st.tax.soc[y]=QD(y).map((d,i)=>({id:pid(),q:i+1,date:d,amount:"",paid:false}));return true}return false}
+const socRows=y=>{if(ensureSoc(y))saveRaw();return st.tax.soc[y]};
+function socOpen(y){const L=socRows(y).filter(x=>!x.paid&&+x.amount>0);return{n:L.length,a:L.reduce((a,x)=>a+(+x.amount||0),0),o:L.filter(x=>daysTo(x.date)<0).length}}
+function socOver(){let n=0;for(const y of Object.keys(st.tax.soc))n+=st.tax.soc[y].filter(x=>!x.paid&&+x.amount>0&&daysTo(x.date)<0).length;return n}
+function linkSocExp(x){ // paid contributions become a 100% deductible expense
+ const i=st.items.findIndex(y=>y.id===x.exp);
+ if(x.paid&&st.tax.toExp&&+x.amount>0){
+  const it={vendor:t("socVendor"),desc:(x.q?t("quarterL",{q:x.q}):x.label||t("regL"))+" "+socY,date:x.paidOn||today(),total:String(r2(x.amount)),vat:"0",pro:"100",cat:"social",paid:true,src:"social",u:Date.now()};
+  if(i>=0)st.items[i]={...st.items[i],...it};else{x.exp=pid();st.items.unshift({...it,id:x.exp})}
+ }else if(i>=0){st.del[st.items[i].id]=Date.now();st.items.splice(i,1);x.exp=0}
+}
+function socView(){
+ yearSel("socYear",socY,v=>{socY=v;socView()});
+ const L=socRows(socY),paid=L.filter(x=>x.paid),open=L.filter(x=>!x.paid&&+x.amount>0),sum=a=>a.reduce((s,x)=>s+(+x.amount||0),0);
+ $("sLeftA").textContent=eur(sum(open));$("sLeftN").textContent=t("nUnpaid",{n:open.length});
+ $("sPaidA").textContent=eur(sum(paid));$("sPaidN").textContent=t("pOf",{a:paid.length,b:L.length});
+ const pct=sum(L)?Math.round(sum(paid)/sum(L)*100):0;$("sPct").textContent=t("tPct",{p:pct});$("sBar").style.width=pct+"%";
+ $("sRows").innerHTML=L.map(x=>x.q?tRow("soc",x,t("quarterL",{q:x.q})):tRow("soc",x,"",{edit:true,del:true})).join("");
+ $("sToExp").checked=st.tax.toExp!==false;
+ // estimate from the profit recorded in the app
+ const I=st.income.filter(x=>String(x.date).startsWith(socY)),E=st.items.filter(x=>String(x.date).startsWith(socY)&&x.cat!=="social");
+ const P=I.reduce((a,x)=>a+net(x),0)-E.reduce((a,x)=>a+calc(x).dedAmt,0);
+ let c=0;for(let k=0;k<30;k++){const base=Math.max(0,P-c);c=Math.min(base,75024.54)*0.205+Math.max(0,Math.min(base,110562.42)-75024.54)*0.1416}
+ const est=P>0?Math.max(c,890.42*4):0,planned=sum(L);
+ $("sEst").innerHTML=`<h2 style="font-size:18px;margin-bottom:8px">${esc(t("sEstT",{y:socY}))}</h2><p class="note">${esc(t("sEst",{p:eur(P),a:eur(est),q:eur(est/4)}))}</p>${planned?`<p class="note"><b>${esc(t("sEstDiff",{a:eur(planned),d:eur(est-planned)}))}</b></p>`:""}<p class="note">${esc(t("sEstNote"))}</p>`;
+}
+rowEvents($("v-soc"),()=>socView());
+$("sAddReg").addEventListener("click",()=>{socRows(socY).push({id:pid(),label:t("regL"),date:addDays(today(),30),amount:"",paid:false});tTouch();socView()});
+$("sFill").addEventListener("click",()=>{const L=socRows(socY),f=L.find(x=>x.q&&+x.amount>0);if(!f)return;for(const x of L)if(x.q&&!x.paid&&!(+x.amount>0))x.amount=f.amount;tTouch();socView()});
+$("sToExp").addEventListener("change",e=>{st.tax.toExp=e.target.checked;for(const y of Object.keys(st.tax.soc))for(const x of st.tax.soc[y])linkSocExp(x);tTouch();socView()});
+
 /* ---------- Wi-Fi sync PC <-> phone ---------- */
-function applyState(m){st.items=m.items;st.income=m.income;st.del=m.del;st.set=m.set;st.setU=m.setU;if(m.plati)st.plati=m.plati;saveRaw();fillYears();loadSettings();render()}
+function applyState(m){st.items=m.items;st.income=m.income;st.del=m.del;st.set=m.set;st.setU=m.setU;if(m.plati)st.plati=m.plati;if(m.tax)st.tax=m.tax;saveRaw();fillYears();loadSettings();render()}
 const isNative=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 if(D&&D.sync){
  $("syncPc").hidden=false;$("syncWeb").hidden=true;
