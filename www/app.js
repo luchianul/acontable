@@ -644,10 +644,28 @@ function platiView(){
  $("pLeftA").textContent=eur(sum(todo));$("pLeftN").textContent=t("nUnpaid",{n:todo.length});
  $("pPaidA").textContent=eur(sum(done));$("pPaidN").textContent=t("pOf",{a:done.length,b:L.length});
  const pct=L.length?Math.round(sum(done)/Math.max(sum(L),0.01)*100):0;$("pPct").textContent=t("pProgress",{p:L.length?pct:0});$("pBar").style.width=(L.length?pct:0)+"%";
+ // budget: invoices paid in this month + what was left last month − what you already paid
+ const B=platiBudget(pView);
+ $("pBudA").textContent=eur(B.left);$("pBud").classList.toggle("bad",B.left<0);
+ $("pBudN").textContent=t("pBudN",{i:eur0(B.inc),r:eur0(B.rest),p:eur0(B.paid)});
+ const after=B.left-sum(todo);$("pBudAfter").textContent=todo.length?t(after<0?"pBudShort":"pBudAfter",{a:eur0(Math.abs(after))}):"";$("pBudAfter").className=after<0?"bad":"ok";
+ $("pRest").value=st.plati.rest&&st.plati.rest[pView]!=null?st.plati.rest[pView]:"";$("pRest").placeholder=eur0(B.restAuto);
  const row=x=>`<div class="card prow${x.p?" done":""}" data-pid="${x.id}"><div><input type="text" value="${esc(x.n)}" data-pf="n" aria-label="${esc(t("pName"))}">${x.tid?`<span class="rec">↻ ${esc(t("pEvery"))}</span>`:""}</div><input type="number" step="0.01" inputmode="decimal" value="${esc(x.s)}" data-pf="s" aria-label="${esc(t("pAmount"))}"><button type="button" class="pp" data-pt>${esc(t(x.p?"pPaidBtn":"pPayBtn"))}</button><button type="button" class="px" data-px aria-label="${esc(t("del"))}">✕</button></div>`;
  $("pTodo").innerHTML=todo.length?todo.map(row).join(""):`<p class="empty">${esc(t(L.length?"pAllDone":pView<curKey()?"pNoMonth":"pEmpty"))}</p>`;
  $("pDoneL").innerHTML=done.map(row).join("");$("pDoneL").parentElement.hidden=!done.length;
 }
+function platiBudget(k,depth=0){
+ const inM=d=>String(d||"").slice(0,7)===k,L=st.plati.m[k]||[];
+ const inc=st.income.filter(x=>isPaid(x)&&inM(x.paidOn||x.date)).reduce((a,x)=>a+(+x.total||0),0);
+ const paid=L.filter(x=>x.p).reduce((a,x)=>a+(+x.s||0),0);
+ const R=st.plati.rest||{},prev=shiftM(k,-1);
+ // last month's rest: what you typed, otherwise what was left last month (only if that month has any data)
+ const hasData=m=>(st.plati.m[m]||[]).length||st.income.some(x=>isPaid(x)&&String(x.paidOn||x.date).slice(0,7)===m)||R[m]!=null;
+ const restAuto=depth<24&&hasData(prev)?Math.max(0,platiBudget(prev,depth+1).left):0;
+ const rest=R[k]!=null&&R[k]!==""?+R[k]||0:restAuto;
+ return{inc,paid,rest,restAuto,left:inc+rest-paid};
+}
+$("pRest").addEventListener("change",e=>{const v=e.target.value.trim();st.plati.rest=st.plati.rest||{};if(v==="")delete st.plati.rest[pView];else st.plati.rest[pView]=v;pTouch();platiView()});
 const pItem=el=>{const r=el.closest("[data-pid]");return r&&(st.plati.m[pView]||[]).find(x=>x.id===+r.dataset.pid)};
 $("v-plati").addEventListener("change",e=>{
  const f=e.target.dataset.pf;if(!f)return;const x=pItem(e.target);if(!x)return;

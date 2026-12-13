@@ -152,6 +152,10 @@ nav.pills a.onlym{display:none}
 .plist span:nth-child(2){flex:1}
 .plist em{font-style:normal;color:var(--mute)}
 .empty{color:var(--mute);padding:20px;text-align:center}
+.pbud strong{color:var(--green)}.pbud.bad strong,.pbud small.bad{color:var(--pink)}.pbud small.ok{color:var(--green)}
+.prest{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--mute)}.prest span{flex:1}.prest input{width:96px;min-height:36px;padding:0 8px;text-align:end;font-weight:700}
+@media(max-width:700px){#v-plati .psum{grid-template-columns:minmax(0,1fr)}}
+
 .mline{margin-bottom:16px}.mline>span{display:block;font-size:14px;color:var(--mute);font-weight:600}
 .mline strong{display:block;font-size:clamp(28px,4vw,38px);font-weight:800;letter-spacing:-.03em;margin:2px 0;color:var(--green)}
 .mline.bad strong{color:var(--pink)}
@@ -356,8 +360,8 @@ button.chip{border:0;min-height:30px;cursor:pointer;font:inherit;font-size:13px;
  <div class="pnav"><button type="button" id="pPrev" data-ia="pPrevM">‹</button><strong id="pMonth"></strong><button type="button" id="pNext" data-ia="pNextM">›</button></div>
  <div class="psum">
   <div class="card"><span data-i="pLeft"></span><strong id="pLeftA">€0</strong><small class="mute" id="pLeftN"></small></div>
-  <div class="card"><span data-i="pTotalPaid"></span><strong id="pPaidA">€0</strong><small class="mute" id="pPaidN"></small></div>
-  <div class="card"><span id="pPct"></span><div class="pbar"><i id="pBar" style="width:0"></i></div></div>
+  <div class="card"><span data-i="pTotalPaid"></span><strong id="pPaidA">€0</strong><small class="mute" id="pPaidN"></small><div class="pbar" style="margin-top:8px"><i id="pBar" style="width:0"></i></div><small class="mute" id="pPct"></small></div>
+  <div class="card pbud" id="pBud"><span data-i="pBud"></span><strong id="pBudA">€0</strong><small class="mute" id="pBudN"></small><small id="pBudAfter"></small><label class="prest"><span data-i="pRest"></span><input type="number" id="pRest" step="0.01" inputmode="decimal" placeholder="€0"></label></div>
  </div>
  <form class="card padd" id="pForm" autocomplete="off">
   <input type="text" id="pName" data-ip="pName" data-ia="pName" required>
