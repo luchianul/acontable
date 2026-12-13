@@ -152,8 +152,15 @@ nav.pills a.onlym{display:none}
 .plist span:nth-child(2){flex:1}
 .plist em{font-style:normal;color:var(--mute)}
 .empty{color:var(--mute);padding:20px;text-align:center}
+.mline{margin-bottom:16px}.mline>span{display:block;font-size:14px;color:var(--mute);font-weight:600}
+.mline strong{display:block;font-size:clamp(28px,4vw,38px);font-weight:800;letter-spacing:-.03em;margin:2px 0;color:var(--green)}
+.mline.bad strong{color:var(--pink)}
+.mline .mr{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.mline .mr span{flex:1}.mline .mr b{white-space:nowrap}.mline .mr.bad b,.mline .mr.bad em{color:var(--pink)}.mline .mr em{font-style:normal;font-size:13px;color:var(--mute)}
+
 </style>
 <section id="v-home" data-title="tHome">
+ <div class="card mline" id="mline" hidden><span data-i="mlT"></span><strong id="mlA"></strong><p class="note" id="mlCalc"></p><div id="mlRare"></div><p class="note" id="mlMore"></p></div>
  <div class="owe" id="owe" hidden>
   <a class="card lift" href="#income" id="oweIn"><span data-i="owedToYou"></span><strong id="oweInA"></strong><small id="oweInN"></small></a>
   <a class="card lift" href="#expenses" id="oweOut"><span data-i="youOwe"></span><strong id="oweOutA"></strong><small id="oweOutN"></small></a>

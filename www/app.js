@@ -116,7 +116,7 @@ function oweCards(){
 $("oweIn").addEventListener("click",()=>{$("iStatus").value="unpaid"});
 $("oweOut").addEventListener("click",()=>{$("eStatus").value="unpaid"});
 function home(){
- oweCards();
+ monthLine();oweCards();
  const E=st.items.filter(x=>inYear(x.date)),I=st.income.filter(x=>inYear(x.date));
  let paid=0,ded=0,vb=0,vpaid=0;for(const x of E){const r=calc(x);paid+=+x.total||0;ded+=r.dedAmt;vb+=r.vatBack;vpaid+=Math.min(+x.vat||0,+x.total||0)}
  const inc=I.reduce((a,x)=>a+net(x),0),col=I.reduce((a,x)=>a+(+x.vat||0),0);
@@ -838,6 +838,37 @@ const pTouchPriv=()=>{st.priv.u=Date.now();save();privView()};
 $("prRows").addEventListener("change",e=>{const f=e.target.dataset.ef,r=e.target.closest("[data-eid]");if(!f||!r)return;const x=st.priv.est.find(y=>y.id===+r.dataset.eid);if(x){x[f]=e.target.value.trim();pTouchPriv()}});
 $("prRows").addEventListener("click",e=>{if(!e.target.closest("[data-ex]"))return;const r=e.target.closest("[data-eid]");st.priv.est=st.priv.est.filter(y=>y.id!==+r.dataset.eid);pTouchPriv()});
 $("prForm").addEventListener("submit",e=>{e.preventDefault();const n=$("prN").value.trim();if(!n)return;st.priv.est.push({id:pid(),n,a:$("prA").value||"0",f:$("prF").value});$("prN").value="";$("prA").value="";pTouchPriv()});
+
+/* ---------- Home: this month in one line — money in, minus monthly bills and living costs, and the rare payments coming ---------- */
+function monthLine(){
+ const k=curKey(),inM=d=>String(d||"").slice(0,7)===k,end=addDays(today(),31);
+ const recv=st.income.filter(x=>isPaid(x)&&inM(x.paidOn||x.date));
+ const inTot=recv.reduce((a,x)=>a+(+x.total||0),0),vat=st.set.vatStatus==="reg"?recv.reduce((a,x)=>a+(+x.vat||0),0):0;
+ if(ensureMonth(k))saveRaw();
+ const bills=(st.plati.m[k]||[]).reduce((a,x)=>a+(+x.s||0),0);
+ const live=st.priv.est.reduce((a,e)=>a+(+e.a||0)*(e.f==="w"?52/12:e.f==="y"?1/12:1),0);
+ const left=inTot-bills-live-vat;
+ // payments that don't come every month, due in the next 31 days (or already late)
+ const rare=[];
+ for(const d of st.tax.debts){const L=d.inst||[];if(L.length){for(const x of L)if(!x.paid&&+x.amount>0&&x.date<=end)rare.push({n:d.title,d:x.date,a:+x.amount})}else if(debtRem(d)>0&&d.due&&d.due<=end)rare.push({n:d.title,d:d.due,a:debtRem(d)})}
+ for(const y of Object.keys(st.tax.soc))for(const x of st.tax.soc[y])if(!x.paid&&+x.amount>0&&x.date<=end)rare.push({n:t("socVendor")+" · "+(x.q?t("quarterL",{q:x.q}):x.label||t("regL")),d:x.date,a:+x.amount});
+ for(const x of st.items)if(!isPaid(x)&&dueOf(x)&&dueOf(x)<=end)rare.push({n:x.vendor||"?",d:dueOf(x),a:+x.total||0});
+ rare.sort((a,b)=>a.d.localeCompare(b.d));
+ const exp=st.income.filter(x=>!isPaid(x)&&dueOf(x)<=lastDayM(k)).reduce((a,x)=>a+(+x.total||0),0);
+ const show=inTot>0||bills>0||rare.length>0;$("mline").hidden=!show;if(!show)return;
+ let run=left,short=false;
+ $("mlA").textContent=eur(left);
+ $("mlCalc").textContent=t("mlCalc",{i:eur0(inTot),b:eur0(bills),l:eur0(live)})+(vat?" "+t("mlVat",{v:eur0(vat)}):"");
+ $("mlRare").innerHTML=rare.slice(0,6).map(r=>{run-=r.a;const bad=run<0;if(bad)short=true;const late=daysTo(r.d)<0;
+  return`<div class="mr${bad?" bad":""}"><span>${esc(r.n)} <em>· ${esc(late?t("stOverdue",{n:-daysTo(r.d)}):fmtD(r.d))}</em></span><b>${eur(r.a)}</b></div>`}).join("");
+ $("mline").classList.toggle("bad",left<0);
+ const msgs=[];
+ if(rare.length)msgs.push(!short?t("mlOk",{a:eur0(run)}):exp>=-run?t("mlShortExp",{a:eur0(-run),e:eur0(exp)}):t("mlShort",{a:eur0(-run)}));
+ if(exp&&!(short&&exp>=-run))msgs.push(t("mlExp",{a:eur0(exp)}));
+ if(!st.priv.est.length)msgs.push(t("mlNoLive"));
+ $("mlMore").textContent=msgs.join(" ");
+}
+const lastDayM=k=>{const d=new Date(k+"-01T12:00:00");d.setMonth(d.getMonth()+1);d.setDate(0);return d.toLocaleDateString("sv-SE")};
 
 /* ---------- Wi-Fi sync PC <-> phone ---------- */
 function applyState(m){st.items=m.items;st.income=m.income;st.del=m.del;st.set=m.set;st.setU=m.setU;if(m.plati)st.plati=m.plati;if(m.tax)st.tax=m.tax;if(m.priv)st.priv=m.priv;saveRaw();fillYears();loadSettings();render()}
