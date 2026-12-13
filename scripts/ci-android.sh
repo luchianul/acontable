@@ -47,7 +47,7 @@ fi
 # --- test the Samba code against a real Samba server on this runner ---
 smb_test() {
   set -e
-  sudo apt-get update -qq > /dev/null
+  sudo rm -f /etc/apt/sources.list.d/microsoft*; sudo apt-get update -qq > /dev/null 2>&1 || true
   sudo apt-get install -y -qq samba > /dev/null
   sudo mkdir -p /srv/acshare && sudo chmod 777 /srv/acshare
   printf '[acshare]\n path = /srv/acshare\n read only = no\n guest ok = no\n' | sudo tee -a /etc/samba/smb.conf > /dev/null
