@@ -691,7 +691,8 @@ $("pForm").addEventListener("submit",e=>{
 });
 /* Google Sheet link: the same list as the web page luchianul.github.io/plati */
 let pPushT=null,pPulling=false;
-function platiPushSoon(){if(!st.set.platiUrl)return;clearTimeout(pPushT);pPushT=setTimeout(platiPush,1500)}
+let pEditAt=0;
+function platiPushSoon(){pEditAt=Date.now();if(!st.set.platiUrl)return;clearTimeout(pPushT);pPushT=setTimeout(platiPush,1500)}
 async function platiPush(){
  if(!st.set.platiUrl)return;const k=curKey();if(ensureMonth(k))saveRaw();
  const L=st.plati.m[k]||[];
@@ -700,7 +701,7 @@ async function platiPush(){
  catch(e){$("pSheetSt").textContent=t("pSheetErr")}
 }
 async function platiPull(){
- if(!st.set.platiUrl||pPulling)return;pPulling=true;
+ if(!st.set.platiUrl||pPulling||Date.now()-pEditAt<60e3)return;pPulling=true; // never read the sheet right after a change here: it may not have the change yet
  try{
   const u=st.set.platiUrl,r=await fetch(u+(u.includes("?")?"&":"?")+"t="+Date.now(),{cache:"no-store"});
   const a=await r.json();if(!Array.isArray(a))throw 0;
