@@ -634,7 +634,8 @@ const mKey=d=>d.toLocaleDateString("sv-SE").slice(0,7);
 const curKey=()=>mKey(new Date());
 const pid=()=>Date.now()+Math.floor(Math.random()*1e6);
 let pView=curKey();
-function ensureMonth(k){const P=st.plati;if(!P.m[k]&&k>=curKey()&&P.tpl.length){P.m[k]=P.tpl.map(x=>({id:pid(),tid:x.id,n:x.n,s:x.s,p:false}));return true}return false}
+const tplId=(tid,k)=>tid*1000+((+k.slice(0,4)%80)*12+(+k.slice(5,7)))%1000;
+function ensureMonth(k){const P=st.plati;if(!P.m[k]&&k>=curKey()&&P.tpl.length){P.m[k]=P.tpl.map(x=>({id:tplId(x.id,k),tid:x.id,n:x.n,s:x.s,p:false}));return true}return false}
 function platiOpen(){if(ensureMonth(curKey()))saveRaw();return (st.plati.m[curKey()]||[]).filter(x=>!x.p)}
 function pTouch(){st.plati.u=Date.now();save();platiPushSoon();badges()}
 const shiftM=(k,n)=>{const d=new Date(k+"-15T12:00:00");d.setMonth(d.getMonth()+n);return mKey(d)};
@@ -655,7 +656,9 @@ function platiView(){
  $("pRest").value=st.plati.rest&&st.plati.rest[pView]!=null?st.plati.rest[pView]:"";$("pRest").placeholder=eur0(B.restAuto);
  const row=x=>`<div class="card prow${x.p?" done":""}" data-pid="${x.id}"><div><input type="text" value="${esc(x.n)}" data-pf="n" aria-label="${esc(t("pName"))}">${x.tid?`<span class="rec">↻ ${esc(t("pEvery"))}</span>`:""}</div><input type="number" step="0.01" inputmode="decimal" value="${esc(x.s)}" data-pf="s" aria-label="${esc(t("pAmount"))}"><button type="button" class="pp" data-pt>${esc(t(x.p?"pPaidBtn":"pPayBtn"))}</button><button type="button" class="px" data-px aria-label="${esc(t("del"))}">✕</button></div>`;
  $("pTodo").innerHTML=todo.length?todo.map(row).join(""):`<p class="empty">${esc(t(L.length?"pAllDone":pView<curKey()?"pNoMonth":"pEmpty"))}</p>`;
- $("pDoneL").innerHTML=done.map(row).join("");$("pDoneL").parentElement.hidden=!done.length;
+ $("pDoneL").innerHTML=done.map(row).join("");
+ const miss=pView>=shiftM(curKey(),-1)?st.plati.tpl.filter(tp=>!L.some(x=>x.tid===tp.id||x.n.trim().toLowerCase()===String(tp.n).trim().toLowerCase())):[];
+ $("pMiss").hidden=!miss.length;$("pMiss").textContent=t("pMiss",{n:miss.length,l:miss.map(x=>x.n).join(", ")});$("pDoneL").parentElement.hidden=!done.length;
 }
 function platiBudget(k,depth=0){
  const inM=d=>String(d||"").slice(0,7)===k,L=st.plati.m[k]||[];
@@ -669,22 +672,25 @@ function platiBudget(k,depth=0){
  return{inc,paid,rest,restAuto,left:inc+rest-paid};
 }
 $("pRest").addEventListener("change",e=>{const v=e.target.value.trim();st.plati.rest=st.plati.rest||{};if(v==="")delete st.plati.rest[pView];else st.plati.rest[pView]=v;pTouch();platiView()});
+$("pMiss").addEventListener("click",()=>{const L=st.plati.m[pView]=st.plati.m[pView]||[];
+ for(const tp of st.plati.tpl)if(!L.some(x=>x.tid===tp.id||x.n.trim().toLowerCase()===String(tp.n).trim().toLowerCase()))L.push({id:tplId(tp.id,pView),tid:tp.id,n:tp.n,s:tp.s,p:false,u:Date.now()});
+ pTouch();platiView()});
 const pItem=el=>{const r=el.closest("[data-pid]");return r&&(st.plati.m[pView]||[]).find(x=>x.id===+r.dataset.pid)};
 $("v-plati").addEventListener("change",e=>{
  const f=e.target.dataset.pf;if(!f)return;const x=pItem(e.target);if(!x)return;
- x[f]=e.target.value.trim();
+ x[f]=e.target.value.trim();x.u=Date.now();
  if(x.tid){const tp=st.plati.tpl.find(y=>y.id===x.tid);if(tp)tp[f]=x[f]}
  pTouch();platiView();
 });
 $("v-plati").addEventListener("click",e=>{
- if(e.target.closest("[data-pt]")){const x=pItem(e.target);if(x){x.p=!x.p;x.d=x.p?today():"";pTouch();platiView()}return}
+ if(e.target.closest("[data-pt]")){const x=pItem(e.target);if(x){x.p=!x.p;x.d=x.p?today():"";x.u=Date.now();pTouch();platiView()}return}
  if(e.target.closest("[data-px]")){const x=pItem(e.target);if(!x||!confirm(t("pDelQ",{n:x.n})))return;
   if(x.tid&&confirm(t("pDelAll")))st.plati.tpl=st.plati.tpl.filter(y=>y.id!==x.tid);
-  st.plati.m[pView]=st.plati.m[pView].filter(y=>y.id!==x.id);pTouch();platiView()}
+  st.plati.del=st.plati.del||{};st.plati.del[x.id]=Date.now();st.plati.m[pView]=st.plati.m[pView].filter(y=>y.id!==x.id);pTouch();platiView()}
 });
 $("pForm").addEventListener("submit",e=>{
  e.preventDefault();const n=$("pName").value.trim(),sv=$("pSum").value||"0";if(!n)return;
- const it={id:pid(),n,s:sv,p:false};
+ const it={id:pid(),n,s:sv,p:false,u:Date.now()};
  if($("pRec").checked){const tid=pid();st.plati.tpl.push({id:tid,n,s:sv});it.tid=tid}
  (st.plati.m[pView]=st.plati.m[pView]||[]).push(it);
  $("pName").value="";$("pSum").value="";pTouch();platiView();
@@ -708,10 +714,11 @@ async function platiPull(){
   const P=st.plati,k=curKey();
   if(!P.tpl.length&&a.length)P.tpl=a.map(x=>({id:pid(),n:String(x.nume||""),s:String(x.suma??"")}));
   if(P.sheetMonth&&P.sheetMonth!==k){platiPush();return} // a new month started: the sheet gets the fresh list
-  const old=P.m[k]||[];
-  const nu=a.map(x=>{const n=String(x.nume||""),o=old.find(y=>y.n===n),tp=P.tpl.find(y=>y.n===n);return{id:o?o.id:pid(),tid:tp?tp.id:o&&o.tid,n,s:String(x.suma??""),p:!!x.status,d:o&&o.d||(x.status?today():"")}});
-  const sig=L=>JSON.stringify(L.map(x=>[x.n,String(x.s),!!x.p]));
-  if(sig(nu)!==sig(old)){P.m[k]=nu;P.u=Date.now();saveRaw();badges();if(view==="plati")platiView();if(view==="home")home()}
+  const old=P.m[k]||(P.m[k]=[]);let changed=false;
+  for(const x of a){const n=String(x.nume||"");if(!n)continue;const o=old.find(y=>y.n.trim().toLowerCase()===n.trim().toLowerCase()),sv=String(x.suma??""),pd=!!x.status;
+   if(o){if(String(o.s)!==sv||!!o.p!==pd){o.s=sv;o.p=pd;o.d=pd?(o.d||today()):"";o.u=Date.now();changed=true}}
+   else{const tp=P.tpl.find(y=>y.n===n);old.push({id:pid(),tid:tp&&tp.id,n,s:sv,p:pd,d:pd?today():"",u:Date.now()});changed=true}}
+  if(changed){P.u=Date.now();saveRaw();syncSoon();nasSoon();badges();if(view==="plati")platiView();if(view==="home")home()}
   P.sheetMonth=k;saveRaw();
   $("pSheetSt").textContent=t("pSheetOk",{d:new Date().toLocaleTimeString(I18N.locale)});
  }catch(e){$("pSheetSt").textContent=t("pSheetErr")}

@@ -31,3 +31,23 @@ const pm = S.merge({ items: [], income: [], del: {}, set: {}, plati: { tpl: [], 
                    { items: [], income: [], del: {}, set: {}, plati: { tpl: [], m: { "2026-12": [{ n: "Rent", p: true }] }, u: 2 } });
 assert.strictEqual(pm.plati.m["2026-12"][0].p, true);                    // newer payments list wins
 console.log("ok   sync merge");
+
+// payments are merged payment by payment: an older list on one side never wipes out the other side
+{
+  const A = { items: [], income: [], del: {}, set: {}, plati: { tpl: [], u: 5, m: { "2026-12": [
+    { id: 1, n: "Chirie", s: "1016", p: true, u: 4 }, { id: 2, n: "Internet", s: "78", p: false }, { id: 3, n: "Curent", s: "204", p: true, u: 3 }] } } };
+  const B = { items: [], income: [], del: {}, set: {}, plati: { tpl: [], u: 9, rest: { "2026-12": "0" }, m: { "2026-12": [
+    { id: 2, n: "Internet", s: "78", p: false }, { id: 4, n: "Factura GSM", s: "108", p: true, u: 8 }] } } };
+  const r = S.merge(A, B).plati, L = r.m["2026-12"], by = n => L.find(x => x.n === n);
+  assert.strictEqual(L.length, 4);                                    // nothing lost
+  assert.strictEqual(by("Chirie").p, true); assert.strictEqual(by("Curent").p, true); assert.strictEqual(by("Factura GSM").p, true);
+  assert.strictEqual(r.rest["2026-12"], "0");                          // the newer side's other fields
+  // a deletion wins over an older copy
+  const C = { ...B, plati: { ...B.plati, u: 10, del: { 1: 20 }, m: { "2026-12": B.plati.m["2026-12"] } } };
+  assert.ok(!S.merge(A, C).plati.m["2026-12"].some(x => x.n === "Chirie"));
+  // the same payment added on both devices with different ids: kept once, newest change wins
+  const D = { ...A, plati: { tpl: [], u: 1, m: { "2026-12": [{ id: 50, n: "Apa", s: "108", p: false, u: 1 }] } } };
+  const E2 = { ...A, plati: { tpl: [], u: 2, m: { "2026-12": [{ id: 60, n: "apa ", s: "108", p: true, u: 2 }] } } };
+  const M = S.merge(D, E2).plati.m["2026-12"]; assert.strictEqual(M.length, 1); assert.strictEqual(M[0].p, true);
+  console.log("ok   payments merged payment by payment");
+}

@@ -23,6 +23,29 @@
     return out.sort((p, q) => q.id - p.id);
   }
 
+  /* Payments: every month is merged payment by payment (newest change wins), so a list that is
+     older on one side never wipes out what the other side added or ticked. */
+  function mergePlati(lp, rp) {
+    if (!rp) return lp; if (!lp) return rp;
+    const newer = (rp.u || 0) > (lp.u || 0) ? rp : lp;
+    const del = { ...(lp.del || {}) };
+    for (const [k, v] of Object.entries(rp.del || {})) del[k] = Math.max(del[k] || 0, v);
+    const m = {};
+    for (const k of new Set([...Object.keys(lp.m || {}), ...Object.keys(rp.m || {})])) {
+      const order = [...((newer.m || {})[k] || []), ...(((newer === lp ? rp : lp).m || {})[k] || [])];
+      const byId = new Map();
+      for (const x of order) { const c = byId.get(x.id); if (!c || (x.u || 0) > (c.u || 0)) byId.set(x.id, x); }
+      const byName = new Map();
+      for (const x of byId.values()) {
+        if (del[x.id] && del[x.id] >= (x.u || 0)) continue;
+        const nk = String(x.n || "").trim().toLowerCase() || "#" + x.id, c = byName.get(nk);
+        if (!c || (x.u || 0) > (c.u || 0)) byName.set(nk, x);
+      }
+      m[k] = [...byName.values()];
+    }
+    return { ...newer, m, del, sheetMonth: lp.sheetMonth || rp.sheetMonth };
+  }
+
   function merge(local, remote) {
     const del = { ...(local.del || {}) };
     for (const [k, v] of Object.entries(remote.del || {})) del[k] = Math.max(del[k] || 0, v);
@@ -36,8 +59,7 @@
     // forget deletions older than a year
     const cut = Date.now() - 365 * 864e5;
     for (const k of Object.keys(del)) if (del[k] < cut) delete del[k];
-    const lp = local.plati || { tpl: [], m: {}, u: 0 }, rp = remote.plati;
-    const plati = rp && (rp.u || 0) > (lp.u || 0) ? { ...rp, sheetMonth: lp.sheetMonth || rp.sheetMonth } : lp;
+    const plati = mergePlati(local.plati, remote.plati);
     const lt = local.tax || { u: 0 }, rt = remote.tax;
     const tax = rt && (rt.u || 0) > (lt.u || 0) ? rt : local.tax;
     const lv = local.priv || { u: 0 }, rv = remote.priv;

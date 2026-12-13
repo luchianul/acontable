@@ -4,7 +4,7 @@
 (function () {
   const L = {
     en: {
-      pBud: "Budget left", pBudN: "{i} paid in + {r} left from last month − {p} paid", pBudAfter: "After paying everything: {a} left", pBudShort: "To pay everything you are short {a}", pRest: "Left from last month",
+      pMiss: "↻ Add back the {n} monthly payments missing this month: {l}", pBud: "Budget left", pBudN: "{i} paid in + {r} left from last month − {p} paid", pBudAfter: "After paying everything: {a} left", pBudShort: "To pay everything you are short {a}", pRest: "Left from last month",
       mlShortExp: "{a} short for now — covered once clients pay the {e} they still owe this month.", mlT: "Left this month after the usual", mlCalc: "{i} paid in − {b} monthly bills − {l} living costs (your estimates)", mlVat: "− {v} VAT that goes to the state.", mlShort: "Not enough for these: {a} short.", mlOk: "After these, {a} is left.", mlExp: "Clients still owe you {a} this month.", mlNoLive: "Add your food estimate in Personal spending so it is counted.",
       dupTag: "Duplicate?",
       gm: "Good morning", ga: "Good afternoon", ge: "Good evening", greetSub: "Here is how your business is doing in {y}.", vsPrev: "vs last month",
@@ -75,7 +75,7 @@
       uWeb: "Updates are checked in the installed Windows and Android apps."
     },
     ro: {
-      pBud: "Buget rămas", pBudN: "{i} încasat + {r} rest din luna trecută − {p} achitat", pBudAfter: "După ce plătești tot: îți rămân {a}", pBudShort: "Ca să plătești tot îți lipsesc {a}", pRest: "Rest din luna trecută",
+      pMiss: "↻ Readaugă cele {n} plăți lunare care lipsesc luna asta: {l}", pBud: "Buget rămas", pBudN: "{i} încasat + {r} rest din luna trecută − {p} achitat", pBudAfter: "După ce plătești tot: îți rămân {a}", pBudShort: "Ca să plătești tot îți lipsesc {a}", pRest: "Rest din luna trecută",
       mlShortExp: "Deocamdată lipsesc {a}. Se acoperă când clienții plătesc cei {e} pe care ți-i mai datorează luna asta.", mlT: "Îți rămân luna asta după cele obișnuite", mlCalc: "{i} încasat − {b} plăți lunare − {l} trai (estimările tale)", mlVat: "− {v} TVA care merge la stat.", mlShort: "Nu ajung pentru astea: lipsesc {a}.", mlOk: "După astea îți rămân {a}.", mlExp: "Clienții îți mai datorează {a} luna asta.", mlNoLive: "Adaugă estimarea pentru mâncare în Cheltuieli personale, ca să fie socotită.",
       dupTag: "Dublură?",
       gm: "Bună dimineața", ga: "Bună ziua", ge: "Bună seara", greetSub: "Iată cum merge afacerea ta în {y}.", vsPrev: "față de luna trecută",
@@ -146,7 +146,7 @@
       uWeb: "Actualizările se verifică în aplicațiile instalate pe Windows și Android."
     },
     fr: {
-      pBud: "Budget restant", pBudN: "{i} encaissé + {r} reste du mois dernier − {p} payé", pBudAfter: "Après avoir tout payé : il reste {a}", pBudShort: "Pour tout payer, il manque {a}", pRest: "Reste du mois dernier",
+      pMiss: "↻ Remettre les {n} paiements mensuels absents ce mois-ci : {l}", pBud: "Budget restant", pBudN: "{i} encaissé + {r} reste du mois dernier − {p} payé", pBudAfter: "Après avoir tout payé : il reste {a}", pBudShort: "Pour tout payer, il manque {a}", pRest: "Reste du mois dernier",
       mlShortExp: "Il manque {a} pour l'instant, couvert quand vos clients paieront les {e} qu'ils vous doivent encore ce mois-ci.", mlT: "Il vous reste ce mois-ci après l'habituel", mlCalc: "{i} encaissé − {b} factures mensuelles − {l} vie courante (vos estimations)", mlVat: "− {v} de TVA qui revient à l'État.", mlShort: "Pas assez pour ces paiements : il manque {a}.", mlOk: "Après ceux-ci, il reste {a}.", mlExp: "Vos clients vous doivent encore {a} ce mois-ci.", mlNoLive: "Ajoutez votre estimation pour la nourriture dans Dépenses privées pour qu'elle soit comptée.",
       dupTag: "Doublon ?",
       gm: "Bonjour", ga: "Bon après-midi", ge: "Bonsoir", greetSub: "Voici comment se porte votre activité en {y}.", vsPrev: "vs le mois dernier",
@@ -217,7 +217,7 @@
       uWeb: "Les mises à jour sont vérifiées dans les apps installées Windows et Android."
     },
     nl: {
-      pBud: "Resterend budget", pBudN: "{i} ontvangen + {r} over van vorige maand − {p} betaald", pBudAfter: "Na alles te betalen: {a} over", pBudShort: "Om alles te betalen kom je {a} tekort", pRest: "Over van vorige maand",
+      pMiss: "↻ De {n} maandelijkse betalingen die deze maand ontbreken terugzetten: {l}", pBud: "Resterend budget", pBudN: "{i} ontvangen + {r} over van vorige maand − {p} betaald", pBudAfter: "Na alles te betalen: {a} over", pBudShort: "Om alles te betalen kom je {a} tekort", pRest: "Over van vorige maand",
       mlShortExp: "Voorlopig {a} tekort, gedekt zodra klanten de {e} betalen die ze je deze maand nog schuldig zijn.", mlT: "Over deze maand na het gewone", mlCalc: "{i} ontvangen − {b} maandelijkse rekeningen − {l} levensonderhoud (je schattingen)", mlVat: "− {v} btw die naar de staat gaat.", mlShort: "Niet genoeg voor deze: {a} tekort.", mlOk: "Hierna blijft {a} over.", mlExp: "Klanten zijn je deze maand nog {a} schuldig.", mlNoLive: "Voeg je schatting voor eten toe bij Privéuitgaven zodat ze meetelt.",
       dupTag: "Dubbel?",
       gm: "Goedemorgen", ga: "Goedemiddag", ge: "Goedenavond", greetSub: "Zo doet je zaak het in {y}.", vsPrev: "t.o.v. vorige maand",
