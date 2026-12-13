@@ -16,6 +16,8 @@ const SET_KEYS=["vatStatus","carType","carCustom","rate","apiKey","model","engin
 let st={set:{platiUrl:"",myVat:"",vatStatus:"reg",carType:"100",carCustom:75,rate:"0.50",apiKey:"",model:"claude-sonnet-5-5",engine:"auto",year:String(new Date().getFullYear())},items:[],income:[],del:{},setU:0};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)st={set:{...st.set,...s.set},items:s.items,income:s.income||[],del:s.del||{},setU:s.setU||0,plati:s.plati,tax:s.tax,priv:s.priv}}catch(e){}
 st.items.forEach((x,i)=>{if(!x.id)x.id=Date.now()-i});
+// new year: if you were looking at last year (the year it was), move on to the new year by itself; nothing is deleted
+try{const cy=String(new Date().getFullYear()),seen=localStorage.getItem("acontable.yearSeen");if(seen&&seen!==cy&&st.set.year===seen)st.set.year=cy;localStorage.setItem("acontable.yearSeen",cy)}catch(e){}
 const saveRaw=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 let syncSoon=()=>{},nasSoon=()=>{};
 const save=()=>{saveRaw();syncSoon();nasSoon()};
@@ -90,6 +92,7 @@ let view="home";
 function route(){
  const h=location.hash.slice(1);view=VIEWS.includes(h)?h:"home";
  for(const v of VIEWS)$("v-"+v).hidden=v!==view;
+ $("meSide").classList.toggle("on",view==="settings");
  for(const a of document.querySelectorAll("nav.pills a"))a.classList.toggle("on",a.dataset.v===view||(a.dataset.v==="more"&&["plati","tax","soc","priv","settings"].includes(view)));
  if(view==="home"){const h=new Date().getHours();$("title").textContent=t(h<12?"gm":h<18?"ga":"ge")+" 👋";$("sub").textContent=t("greetSub",{y:st.set.year==="all"?t("allYears").toLowerCase():st.set.year});$("sub").hidden=false}
  else{$("title").textContent=t($("v-"+view).dataset.title);$("sub").hidden=true}

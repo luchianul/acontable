@@ -51,6 +51,16 @@ nav.pills a svg{width:21px;height:21px;flex:none}
 nav.pills a:hover{color:var(--ink);background:var(--soft)}
 nav.pills a.on{background:var(--grad);color:#fff;box-shadow:0 8px 20px -8px rgba(79,124,255,.7)}
 aside .ver{margin-top:auto;font-size:13px;color:var(--mute);padding:0 12px}
+aside .me{margin-top:auto;position:relative;display:flex;flex-direction:column;align-items:center;text-decoration:none;color:var(--mute);padding:0 6px 6px;border-radius:20px;flex:none}
+aside .me .mebg{position:absolute;left:8px;right:8px;bottom:30px;height:62%;border-radius:22px;background:var(--soft);transition:background .2s}
+aside .me img{position:relative;display:block;height:clamp(84px,17vh,148px);width:auto;transition:transform .25s}
+aside .me .mel{position:relative;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;margin-top:6px}
+aside .me .mel svg{width:15px;height:15px}
+aside .me:hover img{transform:translateY(-3px) scale(1.03)}aside .me:hover{color:var(--ink)}
+aside .me.on .mebg{background:var(--grad)}aside .me.on .mel{color:var(--blue)}
+aside .me+.ver{margin-top:6px;text-align:center}
+.mehead{display:none}
+
 .mainc{padding:0 clamp(14px,3vw,36px);min-width:0}
 .topbar{max-width:1180px;margin:0 auto;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding-top:calc(18px + env(safe-area-inset-top))}
 .topbar .brand{display:none}
@@ -69,7 +79,8 @@ nav.pills a.onlym{display:none}
  .mainc{padding:0 12px}
  aside.side{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));top:auto;height:auto;padding:0;z-index:50}
  aside.side>.in{flex-direction:row;padding:6px;border-radius:28px}
- aside .brand,aside .ver{display:none}
+ aside .brand,aside .ver,aside .me{display:none}
+ .mehead{display:block;width:40px;height:40px;border-radius:50%;overflow:hidden;background:var(--soft);box-shadow:var(--sh);flex:none}.mehead img{width:100%;height:100%;display:block}
  nav.pills{flex-direction:row;flex:1;justify-content:space-around;gap:2px}
  nav.pills a{flex:1;flex-direction:column;gap:2px;font-size:11px;padding:6px 2px;min-height:54px;justify-content:center;border-radius:22px}
  nav.pills a svg{width:20px;height:20px}
@@ -92,14 +103,15 @@ nav.pills a.onlym{display:none}
  <a href="#soc" data-v="soc" class="xm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg><span data-i="socTab">Social</span><b class="nb" id="nbS" hidden></b></a>
  <a href="#priv" data-v="priv" class="xm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2l1.5 4h9L18 2M4 6h16l-1.5 14a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2z"/><path d="M9 11a3 3 0 0 0 6 0"/></svg><span data-i="privTab">Personal</span></a>
  <a href="#more" data-v="more" class="onlym"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span data-i="more">More</span><b class="nb" id="nbM" hidden></b></a>
- <a href="#settings" data-v="settings" class="xm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg><span data-i="settings">Settings</span></a>
  </nav>
+ <a href="#settings" class="me" id="meSide" data-ia="settings"><span class="mebg"></span><img src="img/me.webp" alt="" draggable="false"><span class="mel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg><span data-i="settings">Settings</span></span></a>
  <div class="ver" id="verSide"></div>
 </div></aside>
 <div class="mainc">
 <header class="topbar">
  <div class="brand"><i>€</i><b>Acontable</b></div>
  <div class="tright">
+  <a href="#settings" class="mehead" data-ia="settings"><img src="img/me-head.webp" alt=""></a>
   <select id="year" data-ia="year"></select>
   <select id="langTop" data-ia="language"></select>
  </div>
