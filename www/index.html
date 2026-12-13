@@ -83,8 +83,8 @@ main{padding:0 0 120px;width:100%;max-width:1180px;margin:0 auto}
  <nav class="pills" aria-label="Main">
  <a href="#home" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span data-i="home">Home</span></a>
  <a href="#scan" data-v="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></svg><span data-i="scan">Scan</span></a>
- <a href="#expenses" data-v="expenses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg><span data-i="expenses">Expenses</span></a>
- <a href="#income" data-v="income"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19l5-6 4 3 7-9M15 7h5v5"/></svg><span data-i="income">Income</span></a>
+ <a href="#expenses" data-v="expenses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg><span data-i="expenses">Expenses</span><b class="nb" id="nbE" hidden></b></a>
+ <a href="#income" data-v="income"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19l5-6 4 3 7-9M15 7h5v5"/></svg><span data-i="income">Income</span><b class="nb" id="nbI" hidden></b></a>
  <a href="#settings" data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg><span data-i="settings">Settings</span></a>
  </nav>
  <div class="ver" id="verSide"></div>
@@ -147,6 +147,10 @@ main{padding:0 0 120px;width:100%;max-width:1180px;margin:0 auto}
 .empty{color:var(--mute);padding:20px;text-align:center}
 </style>
 <section id="v-home" data-title="tHome">
+ <div class="owe" id="owe" hidden>
+  <a class="card lift" href="#income" id="oweIn"><span data-i="owedToYou"></span><strong id="oweInA"></strong><small id="oweInN"></small></a>
+  <a class="card lift" href="#expenses" id="oweOut"><span data-i="youOwe"></span><strong id="oweOutA"></strong><small id="oweOutN"></small></a>
+ </div>
  <div class="kpis">
   <div class="card kpi lift big inc"><div class="kh"><span data-i="kInc"></span><i class="ico g1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19l5-6 4 3 7-9"/></svg></i></div><strong id="kInc">€0</strong><div class="kf"><b class="badge" id="b_inc" hidden></b><small id="kIncN"></small></div><svg class="spark" id="s_inc" aria-hidden="true"></svg></div>
   <div class="card kpi lift big ded"><div class="kh"><span data-i="kDed"></span><i class="ico g2"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"/></svg></i></div><strong id="kDed">€0</strong><div class="kf"><b class="badge" id="b_ded" hidden></b><small data-i="kDedS"></small></div><svg class="spark" id="s_ded" aria-hidden="true"></svg></div>
@@ -214,6 +218,8 @@ main{padding:0 0 120px;width:100%;max-width:1180px;margin:0 auto}
     <label><span data-i="inv"></span><input id="inv"></label>
     <label class="xo"><span data-i="pro"></span><input id="pro" type="number" min="0" max="100" value="100" inputmode="numeric"></label>
     <label class="w xo"><span data-i="cat"></span><select id="cat"></select></label>
+    <label><span data-i="fStatus"></span><select id="fPaid"><option value="1" data-i="stPaid"></option><option value="0" data-i="stUnpaid"></option></select></label>
+    <label><span data-i="fDue"></span><input id="fDue" type="date"></label>
     <label class="w"><span data-i="desc"></span><input id="desc"></label>
    </div>
    <div class="dup" id="dup" hidden role="alert">
@@ -259,6 +265,18 @@ tr.hit{outline:3px solid var(--violet);outline-offset:-3px;animation:pulse 1s ea
 .tag{display:inline-block;margin-top:4px;padding:2px 9px;border-radius:99px;background:var(--pink);color:#fff;font-size:12px;font-weight:600}
 .chip{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--soft);font-size:13px;font-weight:500}
 .chip.inc{background:light-dark(#e3f8f0,#123a2d);color:light-dark(#0f8a5f,#5fe0b0)}
+.chip.warn{background:light-dark(#fff4dc,#3a2e12);color:light-dark(#a86a00,#ffcf6b)}
+.chip.bad{background:light-dark(#ffe8ee,#3a1426);color:light-dark(#c93c66,#ff8fb0)}
+button.chip{border:0;min-height:30px;cursor:pointer;font:inherit;font-size:13px;font-weight:600;white-space:nowrap}
+.owe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.owe a{text-decoration:none;color:inherit;display:block;border-left:5px solid #fbbf24}
+.owe a.bad{border-left-color:var(--pink)}
+.owe span{display:block;font-size:14px;color:var(--mute);font-weight:600}
+.owe strong{display:block;font-size:clamp(24px,3vw,32px);font-weight:800;letter-spacing:-.03em;margin:4px 0}
+.owe small{color:var(--mute);font-size:13px}
+@media(max-width:600px){.owe{grid-template-columns:minmax(0,1fr)}}
+.nb{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--pink);color:#fff;font-size:12px;font-weight:700;display:inline-grid;place-items:center}
+@media(max-width:860px){nav.pills a{position:relative}.nb{position:absolute;top:2px;right:14%;margin:0;min-width:18px;height:18px;font-size:11px}}
 .tablecard{padding:6px 12px}
 @media(max-width:720px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack tr:last-child{border-bottom:0}.stack td{display:flow-root;border:0;padding:3px 6px;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.2em;color:var(--mute)}.stack td:empty{display:none}.stack td.a{padding-inline-start:6px}}
 </style>
@@ -267,6 +285,7 @@ tr.hit{outline:3px solid var(--violet);outline-offset:-3px;animation:pulse 1s ea
   <input type="search" id="eQ" data-ip="search" data-ia="search">
   <select id="eCat" data-ia="cat"></select>
   <select id="eMonth" data-ia="allMonths"></select>
+  <select id="eStatus" data-ia="fStatus"></select>
   <a class="pri btn" href="#scan" id="eNew" data-i="plusExp"></a>
  </div>
  <div class="sum"><div class="card"><span data-i="sPaid"></span><strong id="eSpent">€0</strong></div><div class="card"><span data-i="sDed"></span><strong id="eDed">€0</strong></div><div class="card"><span data-i="sVatBack"></span><strong id="eVat">€0</strong></div><div class="card"><span data-i="sBills"></span><strong id="eN">0</strong></div></div>
@@ -279,6 +298,7 @@ tr.hit{outline:3px solid var(--violet);outline-offset:-3px;animation:pulse 1s ea
  <div class="tools">
   <input type="search" id="iQ" data-ip="searchI" data-ia="searchI">
   <select id="iMonth" data-ia="allMonths"></select>
+  <select id="iStatus" data-ia="fStatus"></select>
   <a class="pri btn" href="#scan" id="iNew" data-i="plusInc"></a>
  </div>
  <div class="sum"><div class="card"><span data-i="sNet"></span><strong id="iNet">€0</strong></div><div class="card"><span data-i="sCol"></span><strong id="iVat">€0</strong></div><div class="card"><span data-i="sInv"></span><strong id="iN">0</strong></div></div>

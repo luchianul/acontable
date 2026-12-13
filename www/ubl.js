@@ -59,6 +59,7 @@
       supplier: party(one(r, "cac:AccountingSupplierParty")),
       customer: party(one(r, "cac:AccountingCustomerParty")),
       items, rates,
+      payCode: txt(r, "cac:PaymentMeans/cbc:PaymentMeansCode"),
       note: txt(r, "cbc:Note")
     };
   }
