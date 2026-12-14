@@ -58,7 +58,7 @@ body{background:radial-gradient(ellipse 1500px 520px at 75% 108%,transparent 57%
 :root[data-palette^=neon] .card,:root[data-palette^=night] .card{border:1px solid color-mix(in srgb,var(--glow) 26%,transparent);box-shadow:0 14px 34px -12px rgba(0,0,0,.65),0 0 26px -14px var(--glow)}
 @media(min-width:861px){:root[data-palette^=neon] aside.side>.in.card,:root[data-palette^=night] aside.side>.in.card{border:0;box-shadow:none}}
 :root[data-palette^=neon] nav.pills a.on,:root[data-palette^=neon] aside .me.on,:root[data-palette^=night] nav.pills a.on,:root[data-palette^=night] aside .me.on{box-shadow:0 0 20px -4px var(--glow)}
-:root[data-palette^=neon] .orb-c,:root[data-palette^=night] .orb-c{background:radial-gradient(circle at 50% 55%,color-mix(in srgb,var(--glow) 16%,transparent),transparent 68%);border:2px solid color-mix(in srgb,var(--glow) 60%,transparent);box-shadow:0 0 60px -4px color-mix(in srgb,var(--glow) 45%,transparent),0 0 160px 10px color-mix(in srgb,var(--glow) 12%,transparent),inset 0 0 90px -10px color-mix(in srgb,var(--glow) 28%,transparent)}
+:root[data-palette^=neon] .orb-c,:root[data-palette^=night] .orb-c{background:radial-gradient(circle at 50% 50%,rgba(0,0,0,.55),rgba(0,0,0,.25) 62%,color-mix(in srgb,var(--glow) 14%,transparent) 96%);border:2px solid color-mix(in srgb,var(--glow) 60%,transparent);box-shadow:0 0 60px -4px color-mix(in srgb,var(--glow) 45%,transparent),0 0 160px 10px color-mix(in srgb,var(--glow) 12%,transparent),inset 0 0 90px -10px color-mix(in srgb,var(--glow) 28%,transparent)}
 .pals{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:14px;margin-top:6px}
 .pal{min-height:0;padding:10px;border-radius:16px;display:grid;gap:8px;text-align:start;font-weight:600;font-size:13px;color:var(--ink);background:var(--bg);box-shadow:var(--shs);border:2px solid transparent}
 .pal i{display:block;height:54px;border-radius:10px;position:relative;overflow:hidden}.pal i b{position:absolute;left:8px;bottom:8px;width:44%;height:10px;border-radius:5px}.pal i em{position:absolute;right:8px;top:8px;width:18px;height:18px;border-radius:50%}
@@ -78,6 +78,16 @@ input,select{box-shadow:inset 2px 2px 5px var(--nd),inset -2px -2px 5px var(--nl
 .bgfx svg{width:100%;height:100%;display:block}
 :root[data-palette^=night] .bgfx,:root[data-palette^=neon] .bgfx,:root[data-palette=champagne] .bgfx{display:block}
 :root[data-palette=champagne] .bgfx{opacity:.55}
+/* night themes: a painted background image (tools/make_bg.py) instead of the drawn ribbons */
+:root[data-palette^=night] .bgfx svg,:root[data-palette^=neon] .bgfx svg{display:none}
+:root[data-palette^=night] .bgfx,:root[data-palette^=neon] .bgfx{background:center/cover no-repeat}
+:root[data-palette=night-gold] .bgfx{background-image:url(img/bg-night-gold.webp)}
+:root[data-palette=night-green] .bgfx{background-image:url(img/bg-night-green.webp)}
+:root[data-palette=night-orange] .bgfx{background-image:url(img/bg-night-orange.webp)}
+:root[data-palette=neon-cyan] .bgfx{background-image:url(img/bg-neon-cyan.webp)}
+:root[data-palette=neon-purple] .bgfx{background-image:url(img/bg-neon-purple.webp)}
+:root[data-palette=neon-orange] .bgfx{background-image:url(img/bg-neon-orange.webp)}
+
 aside.side{position:sticky;top:0;height:100vh;padding:calc(14px + env(safe-area-inset-top)) 0 14px 14px;z-index:40}
 aside.side>.in{height:100%;display:flex;flex-direction:column;gap:4px;padding:16px 12px;border-radius:26px}
 .brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800;letter-spacing:-.02em;flex:none}
