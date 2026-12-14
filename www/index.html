@@ -134,6 +134,19 @@ nav.pills a.onlym{display:none}
 .kpi .ico{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:#fff;flex:none}
 .spark{width:100%;height:52px;margin-top:10px;display:block;overflow:visible}
 .kpi.big .spark{height:64px}
+.orb-c,.orb-me{display:none}
+/* big PC screens only: the six cards around your picture */
+@media(min-width:1280px){
+ .kpis{display:block;position:relative;max-width:960px;aspect-ratio:960/700;margin:0 auto 22px}
+ .kpis .kpi{position:absolute;width:24.5%;padding:12px 14px 8px;border-radius:18px;z-index:1}
+ .kpis .kh span{font-size:12px}.kpis .kpi .ico{width:26px;height:26px;border-radius:8px}.kpis .kpi .ico svg{width:14px;height:14px}
+ .kpis .kpi strong,.kpis .kpi.big strong{font-size:24px;margin:2px 0}
+ .kpis .kf{min-height:0}.kpis .kf small{font-size:11.5px}.kpis .badge{font-size:11px;padding:1px 7px}
+ .kpis .spark,.kpis .kpi.big .spark{height:30px;margin-top:4px}
+ .kpis .o1{left:7%;top:0}.kpis .o2{left:0;top:28%}.kpis .o3{left:71%;top:28%}.kpis .o4{left:7%;top:56%}.kpis .o5{left:63%;top:56%}.kpis .o6{left:31.5%;top:79%}
+ .orb-c{display:block;position:absolute;left:21%;top:2%;width:51%;aspect-ratio:1;border-radius:50%;background:light-dark(#cdcaca,#2a3040)}
+ .orb-me{display:block;position:absolute;left:28.5%;top:23%;width:37%;height:auto;user-select:none}
+}
 .badge{display:inline-flex;align-items:center;gap:3px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--soft);color:var(--mute)}
 .badge.up{background:light-dark(#e3f8f0,#123a2d);color:light-dark(#0f8a5f,#5fe0b0)}
 .badge.down{background:light-dark(#ffe8ee,#3a1426);color:light-dark(#c93c66,#ff8fb0)}
@@ -144,7 +157,7 @@ nav.pills a.onlym{display:none}
 .ctip{position:absolute;pointer-events:none;background:var(--solid);box-shadow:var(--sh);border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-size:13px;white-space:nowrap;transform:translate(-50%,-100%);transition:left .12s,top .12s}
 .ctip b{display:block;margin-bottom:2px}
 .ctip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
-@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.kpi.big:first-child{grid-column:1/-1}}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.kpi.o1{grid-column:1/-1}}
 .rings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:6px}
 .ring{display:flex;align-items:center;gap:14px}
 .ring svg{width:96px;height:96px;flex:none}
@@ -177,12 +190,13 @@ nav.pills a.onlym{display:none}
 </style>
 <section id="v-home" data-title="tHome">
  <div class="kpis">
-  <div class="card kpi lift big inc"><div class="kh"><span data-i="kInc"></span><i class="ico g1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19l5-6 4 3 7-9"/></svg></i></div><strong id="kInc">€0</strong><div class="kf"><b class="badge" id="b_inc" hidden></b><small id="kIncN"></small></div><svg class="spark" id="s_inc" aria-hidden="true"></svg></div>
-  <div class="card kpi lift big ded"><div class="kh"><span data-i="kDed"></span><i class="ico g2"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"/></svg></i></div><strong id="kDed">€0</strong><div class="kf"><b class="badge" id="b_ded" hidden></b><small data-i="kDedS"></small></div><svg class="spark" id="s_ded" aria-hidden="true"></svg></div>
-  <div class="card kpi lift big"><div class="kh"><span data-i="kProf"></span><i class="ico g3"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M17 7.5C17 5.6 14.8 4.5 12 4.5S7 5.6 7 7.7c0 4.6 10 2.4 10 7.3 0 2.2-2.2 3.5-5 3.5s-5-1.2-5-3.2"/></svg></i></div><strong id="kProf">€0</strong><div class="kf"><b class="badge" id="b_prof" hidden></b><small data-i="kProfS"></small></div><svg class="spark" id="s_prof" aria-hidden="true"></svg></div>
-  <div class="card kpi lift "><div class="kh"><span data-i="kExp"></span><i class="ico g4"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></i></div><strong id="kExp">€0</strong><div class="kf"><b class="badge" id="b_exp" hidden></b><small id="kExpN"></small></div><svg class="spark" id="s_exp" aria-hidden="true"></svg></div>
-  <div class="card kpi lift "><div class="kh"><span data-i="kVat"></span><i class="ico g5"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 8h.01M16 16h.01"/><circle cx="8" cy="8" r="2"/><circle cx="16" cy="16" r="2"/></svg></i></div><strong id="kVat">€0</strong><div class="kf"><b class="badge" id="b_vat" hidden></b><small id="kVatN"></small></div><svg class="spark" id="s_vat" aria-hidden="true"></svg></div>
-  <div class="card kpi lift "><div class="kh"><span data-i="kSave"></span><i class="ico g6"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 5 5.6.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.6-.8z"/></svg></i></div><strong id="kSave">€0</strong><div class="kf"><b class="badge" id="b_save" hidden></b><small id="kSaveN"></small></div><svg class="spark" id="s_save" aria-hidden="true"></svg></div>
+  <div class="orb-c" aria-hidden="true"></div><img class="orb-me" src="img/me-big.webp" alt="" draggable="false">
+  <div class="card kpi lift big inc o1"><div class="kh"><span data-i="kInc"></span><i class="ico g1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19l5-6 4 3 7-9"/></svg></i></div><strong id="kInc">€0</strong><div class="kf"><b class="badge" id="b_inc" hidden></b><small id="kIncN"></small></div><svg class="spark" id="s_inc" aria-hidden="true"></svg></div>
+  <div class="card kpi lift big ded o2"><div class="kh"><span data-i="kDed"></span><i class="ico g2"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"/></svg></i></div><strong id="kDed">€0</strong><div class="kf"><b class="badge" id="b_ded" hidden></b><small data-i="kDedS"></small></div><svg class="spark" id="s_ded" aria-hidden="true"></svg></div>
+  <div class="card kpi lift big o4"><div class="kh"><span data-i="kProf"></span><i class="ico g3"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M17 7.5C17 5.6 14.8 4.5 12 4.5S7 5.6 7 7.7c0 4.6 10 2.4 10 7.3 0 2.2-2.2 3.5-5 3.5s-5-1.2-5-3.2"/></svg></i></div><strong id="kProf">€0</strong><div class="kf"><b class="badge" id="b_prof" hidden></b><small data-i="kProfS"></small></div><svg class="spark" id="s_prof" aria-hidden="true"></svg></div>
+  <div class="card kpi lift o3"><div class="kh"><span data-i="kExp"></span><i class="ico g4"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></i></div><strong id="kExp">€0</strong><div class="kf"><b class="badge" id="b_exp" hidden></b><small id="kExpN"></small></div><svg class="spark" id="s_exp" aria-hidden="true"></svg></div>
+  <div class="card kpi lift o5"><div class="kh"><span data-i="kVat"></span><i class="ico g5"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 8h.01M16 16h.01"/><circle cx="8" cy="8" r="2"/><circle cx="16" cy="16" r="2"/></svg></i></div><strong id="kVat">€0</strong><div class="kf"><b class="badge" id="b_vat" hidden></b><small id="kVatN"></small></div><svg class="spark" id="s_vat" aria-hidden="true"></svg></div>
+  <div class="card kpi lift o6"><div class="kh"><span data-i="kSave"></span><i class="ico g6"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 5 5.6.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.6-.8z"/></svg></i></div><strong id="kSave">€0</strong><div class="kf"><b class="badge" id="b_save" hidden></b><small id="kSaveN"></small></div><svg class="spark" id="s_save" aria-hidden="true"></svg></div>
  </div>
  <div class="owe" id="owe" hidden>
   <a class="card lift" href="#soc" id="oweSoc"><span data-i="sCard"></span><strong id="oweSocA"></strong><small id="oweSocN"></small></a>
@@ -303,6 +317,7 @@ tr.hit{outline:3px solid var(--violet);outline-offset:-3px;animation:pulse 1s ea
 button.chip{border:0;min-height:30px;cursor:pointer;font:inherit;font-size:13px;font-weight:600;white-space:nowrap}
 .owe{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:0 0 16px}
 .owe a.bud{border-left-color:#22c38e}.owe a.bud strong{color:#17a874}.owe a.bud.bad{border-left-color:var(--pink)}.owe a.bud.bad strong{color:var(--pink)}
+@media(min-width:900px){.owe{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .owe a{text-decoration:none;color:inherit;display:block;border-left:5px solid #fbbf24}
 .owe a.bad{border-left-color:var(--pink)}
 .owe span{display:block;font-size:14px;color:var(--mute);font-weight:600}

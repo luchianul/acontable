@@ -138,8 +138,9 @@ function home(){
  const inc=I.reduce((a,x)=>a+net(x),0),col=I.reduce((a,x)=>a+(+x.vat||0),0);
  $("kInc").textContent=eur0(inc);$("kIncN").textContent=I.length===1?t("nInv1"):t("nInv",{n:I.length});
  $("kExp").textContent=eur0(paid);$("kExpN").textContent=E.length===1?t("nBills1"):t("nBills",{n:E.length});
+ document.querySelector('[data-i="kVat"]').textContent=t(st.set.vatStatus==="reg"&&col-vb<0?"kVatBack":"kVat");
  $("kDed").textContent=eur0(ded);$("kProf").textContent=eur0(inc-ded);
- if(st.set.vatStatus==="reg"){$("kVat").textContent=eur0(col-vb);$("kVatN").textContent=t("vatCol",{a:eur0(col),b:eur0(vb)})}
+ if(st.set.vatStatus==="reg"){$("kVat").textContent=eur0(Math.abs(col-vb));$("kVatN").textContent=t("vatCol",{a:eur0(col),b:eur0(vb)})}
  else{$("kVat").textContent="—";$("kVatN").textContent=t("vatEx")}
  const ty=st.set.year==="all"?new Date().getFullYear():+st.set.year,prof=inc-ded,pit=pitEst(prof,ty);
  $("kSave").textContent=eur0(pit);$("kSaveN").textContent=prof>0?t("pitN",{p:Math.round(pit/prof*100)}):t("pitNone");
