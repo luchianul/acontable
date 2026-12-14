@@ -4,6 +4,7 @@
 (function () {
   const L = {
     en: {
+      pitN: "≈ {p}% of profit · single person", pitNone: "no profit, no tax", oweTaxN: "of {a} in total", oweBudN: "{i} in · {p} paid this month", communal: "Municipal tax (%)",
       tVr: "VAT refunds {y}", tVrNote: "The VAT you paid on expenses comes back each quarter. When the money arrives, tick it: it counts as money in for that month's budget. \"Expected\" is worked out from your scanned expenses.", vrExp: "expected {a}", vrToPay: "to pay {a}", vrGot: "received ✓", vrWait: "not received", vrDate: "Date received", bpVr: "{a} VAT refund",
       bpPl: "monthly", bpEx: "expenses", bpTx: "tax", bpSo: "social", bpPr: "personal", mlMonth: "this month", prSpT: "Personal spending you paid", prSpNote: "Add it when you pay it (childcare, clothes…). It comes out of this month's budget.", prSpNameP: "What you paid for", prNoSpent: "Nothing added yet.", prSpent: "Paid by you",
       pMiss: "↻ Add back the {n} monthly payments missing this month: {l}", pBud: "Budget left", pBudN: "{i} paid in + {r} left from last month − {p} paid", pBudAfter: "After paying everything: {a} left", pBudShort: "To pay everything you are short {a}", pRest: "Left from last month",
@@ -22,7 +23,7 @@
       home: "Home", scan: "Scan", expenses: "Expenses", income: "Income", settings: "Settings", year: "Year", allYears: "All years", language: "Language",
       tHome: "Home", tScan: "Scan a bill", tExpenses: "Expenses", tIncome: "Income", tSettings: "Settings",
       kInc: "Income (excl. VAT)", kExp: "Expenses paid", kDed: "Deductible expenses", kDedS: "lowers your taxable profit",
-      kProf: "Profit before tax ≈", kProfS: "income − deductible costs", kVat: "VAT to pay ≈", kSave: "Tax saved by costs ≈",
+      kProf: "Profit before tax ≈", kProfS: "income − deductible costs", kVat: "VAT to pay ≈", kSave: "Estimated income tax ≈",
       nInv: "{n} invoices", nInv1: "1 invoice", nBills: "{n} bills", nBills1: "1 bill",
       vatCol: "{a} collected − {b} recovered", vatEx: "VAT-exempt", atRate: "at your {r}% bracket",
       glance: "At a glance", rDed: "of what you spent is deductible", rMargin: "profit margin", rVat: "of the VAT you paid comes back",
@@ -77,6 +78,7 @@
       uWeb: "Updates are checked in the installed Windows and Android apps."
     },
     ro: {
+      pitN: "≈ {p}% din profit · persoană singură", pitNone: "fără profit, fără impozit", oweTaxN: "din {a} în total", oweBudN: "{i} intrat · {p} plătit luna asta", communal: "Taxa comunală (%)",
       tVr: "TVA recuperat {y}", tVrNote: "TVA-ul plătit pe cheltuieli îți vine înapoi pe trimestru. Când intră banii, bifează: suma intră în bugetul lunii respective. „Așteptat” e calculat din cheltuielile tale scanate.", vrExp: "așteptat {a}", vrToPay: "de plătit {a}", vrGot: "încasat ✓", vrWait: "de încasat", vrDate: "Data încasării", bpVr: "{a} TVA recuperat",
       bpPl: "lunare", bpEx: "cheltuieli", bpTx: "impozit", bpSo: "dări", bpPr: "personale", mlMonth: "luna asta", prSpT: "Cheltuieli personale plătite", prSpNote: "Adaug-o când o plătești (grădiniță, haine…). Se scade din bugetul lunii.", prSpNameP: "Pe ce ai plătit", prNoSpent: "Nimic adăugat încă.", prSpent: "Plătite de tine",
       pMiss: "↻ Readaugă cele {n} plăți lunare care lipsesc luna asta: {l}", pBud: "Buget rămas", pBudN: "{i} încasat + {r} rest din luna trecută − {p} plătit", pBudAfter: "După ce plătești tot: îți rămân {a}", pBudShort: "Ca să plătești tot îți lipsesc {a}", pRest: "Rest din luna trecută",
@@ -95,7 +97,7 @@
       home: "Acasă", scan: "Scanează", expenses: "Cheltuieli", income: "Venituri", settings: "Setări", year: "An", allYears: "Toți anii", language: "Limbă",
       tHome: "Acasă", tScan: "Scanează o factură", tExpenses: "Cheltuieli", tIncome: "Venituri", tSettings: "Setări",
       kInc: "Venituri (fără TVA)", kExp: "Cheltuieli plătite", kDed: "Cheltuieli deductibile", kDedS: "îți scad profitul impozabil",
-      kProf: "Profit înainte de impozit ≈", kProfS: "venituri − costuri deductibile", kVat: "TVA de plătit ≈", kSave: "Impozit economisit ≈",
+      kProf: "Profit înainte de impozit ≈", kProfS: "venituri − costuri deductibile", kVat: "TVA de plătit ≈", kSave: "Impozit estimat ≈",
       nInv: "{n} facturi", nInv1: "1 factură", nBills: "{n} bonuri", nBills1: "1 bon",
       vatCol: "{a} încasat − {b} recuperat", vatEx: "Scutit de TVA", atRate: "la cota ta de {r}%",
       glance: "Pe scurt", rDed: "din ce ai cheltuit e deductibil", rMargin: "marja de profit", rVat: "din TVA-ul plătit se întoarce",
@@ -150,6 +152,7 @@
       uWeb: "Actualizările se verifică în aplicațiile instalate pe Windows și Android."
     },
     fr: {
+      pitN: "≈ {p}% du bénéfice · isolé", pitNone: "pas de bénéfice, pas d'impôt", oweTaxN: "sur {a} au total", oweBudN: "{i} entré · {p} payé ce mois-ci", communal: "Taxe communale (%)",
       tVr: "TVA récupérée {y}", tVrNote: "La TVA payée sur vos dépenses vous revient chaque trimestre. Quand l'argent arrive, cochez-le : il compte comme entrée dans le budget du mois. « Attendu » est calculé à partir de vos dépenses scannées.", vrExp: "attendu {a}", vrToPay: "à payer {a}", vrGot: "reçu ✓", vrWait: "pas reçu", vrDate: "Date de réception", bpVr: "{a} de TVA récupérée",
       bpPl: "mensuels", bpEx: "dépenses", bpTx: "impôt", bpSo: "cotisations", bpPr: "privé", mlMonth: "ce mois-ci", prSpT: "Dépenses privées payées", prSpNote: "Ajoutez-la quand vous la payez (crèche, vêtements…). Elle sort du budget du mois.", prSpNameP: "Ce que vous avez payé", prNoSpent: "Rien d'ajouté pour l'instant.", prSpent: "Payé par vous",
       pMiss: "↻ Remettre les {n} paiements mensuels absents ce mois-ci : {l}", pBud: "Budget restant", pBudN: "{i} encaissé + {r} reste du mois dernier − {p} payé", pBudAfter: "Après avoir tout payé : il reste {a}", pBudShort: "Pour tout payer, il manque {a}", pRest: "Reste du mois dernier",
@@ -168,7 +171,7 @@
       home: "Accueil", scan: "Scanner", expenses: "Dépenses", income: "Revenus", settings: "Réglages", year: "Année", allYears: "Toutes les années", language: "Langue",
       tHome: "Accueil", tScan: "Scanner une facture", tExpenses: "Dépenses", tIncome: "Revenus", tSettings: "Réglages",
       kInc: "Revenus (HTVA)", kExp: "Dépenses payées", kDed: "Dépenses déductibles", kDedS: "réduisent votre bénéfice imposable",
-      kProf: "Bénéfice avant impôt ≈", kProfS: "revenus − frais déductibles", kVat: "TVA à payer ≈", kSave: "Impôt économisé ≈",
+      kProf: "Bénéfice avant impôt ≈", kProfS: "revenus − frais déductibles", kVat: "TVA à payer ≈", kSave: "Impôt estimé ≈",
       nInv: "{n} factures", nInv1: "1 facture", nBills: "{n} tickets", nBills1: "1 ticket",
       vatCol: "{a} perçue − {b} récupérée", vatEx: "Exempté de TVA", atRate: "à votre taux de {r}%",
       glance: "En un coup d'œil", rDed: "de vos dépenses est déductible", rMargin: "marge bénéficiaire", rVat: "de la TVA payée vous revient",
@@ -223,6 +226,7 @@
       uWeb: "Les mises à jour sont vérifiées dans les apps installées Windows et Android."
     },
     nl: {
+      pitN: "≈ {p}% van de winst · alleenstaande", pitNone: "geen winst, geen belasting", oweTaxN: "van {a} in totaal", oweBudN: "{i} binnen · {p} betaald deze maand", communal: "Gemeentebelasting (%)",
       tVr: "Teruggekregen btw {y}", tVrNote: "De btw die je op uitgaven betaalde krijg je per kwartaal terug. Vink aan wanneer het geld binnenkomt: het telt als inkomen in het budget van die maand. „Verwacht” is berekend uit je gescande uitgaven.", vrExp: "verwacht {a}", vrToPay: "te betalen {a}", vrGot: "ontvangen ✓", vrWait: "niet ontvangen", vrDate: "Datum ontvangen", bpVr: "{a} btw terug",
       bpPl: "maandelijks", bpEx: "uitgaven", bpTx: "belasting", bpSo: "sociaal", bpPr: "privé", mlMonth: "deze maand", prSpT: "Betaalde privéuitgaven", prSpNote: "Voeg ze toe wanneer je betaalt (kinderopvang, kleren…). Ze gaan van het budget van de maand af.", prSpNameP: "Waarvoor je betaalde", prNoSpent: "Nog niets toegevoegd.", prSpent: "Door jou betaald",
       pMiss: "↻ De {n} maandelijkse betalingen die deze maand ontbreken terugzetten: {l}", pBud: "Resterend budget", pBudN: "{i} ontvangen + {r} over van vorige maand − {p} betaald", pBudAfter: "Na alles te betalen: {a} over", pBudShort: "Om alles te betalen kom je {a} tekort", pRest: "Over van vorige maand",
@@ -241,7 +245,7 @@
       home: "Start", scan: "Scannen", expenses: "Uitgaven", income: "Inkomsten", settings: "Instellingen", year: "Jaar", allYears: "Alle jaren", language: "Taal",
       tHome: "Start", tScan: "Factuur scannen", tExpenses: "Uitgaven", tIncome: "Inkomsten", tSettings: "Instellingen",
       kInc: "Inkomsten (excl. btw)", kExp: "Betaalde uitgaven", kDed: "Aftrekbare kosten", kDedS: "verlagen je belastbare winst",
-      kProf: "Winst vóór belasting ≈", kProfS: "inkomsten − aftrekbare kosten", kVat: "Te betalen btw ≈", kSave: "Bespaarde belasting ≈",
+      kProf: "Winst vóór belasting ≈", kProfS: "inkomsten − aftrekbare kosten", kVat: "Te betalen btw ≈", kSave: "Geschatte belasting ≈",
       nInv: "{n} facturen", nInv1: "1 factuur", nBills: "{n} bonnen", nBills1: "1 bon",
       vatCol: "{a} ontvangen − {b} gerecupereerd", vatEx: "Vrijgesteld van btw", atRate: "aan jouw tarief van {r}%",
       glance: "In één oogopslag", rDed: "van je uitgaven is aftrekbaar", rMargin: "winstmarge", rVat: "van de betaalde btw krijg je terug",

@@ -12,7 +12,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const today=()=>new Date().toLocaleDateString("sv-SE");
 const fmtD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"")?new Date(d+"T12:00:00").toLocaleDateString(I18N.locale,{day:"numeric",month:"short",year:"numeric"}):(d||"");
 const KEY="acontable.v1";
-const SET_KEYS=["vatStatus","carType","carCustom","rate","apiKey","model","engine","myVat","platiUrl"];
+const SET_KEYS=["vatStatus","carType","carCustom","rate","communal","apiKey","model","engine","myVat","platiUrl"];
 let st={set:{platiUrl:"",myVat:"",vatStatus:"reg",carType:"100",carCustom:75,rate:"0.50",apiKey:"",model:"claude-sonnet-5-5",engine:"auto",year:String(new Date().getFullYear())},items:[],income:[],del:{},setU:0};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)st={set:{...st.set,...s.set},items:s.items,income:s.income||[],del:s.del||{},setU:s.setU||0,plati:s.plati,tax:s.tax,priv:s.priv}}catch(e){}
 st.items.forEach((x,i)=>{if(!x.id)x.id=Date.now()-i});
@@ -104,13 +104,26 @@ function render(){badges();if(view==="home")home();if(view==="expenses")expTable
 
 /* ---------- home ---------- */
 const PAL=[["#8fb0ff","#4f7cff","#3557c7"],["#cdbcff","#9b7bff","#6f50d6"],["#8be3f7","#38bdf8","#1d8fc0"],["#ffadc8","#ff5c8a","#c93c66"],["#8ef0c9","#22c38e","#178f67"],["#ffdc95","#fbbf24","#c48f0f"],["#d5dbe7","#94a3b8","#64748b"]];
+/* Belgian personal income tax on your own profit, as a single person (no partner, no children):
+   federal brackets − the tax-free allowance (at 25%), plus the municipal surcharge. Indexed amounts:
+   income 2025 (tax year 2026) and income 2026 (tax year 2027). */
+const PIT={2025:{b:[16320,28800,49840],free:10910},2026:{b:[16720,29510,51070],free:11180}};
+function pitEst(profit,y){
+ const P=PIT[y]||PIT[Math.max(...Object.keys(PIT).map(Number))],[a,b,c]=P.b,x=Math.max(0,profit);
+ const fed=Math.min(x,a)*.25+Math.max(0,Math.min(x,b)-a)*.40+Math.max(0,Math.min(x,c)-b)*.45+Math.max(0,x-c)*.50;
+ const net=Math.max(0,fed-Math.min(x,P.free)*.25),com=(+st.set.communal>=0&&st.set.communal!==""&&st.set.communal!=null?+st.set.communal:7)/100;
+ return r2(net*(1+com));
+}
 function oweCards(){
  const I=st.income.filter(x=>!isPaid(x)),E=st.items.filter(x=>!isPaid(x)),PL=platiOpen();
  const TX=taxOpen(),SC=socOpen(String(new Date().getFullYear()));
- $("owe").hidden=!I.length&&!E.length&&!PL.length&&!TX.n&&!SC.n;
- $("oweTax").hidden=!TX.n;$("oweTaxA").textContent=eur(TX.a);$("oweTaxN").textContent=t("nUnpaid",{n:TX.n})+(TX.o?" · "+t("nOverdue",{n:TX.o}):"");$("oweTax").classList.toggle("bad",TX.o>0);
- $("oweSoc").hidden=!SC.n;$("oweSocA").textContent=eur(SC.a);$("oweSocN").textContent=t("nUnpaid",{n:SC.n})+(SC.o?" · "+t("nOverdue",{n:SC.o}):"");$("oweSoc").classList.toggle("bad",SC.o>0);
- $("owePl").hidden=!PL.length;$("owePlA").textContent=eur(PL.reduce((a,x)=>a+(+x.s||0),0));$("owePlN").textContent=t("nUnpaid",{n:PL.length});
+ $("owe").hidden=false;
+ const tTot=st.tax.debts.reduce((a,d)=>a+(+d.total||0),0);
+ $("oweTaxA").textContent=eur(TX.a);$("oweTaxN").textContent=t("oweTaxN",{a:eur0(tTot)})+(TX.o?" · "+t("nOverdue",{n:TX.o}):"");$("oweTax").classList.toggle("bad",TX.o>0);
+ $("oweSocA").textContent=eur(SC.a);$("oweSocN").textContent=t("nUnpaid",{n:SC.n})+(SC.o?" · "+t("nOverdue",{n:SC.o}):"");$("oweSoc").classList.toggle("bad",SC.o>0);
+ $("owePlA").textContent=eur(PL.reduce((a,x)=>a+(+x.s||0),0));$("owePlN").textContent=t("nUnpaid",{n:PL.length});
+ const B=monthBudget(curKey());$("oweBudA").textContent=eur(B.left);$("oweBud").classList.toggle("bad",B.left<0);
+ $("oweBudN").textContent=t("oweBudN",{i:eur0(B.inc+B.rest),p:eur0(B.paid)});
  const fillC=(L,k)=>{const o=L.filter(x=>overdue(x)>0).length;$(k).hidden=!L.length;$(k).classList.toggle("bad",o>0);
   $(k+"A").textContent=eur(L.reduce((a,x)=>a+(+x.total||0),0));
   $(k+"N").textContent=t("nUnpaid",{n:L.length})+(o?" · "+t("nOverdue",{n:o}):"")};
@@ -119,7 +132,7 @@ function oweCards(){
 $("oweIn").addEventListener("click",()=>{$("iStatus").value="unpaid"});
 $("oweOut").addEventListener("click",()=>{$("eStatus").value="unpaid"});
 function home(){
- monthLine();oweCards();
+ oweCards();
  const E=st.items.filter(x=>inYear(x.date)),I=st.income.filter(x=>inYear(x.date));
  let paid=0,ded=0,vb=0,vpaid=0;for(const x of E){const r=calc(x);paid+=+x.total||0;ded+=r.dedAmt;vb+=r.vatBack;vpaid+=Math.min(+x.vat||0,+x.total||0)}
  const inc=I.reduce((a,x)=>a+net(x),0),col=I.reduce((a,x)=>a+(+x.vat||0),0);
@@ -128,7 +141,8 @@ function home(){
  $("kDed").textContent=eur0(ded);$("kProf").textContent=eur0(inc-ded);
  if(st.set.vatStatus==="reg"){$("kVat").textContent=eur0(col-vb);$("kVatN").textContent=t("vatCol",{a:eur0(col),b:eur0(vb)})}
  else{$("kVat").textContent="—";$("kVatN").textContent=t("vatEx")}
- $("kSave").textContent=eur0(ded*(+st.set.rate));$("kSaveN").textContent=t("atRate",{r:Math.round(st.set.rate*100)});
+ const ty=st.set.year==="all"?new Date().getFullYear():+st.set.year,prof=inc-ded,pit=pitEst(prof,ty);
+ $("kSave").textContent=eur0(pit);$("kSaveN").textContent=prof>0?t("pitN",{p:Math.round(pit/prof*100)}):t("pitNone");
  rings([[paid?ded/paid:null,t("rDed")],[inc?(inc-ded)/inc:null,t("rMargin")],[vpaid&&st.set.vatStatus==="reg"?vb/vpaid:null,t("rVat")]]);
  let labels,key;
  if(st.set.year==="all"){labels=years().slice().reverse();key=d=>labels.indexOf(String(d).slice(0,4))}
@@ -137,7 +151,7 @@ function home(){
  for(const x of I){const k=key(x.date);if(k>=0){S[0][k]+=net(x);VC[k]+=+x.vat||0}}
  for(const x of E){const k=key(x.date);if(k>=0){const r=calc(x);S[1][k]+=r.dedAmt;S[2][k]+=+x.total||0;VB[k]+=r.vatBack}}
  chartData={labels,S};drawChart();
- const ser={inc:S[0],ded:S[1],prof:S[0].map((v,i)=>v-S[1][i]),exp:S[2],vat:VC.map((v,i)=>v-VB[i]),save:S[1].map(v=>v*(+st.set.rate))};
+ const ser={inc:S[0],ded:S[1],prof:S[0].map((v,i)=>v-S[1][i]),exp:S[2],vat:VC.map((v,i)=>v-VB[i]),save:(()=>{let c=0,prev=0;return S[0].map((v,i)=>{c+=v-S[1][i];const e=pitEst(c,st.set.year==="all"?new Date().getFullYear():+st.set.year),d=e-prev;prev=e;return Math.max(0,d)})})()};
  // compare the latest month (this month, or the last month with data) with the one before
  let last=labels.length-1;
  if(st.set.year===String(new Date().getFullYear()))last=new Date().getMonth();
@@ -912,21 +926,6 @@ $("prSpRows").addEventListener("click",e=>{if(!e.target.closest("[data-sx]"))ret
 $("prSpD").value=today();
 $("prForm").addEventListener("submit",e=>{e.preventDefault();const n=$("prN").value.trim();if(!n)return;st.priv.est.push({id:pid(),n,a:$("prA").value||"0",f:$("prF").value});$("prN").value="";$("prA").value="";pTouchPriv()});
 
-/* ---------- Home: this month in one line — money in, minus monthly bills and living costs, and the rare payments coming ---------- */
-function monthLine(){
- const k=curKey(),B=monthBudget(k);
- const show=B.inc>0||B.paid>0||B.todo.length>0||B.rest>0;$("mline").hidden=!show;if(!show)return;
- $("mlA").textContent=eur(B.left);$("mline").classList.toggle("bad",B.left<0);
- $("mlCalc").textContent=budLine(B)+(B.paid?" ("+budParts(B)+")":"");
- let run=B.left,short=false;
- $("mlRare").innerHTML=B.todo.slice(0,8).map(r=>{run-=r.a;const bad=run<0;if(bad)short=true;const late=r.d&&daysTo(r.d)<0;
-  return`<div class="mr${bad?" bad":""}"><span>${esc(r.n)} <em>· ${esc(!r.d?t("mlMonth"):late?t("stOverdue",{n:-daysTo(r.d)}):fmtD(r.d))}</em></span><b>${eur(r.a)}</b></div>`}).join("");
- const after=B.left-B.due,exp=st.income.filter(x=>!isPaid(x)&&dueOf(x)<=lastDayM(k)).reduce((a,x)=>a+(+x.total||0),0);
- const msgs=[];
- if(B.todo.length)msgs.push(t(after<0?"pBudShort":"pBudAfter",{a:eur0(Math.abs(after))})+".");
- if(exp)msgs.push(t("mlExp",{a:eur0(exp)}));
- $("mlMore").textContent=msgs.join(" ");
-}
 const lastDayM=k=>{const d=new Date(k+"-01T12:00:00");d.setMonth(d.getMonth()+1);d.setDate(0);return d.toLocaleDateString("sv-SE")};
 
 /* ---------- Wi-Fi sync PC <-> phone ---------- */
