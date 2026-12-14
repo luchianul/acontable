@@ -63,12 +63,32 @@
         return;
       }
       UI.info(t("uDl", { v: ver }));
-      const bundle = await U.download({ url: web.browser_download_url, version: ver });
+      // reuse a copy already downloaded; a broken one is deleted first (otherwise the same version can't be downloaded again)
+      let bundle = null;
+      try {
+        const { bundles } = await U.list();
+        for (const b of bundles || []) {
+          if (b.version !== ver) continue;
+          if (b.status === "success" || b.status === "pending") bundle = b;
+          else { try { await U.delete({ id: b.id }); } catch (e) {} }
+        }
+        // tidy up: old versions that are neither in use nor queued
+        const cur = (await U.current()).bundle || {};
+        for (const b of bundles || []) if (b.version !== ver && b.id !== cur.id && b.id !== "builtin" && newer(V, b.version)) { try { await U.delete({ id: b.id }); } catch (e) {} }
+      } catch (e) {}
+      if (!bundle) {
+        try { bundle = await U.download({ url: web.browser_download_url, version: ver }); }
+        catch (e) {                         // one more try, after removing any half-finished copy
+          try { const { bundles } = await U.list(); for (const b of bundles || []) if (b.version === ver) await U.delete({ id: b.id }); } catch (x) {}
+          bundle = await U.download({ url: web.browser_download_url, version: ver });
+        }
+      }
       await U.next({ id: bundle.id });     // used automatically at the next start
       UI.info(t("uNext", { v: ver }));
       UI.banner(t("uReady", { v: ver }), t("uRestart"), () => U.set({ id: bundle.id }));
     } catch (e) {
-      if (manual) UI.info(t("uOffline"));
+      const m = String(e && e.message || e || "");
+      if (manual || U) UI.info(navigator.onLine === false ? t("uOffline") : t("uFail", { e: m.slice(0, 140) }));
     } finally { busy = false; }
   }
   UI.onCheck(() => check(true));
