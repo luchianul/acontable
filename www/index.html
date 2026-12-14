@@ -176,7 +176,7 @@ nav.pills a.onlym{display:none}
 
 </style>
 <section id="v-home" data-title="tHome">
- <div class="card mline" id="mline" hidden><span data-i="mlT"></span><strong id="mlA"></strong><p class="note" id="mlCalc"></p><div id="mlRare"></div><p class="note" id="mlMore"></p></div>
+ <div class="card mline" id="mline" hidden><span data-i="pBud"></span><strong id="mlA"></strong><p class="note" id="mlCalc"></p><div id="mlRare"></div><p class="note" id="mlMore"></p></div>
  <div class="owe" id="owe" hidden>
   <a class="card lift" href="#income" id="oweIn"><span data-i="owedToYou"></span><strong id="oweInA"></strong><small id="oweInN"></small></a>
   <a class="card lift" href="#expenses" id="oweOut"><span data-i="youOwe"></span><strong id="oweOutA"></strong><small id="oweOutN"></small></a>
@@ -411,6 +411,7 @@ button.chip{border:0;min-height:30px;cursor:pointer;font:inherit;font-size:13px;
 #prBars p{display:flex;justify-content:space-between;gap:10px;margin:0 0 5px;font-size:15px}
 #prBars em{display:block;background:var(--soft);border-radius:6px}
 #prBars b{display:block;height:10px;border-radius:6px;background:var(--grad)}
+.prow2.sp{grid-template-columns:minmax(0,1fr) 110px 160px 36px}
 .prow2{display:grid;grid-template-columns:minmax(0,1fr) 110px 150px 120px 36px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .prow2:first-child{border-top:0}
 .prow2 input,.prow2 select{background:transparent;min-height:40px;padding:0 8px}
@@ -418,7 +419,7 @@ button.chip{border:0;min-height:30px;cursor:pointer;font:inherit;font-size:13px;
 .prow2 input[type=number]{text-align:end;font-weight:800;color:var(--blue)}
 .prow2 b{text-align:end;font-weight:700}
 .prow2 .px{min-height:36px;padding:0;background:transparent;color:var(--mute);font-size:17px}
-@media(max-width:640px){.prow2{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:10px 0}.prow2 input[type=text]{grid-column:1/-1}.prow2 .px{justify-self:end}}
+@media(max-width:640px){.prow2.sp{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px}.prow2.sp input[type=text]{grid-column:1/-1}.prow2{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:10px 0}.prow2 input[type=text]{grid-column:1/-1}.prow2 .px{justify-self:end}}
 @media(max-width:640px){.trow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:10px 0}.trow .lab,.trow input[type=text]{grid-column:1/-1}.trow .px{justify-self:end}}
 .moregrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .moregrid a{display:flex;flex-direction:column;gap:10px;padding:20px;text-decoration:none;color:inherit;font-weight:700;position:relative}
@@ -467,6 +468,15 @@ button.chip{border:0;min-height:30px;cursor:pointer;font:inherit;font-size:13px;
   <div class="card"><span data-i="prShare"></span><strong id="prSA">–</strong><small class="mute" id="prSN"></small></div>
  </div>
  <div class="card"><h2 data-i="prWhere"></h2><div class="bars" id="prBars"></div><p class="note" data-i="prNote"></p></div>
+ <h2 class="sech" data-i="prSpT"></h2>
+ <p class="tinfo" data-i="prSpNote"></p>
+ <form class="card padd" id="prSpForm" autocomplete="off" style="margin-bottom:12px">
+  <input type="text" id="prSpN" data-ip="prSpNameP" data-ia="prName" required>
+  <input type="number" id="prSpA" step="0.01" inputmode="decimal" placeholder="€" data-ia="pAmount" required>
+  <input type="date" id="prSpD" data-ia="date">
+  <button class="pri" type="submit" data-i="pAdd"></button>
+ </form>
+ <div class="card" id="prSpRows"></div>
  <h2 class="sech" data-i="prEstT"></h2>
  <p class="tinfo" data-i="prEstNote"></p>
  <div class="card" id="prRows"></div>

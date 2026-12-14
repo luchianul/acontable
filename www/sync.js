@@ -63,7 +63,8 @@
     const lt = local.tax || { u: 0 }, rt = remote.tax;
     const tax = rt && (rt.u || 0) > (lt.u || 0) ? rt : local.tax;
     const lv = local.priv || { u: 0 }, rv = remote.priv;
-    const priv = rv && (rv.u || 0) > (lv.u || 0) ? rv : local.priv;
+    let priv = rv && (rv.u || 0) > (lv.u || 0) ? rv : local.priv;
+    if (priv && (lv.spent || (rv && rv.spent))) priv = { ...priv, spent: mergeList(lv.spent, rv && rv.spent, del) };
     return { items, income, del, set, setU, plati, tax, priv };
   }
 

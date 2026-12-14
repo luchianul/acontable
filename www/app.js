@@ -649,10 +649,10 @@ function platiView(){
  $("pPaidA").textContent=eur(sum(done));$("pPaidN").textContent=t("pOf",{a:done.length,b:L.length});
  const pct=L.length?Math.round(sum(done)/Math.max(sum(L),0.01)*100):0;$("pPct").textContent=t("pProgress",{p:L.length?pct:0});$("pBar").style.width=(L.length?pct:0)+"%";
  // budget: invoices paid in this month + what was left last month − what you already paid
- const B=platiBudget(pView);
+ const B=monthBudget(pView);
  $("pBudA").textContent=eur(B.left);$("pBud").classList.toggle("bad",B.left<0);
- $("pBudN").textContent=t("pBudN",{i:eur0(B.inc),r:eur0(B.rest),p:eur0(B.paid)});
- const after=B.left-sum(todo);$("pBudAfter").textContent=todo.length?t(after<0?"pBudShort":"pBudAfter",{a:eur0(Math.abs(after))}):"";$("pBudAfter").className=after<0?"bad":"ok";
+ $("pBudN").textContent=t("pBudN",{i:eur0(B.inc),r:eur0(B.rest),p:eur0(B.paid)})+(B.paid?" ("+budParts(B)+")":"");
+ const after=B.left-B.due;$("pBudAfter").textContent=B.todo.length?t(after<0?"pBudShort":"pBudAfter",{a:eur0(Math.abs(after))}):"";$("pBudAfter").className=after<0?"bad":"ok";
  $("pRest").value=st.plati.rest&&st.plati.rest[pView]!=null?st.plati.rest[pView]:"";$("pRest").placeholder=eur0(B.restAuto);
  const row=x=>`<div class="card prow${x.p?" done":""}" data-pid="${x.id}"><div><input type="text" value="${esc(x.n)}" data-pf="n" aria-label="${esc(t("pName"))}">${x.tid?`<span class="rec">↻ ${esc(t("pEvery"))}</span>`:""}</div><input type="number" step="0.01" inputmode="decimal" value="${esc(x.s)}" data-pf="s" aria-label="${esc(t("pAmount"))}"><button type="button" class="pp" data-pt>${esc(t(x.p?"pPaidBtn":"pPayBtn"))}</button><button type="button" class="px" data-px aria-label="${esc(t("del"))}">✕</button></div>`;
  $("pTodo").innerHTML=todo.length?todo.map(row).join(""):`<p class="empty">${esc(t(L.length?"pAllDone":pView<curKey()?"pNoMonth":"pEmpty"))}</p>`;
@@ -660,17 +660,40 @@ function platiView(){
  const miss=pView>=shiftM(curKey(),-1)?st.plati.tpl.filter(tp=>!L.some(x=>x.tid===tp.id||x.n.trim().toLowerCase()===String(tp.n).trim().toLowerCase())):[];
  $("pMiss").hidden=!miss.length;$("pMiss").textContent=t("pMiss",{n:miss.length,l:miss.map(x=>x.n).join(", ")});$("pDoneL").parentElement.hidden=!done.length;
 }
-function platiBudget(k,depth=0){
- const inM=d=>String(d||"").slice(0,7)===k,L=st.plati.m[k]||[];
- const inc=st.income.filter(x=>isPaid(x)&&inM(x.paidOn||x.date)).reduce((a,x)=>a+(+x.total||0),0);
- const paid=L.filter(x=>x.p).reduce((a,x)=>a+(+x.s||0),0);
- const R=st.plati.rest||{},prev=shiftM(k,-1);
+/* THE budget rule (Payments tab and Home use the same one):
+   invoices you got paid this month + what was left last month − everything you ticked as paid this month
+   (monthly payments, business expenses, tax, social contributions, personal spending). Nothing is subtracted before you pay it. */
+function monthBudget(k,depth=0){
+ const inM=d=>String(d||"").slice(0,7)===k,end=lastDayM(k),L=st.plati.m[k]||[],S=a=>a.reduce((x,y)=>x+(+y||0),0);
+ const inc=S(st.income.filter(x=>isPaid(x)&&inM(x.paidOn||x.date)).map(x=>x.total));
+ const taxR=[],socR=[];
+ for(const d of st.tax.debts)for(const x of d.inst||[])taxR.push({x,n:d.title});
+ for(const y of Object.keys(st.tax.va))for(const x of st.tax.va[y])taxR.push({x,n:t("vaL",{n:x.n})+" "+y,va:1});
+ for(const y of Object.keys(st.tax.soc))for(const x of st.tax.soc[y])socR.push({x,n:t("socVendor")+" · "+(x.q?t("quarterL",{q:x.q}):x.label||t("regL"))+" "+y});
+ const parts={
+  pl:S(L.filter(x=>x.p).map(x=>x.s)),
+  ex:S(st.items.filter(x=>isPaid(x)&&x.src!=="social"&&inM(x.paidOn||x.date)).map(x=>x.total)),
+  tx:S(taxR.filter(r=>r.x.paid&&inM(r.x.paidOn||r.x.date)).map(r=>r.x.amount)),
+  so:S(socR.filter(r=>r.x.paid&&inM(r.x.paidOn||r.x.date)).map(r=>r.x.amount)),
+  pr:S((st.priv.spent||[]).filter(x=>inM(x.d)).map(x=>x.a))};
+ const paid=S(Object.values(parts));
+ const Rr=st.plati.rest||{},prev=shiftM(k,-1);
  // last month's rest: what you typed, otherwise what was left last month (only if that month has any data)
- const hasData=m=>(st.plati.m[m]||[]).length||st.income.some(x=>isPaid(x)&&String(x.paidOn||x.date).slice(0,7)===m)||R[m]!=null;
- const restAuto=depth<24&&hasData(prev)?Math.max(0,platiBudget(prev,depth+1).left):0;
- const rest=R[k]!=null&&R[k]!==""?+R[k]||0:restAuto;
- return{inc,paid,rest,restAuto,left:inc+rest-paid};
+ const hasData=m=>{const iM=d=>String(d||"").slice(0,7)===m;return(st.plati.m[m]||[]).some(x=>x.p)||st.income.some(x=>isPaid(x)&&iM(x.paidOn||x.date))||st.items.some(x=>isPaid(x)&&iM(x.paidOn||x.date))||(st.priv.spent||[]).some(x=>iM(x.d))||Rr[m]!=null};
+ const restAuto=depth<24&&hasData(prev)?Math.max(0,monthBudget(prev,depth+1).left):0;
+ const rest=Rr[k]!=null&&Rr[k]!==""?+Rr[k]||0:restAuto;
+ // still to pay (not subtracted): this month's unpaid payments, and anything else due by the end of the month or late
+ const open=d=>d&&d<=end,todo=[];
+ for(const x of L)if(!x.p&&+x.s>0)todo.push({n:x.n,a:+x.s,d:""});
+ for(const r of taxR)if(!r.x.paid&&+r.x.amount>0&&open(r.x.date)&&!r.va)todo.push({n:r.n,a:+r.x.amount,d:r.x.date});
+ for(const d of st.tax.debts)if(!(d.inst||[]).length&&debtRem(d)>0&&open(d.due))todo.push({n:d.title,a:debtRem(d),d:d.due});
+ for(const r of socR)if(!r.x.paid&&+r.x.amount>0&&open(r.x.date))todo.push({n:r.n,a:+r.x.amount,d:r.x.date});
+ for(const x of st.items)if(!isPaid(x)&&open(dueOf(x)))todo.push({n:x.vendor||"?",a:+x.total||0,d:dueOf(x)});
+ todo.sort((a,b)=>(a.d||end).localeCompare(b.d||end));
+ const due=S(todo.map(x=>x.a));
+ return{inc,rest,restAuto,paid,parts,left:inc+rest-paid,todo,due};
 }
+const budParts=B=>[["pl","bpPl"],["ex","bpEx"],["tx","bpTx"],["so","bpSo"],["pr","bpPr"]].filter(([k])=>B.parts[k]>0.005).map(([k,l])=>t(l)+" "+eur0(B.parts[k])).join(" · ");
 $("pRest").addEventListener("change",e=>{const v=e.target.value.trim();st.plati.rest=st.plati.rest||{};if(v==="")delete st.plati.rest[pView];else st.plati.rest[pView]=v;pTouch();platiView()});
 $("pMiss").addEventListener("click",()=>{const L=st.plati.m[pView]=st.plati.m[pView]||[];
  for(const tp of st.plati.tpl)if(!L.some(x=>x.tid===tp.id||x.n.trim().toLowerCase()===String(tp.n).trim().toLowerCase()))L.push({id:tplId(tp.id,pView),tid:tp.id,n:tp.n,s:tp.s,p:false,u:Date.now()});
@@ -854,7 +877,10 @@ function privView(){
  let priv=0,nonded=0;
  for(const x of E){const r=calc(x),rest=Math.max(0,(+x.total||0)-r.vatBack-r.dedAmt);if(x.cat==="private")priv+=rest;else nonded+=rest}
  const pl=platiYear(privY),est=st.priv.est.map(x=>({n:x.n,v:yearly(x)}));
- const parts=[[t("prPlati"),pl],...est.map(x=>[x.n||"?",x.v]),[t("prPrivate"),priv],[t("prNonDed"),nonded]].filter(p=>p[1]>0);
+ const SP=(st.priv.spent||[]).filter(x=>String(x.d).startsWith(privY)).sort((a,b)=>String(b.d).localeCompare(String(a.d))||b.id-a.id);
+ const spT=SP.reduce((a,x)=>a+(+x.a||0),0);
+ $("prSpRows").innerHTML=SP.length?SP.map(x=>`<div class="prow2 sp" data-sid="${x.id}"><input type="text" value="${esc(x.n)}" data-sf="n" aria-label="${esc(t("prName"))}"><input type="number" step="0.01" value="${esc(x.a)}" data-sf="a" aria-label="${esc(t("pAmount"))}"><input type="date" value="${esc(x.d)}" data-sf="d" aria-label="${esc(t("date"))}"><button type="button" class="px" data-sx aria-label="${esc(t("del"))}">✕</button></div>`).join(""):`<p class="empty">${esc(t("prNoSpent"))}</p>`;
+ const parts=[[t("prSpent"),spT],[t("prPlati"),pl],...est.map(x=>[x.n||"?",x.v]),[t("prPrivate"),priv],[t("prNonDed"),nonded]].filter(p=>p[1]>0);
  const tot=parts.reduce((a,p)=>a+p[1],0);
  $("prYA").textContent=eur(tot);$("prMA").textContent=eur(tot/12);
  const inc=st.income.filter(x=>String(x.date).startsWith(privY)).reduce((a,x)=>a+net(x),0);
@@ -866,35 +892,26 @@ function privView(){
 const pTouchPriv=()=>{st.priv.u=Date.now();save();privView()};
 $("prRows").addEventListener("change",e=>{const f=e.target.dataset.ef,r=e.target.closest("[data-eid]");if(!f||!r)return;const x=st.priv.est.find(y=>y.id===+r.dataset.eid);if(x){x[f]=e.target.value.trim();pTouchPriv()}});
 $("prRows").addEventListener("click",e=>{if(!e.target.closest("[data-ex]"))return;const r=e.target.closest("[data-eid]");st.priv.est=st.priv.est.filter(y=>y.id!==+r.dataset.eid);pTouchPriv()});
+$("prSpForm").addEventListener("submit",e=>{e.preventDefault();const n=$("prSpN").value.trim(),a=$("prSpA").value;if(!n||!a)return;
+ (st.priv.spent=st.priv.spent||[]).push({id:pid(),n,a,d:$("prSpD").value||today(),u:Date.now()});$("prSpN").value="";$("prSpA").value="";$("prSpD").value=today();pTouchPriv();badges()});
+$("prSpRows").addEventListener("change",e=>{const f=e.target.dataset.sf,r=e.target.closest("[data-sid]");if(!f||!r)return;const x=(st.priv.spent||[]).find(y=>y.id===+r.dataset.sid);if(x){x[f]=e.target.value.trim();x.u=Date.now();pTouchPriv()}});
+$("prSpRows").addEventListener("click",e=>{if(!e.target.closest("[data-sx]"))return;const id=+e.target.closest("[data-sid]").dataset.sid;st.del[id]=Date.now();st.priv.spent=(st.priv.spent||[]).filter(y=>y.id!==id);pTouchPriv()});
+$("prSpD").value=today();
 $("prForm").addEventListener("submit",e=>{e.preventDefault();const n=$("prN").value.trim();if(!n)return;st.priv.est.push({id:pid(),n,a:$("prA").value||"0",f:$("prF").value});$("prN").value="";$("prA").value="";pTouchPriv()});
 
 /* ---------- Home: this month in one line — money in, minus monthly bills and living costs, and the rare payments coming ---------- */
 function monthLine(){
- const k=curKey(),inM=d=>String(d||"").slice(0,7)===k,end=addDays(today(),31);
- const recv=st.income.filter(x=>isPaid(x)&&inM(x.paidOn||x.date));
- const inTot=recv.reduce((a,x)=>a+(+x.total||0),0),vat=st.set.vatStatus==="reg"?recv.reduce((a,x)=>a+(+x.vat||0),0):0;
- if(ensureMonth(k))saveRaw();
- const bills=(st.plati.m[k]||[]).reduce((a,x)=>a+(+x.s||0),0);
- const live=st.priv.est.reduce((a,e)=>a+(+e.a||0)*(e.f==="w"?52/12:e.f==="y"?1/12:1),0);
- const left=inTot-bills-live-vat;
- // payments that don't come every month, due in the next 31 days (or already late)
- const rare=[];
- for(const d of st.tax.debts){const L=d.inst||[];if(L.length){for(const x of L)if(!x.paid&&+x.amount>0&&x.date<=end)rare.push({n:d.title,d:x.date,a:+x.amount})}else if(debtRem(d)>0&&d.due&&d.due<=end)rare.push({n:d.title,d:d.due,a:debtRem(d)})}
- for(const y of Object.keys(st.tax.soc))for(const x of st.tax.soc[y])if(!x.paid&&+x.amount>0&&x.date<=end)rare.push({n:t("socVendor")+" · "+(x.q?t("quarterL",{q:x.q}):x.label||t("regL")),d:x.date,a:+x.amount});
- for(const x of st.items)if(!isPaid(x)&&dueOf(x)&&dueOf(x)<=end)rare.push({n:x.vendor||"?",d:dueOf(x),a:+x.total||0});
- rare.sort((a,b)=>a.d.localeCompare(b.d));
- const exp=st.income.filter(x=>!isPaid(x)&&dueOf(x)<=lastDayM(k)).reduce((a,x)=>a+(+x.total||0),0);
- const show=inTot>0||bills>0||rare.length>0;$("mline").hidden=!show;if(!show)return;
- let run=left,short=false;
- $("mlA").textContent=eur(left);
- $("mlCalc").textContent=t("mlCalc",{i:eur0(inTot),b:eur0(bills),l:eur0(live)})+(vat?" "+t("mlVat",{v:eur0(vat)}):"");
- $("mlRare").innerHTML=rare.slice(0,6).map(r=>{run-=r.a;const bad=run<0;if(bad)short=true;const late=daysTo(r.d)<0;
-  return`<div class="mr${bad?" bad":""}"><span>${esc(r.n)} <em>· ${esc(late?t("stOverdue",{n:-daysTo(r.d)}):fmtD(r.d))}</em></span><b>${eur(r.a)}</b></div>`}).join("");
- $("mline").classList.toggle("bad",left<0);
+ const k=curKey(),B=monthBudget(k);
+ const show=B.inc>0||B.paid>0||B.todo.length>0||B.rest>0;$("mline").hidden=!show;if(!show)return;
+ $("mlA").textContent=eur(B.left);$("mline").classList.toggle("bad",B.left<0);
+ $("mlCalc").textContent=t("pBudN",{i:eur0(B.inc),r:eur0(B.rest),p:eur0(B.paid)})+(B.paid?" ("+budParts(B)+")":"");
+ let run=B.left,short=false;
+ $("mlRare").innerHTML=B.todo.slice(0,8).map(r=>{run-=r.a;const bad=run<0;if(bad)short=true;const late=r.d&&daysTo(r.d)<0;
+  return`<div class="mr${bad?" bad":""}"><span>${esc(r.n)} <em>· ${esc(!r.d?t("mlMonth"):late?t("stOverdue",{n:-daysTo(r.d)}):fmtD(r.d))}</em></span><b>${eur(r.a)}</b></div>`}).join("");
+ const after=B.left-B.due,exp=st.income.filter(x=>!isPaid(x)&&dueOf(x)<=lastDayM(k)).reduce((a,x)=>a+(+x.total||0),0);
  const msgs=[];
- if(rare.length)msgs.push(!short?t("mlOk",{a:eur0(run)}):exp>=-run?t("mlShortExp",{a:eur0(-run),e:eur0(exp)}):t("mlShort",{a:eur0(-run)}));
- if(exp&&!(short&&exp>=-run))msgs.push(t("mlExp",{a:eur0(exp)}));
- if(!st.priv.est.length)msgs.push(t("mlNoLive"));
+ if(B.todo.length)msgs.push(t(after<0?"pBudShort":"pBudAfter",{a:eur0(Math.abs(after))})+".");
+ if(exp)msgs.push(t("mlExp",{a:eur0(exp)}));
  $("mlMore").textContent=msgs.join(" ");
 }
 const lastDayM=k=>{const d=new Date(k+"-01T12:00:00");d.setMonth(d.getMonth()+1);d.setDate(0);return d.toLocaleDateString("sv-SE")};
