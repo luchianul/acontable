@@ -635,6 +635,8 @@ if(D&&D.mail){
   if(s.state==="busy")$("mStatus").textContent=t("mailBusy");
   if(s.state==="error"){$("mStatus").textContent=s.code==="auth"?t("mailErrAuth"):s.code==="config"?t("mailNever"):t("mailErr",{m:s.message})}
  });
+ $("mGuide").addEventListener("click",async()=>{const l=I18N.lang;
+  try{const f=await D.guide.open(l,t("mailGuideFile"));$("mStatus").textContent=t("mailGuideSaved",{f})}catch(e){window.open("guides/mail-"+l+".pdf","_blank")}});
  $("mRescan").addEventListener("click",()=>{$("mStatus").textContent=t("mailBusy");D.mail.rescan()});
  const RK="acontable.mailreport";
  const showReport=()=>{let rep=[];try{rep=JSON.parse(localStorage.getItem(RK))||[]}catch(e){}

@@ -93,6 +93,18 @@ const wrap = f => async (_e, v) => { try { return { ok: true, v: await f(v || {}
 ipcMain.handle("nas:read", wrap(v => nas.read(v.dir)));
 ipcMain.handle("nas:write", wrap(v => nas.write(v.dir, v.text)));
 ipcMain.handle("nas:backup", wrap(v => nas.backup(v.dir, v.text)));
+// the step-by-step guide for email invoices, in the app's language: saved to Downloads and opened
+ipcMain.handle("guide:open", async (e, lang, name) => {
+  const fs = require("fs"), path = require("path");
+  const l = ["ro", "en", "fr", "nl"].includes(lang) ? lang : "en";
+  const src = path.join(__dirname, "..", "www", "guides", `mail-${l}.pdf`);
+  const safe = String(name || "Acontable - email").replace(/[^\p{L}\p{N} ._-]/gu, "").trim() || "Acontable - email";
+  const dst = path.join(app.getPath("downloads"), `${safe}.pdf`);
+  fs.writeFileSync(dst, fs.readFileSync(src));
+  const err = await shell.openPath(dst);
+  if (err) shell.showItemInFolder(dst);
+  return dst;
+});
 ipcMain.handle("nas:pick", async () => { const r = await dialog.showOpenDialog(win, { properties: ["openDirectory", "createDirectory"] }); return r.canceled ? "" : r.filePaths[0]; });
 
 ipcMain.on("upd:check", () => { if (updater) updater.checkForUpdates().catch(() => {}); else send({ state: "none" }); });

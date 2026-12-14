@@ -12,6 +12,9 @@ contextBridge.exposeInMainWorld("acDesktop", {
     backup: (dir, text) => ipcRenderer.invoke("nas:backup", { dir, text }),
     pick: () => ipcRenderer.invoke("nas:pick")
   },
+  guide: {
+    open: (lang, name) => ipcRenderer.invoke("guide:open", lang, name)
+  },
   sync: {
     info: () => ipcRenderer.invoke("sync:info"),
     forget: () => ipcRenderer.invoke("sync:forget"),
