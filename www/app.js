@@ -12,7 +12,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const today=()=>new Date().toLocaleDateString("sv-SE");
 const fmtD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"")?new Date(d+"T12:00:00").toLocaleDateString(I18N.locale,{day:"numeric",month:"short",year:"numeric"}):(d||"");
 const KEY="acontable.v1";
-const SET_KEYS=["vatStatus","carType","carCustom","rate","communal","apiKey","model","engine","myVat","platiUrl"];
+const SET_KEYS=["company","vatStatus","carType","carCustom","rate","communal","apiKey","model","engine","myVat","platiUrl"];
 let st={set:{platiUrl:"",myVat:"",vatStatus:"reg",carType:"100",carCustom:75,rate:"0.50",apiKey:"",model:"claude-sonnet-5-5",engine:"auto",year:String(new Date().getFullYear())},items:[],income:[],del:{},setU:0};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)st={set:{...st.set,...s.set},items:s.items,income:s.income||[],del:s.del||{},setU:s.setU||0,plati:s.plati,tax:s.tax,priv:s.priv}}catch(e){}
 st.items.forEach((x,i)=>{if(!x.id)x.id=Date.now()-i});
@@ -66,6 +66,32 @@ function setTheme(v){try{localStorage.setItem("acontable.theme",v)}catch(x){}$("
 $("theme").addEventListener("change",e=>setTheme(e.target.value));
 $("themeBtn").addEventListener("click",()=>setTheme({auto:"light",light:"dark",dark:"auto"}[$("theme").value]||"auto"));
 $("themeBtn").textContent={auto:"◐",light:"☀",dark:"☾"}[$("theme").value]||"◐";
+/* your company name and picture (synced to your other devices) */
+function applyProfile(){
+ const a=st.set.avatar||"",photo=!!a&&!st.set.avatarCut;
+ for(const im of document.querySelectorAll(".orb-me,#profImg"))im.src=a||"img/me-big.webp";
+ $("meHeadImg").src=a||"img/me-head.webp";$("meHeadImg").style.objectFit=a?"cover":"";
+ document.querySelector(".orb-me").classList.toggle("photo",photo);$("profPic").classList.toggle("photo",photo);
+ $("avReset").hidden=!a;$("coSide").textContent=st.set.company||"";
+}
+$("company").addEventListener("input",()=>{$("coSide").textContent=$("company").value.trim()});
+$("avFile").addEventListener("change",async e=>{
+ const f=e.target.files[0];e.target.value="";if(!f)return;const msg=$("avMsg");msg.hidden=false;
+ try{
+  const bm=await createImageBitmap(f),k=Math.min(1,720/Math.max(bm.width,bm.height)),w=Math.round(bm.width*k),h=Math.round(bm.height*k);
+  const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");g.drawImage(bm,0,0,w,h);
+  // a cut-out (transparent background) floats over the circle; any other picture is shown as a round photo
+  const px=g.getImageData(0,0,w,h).data,at=(x,y)=>px[(y*w+x)*4+3];let clear=0,n=0;
+  for(let x=0;x<w;x+=Math.max(1,w>>5)){n+=2;if(at(x,0)<20)clear++;if(at(x,Math.min(h-1,4))<20)clear++}
+  for(let y=0;y<h;y+=Math.max(1,h>>5)){n+=2;if(at(0,y)<20)clear++;if(at(w-1,y)<20)clear++}
+  const cut=clear/n>0.6;
+  let url=c.toDataURL("image/webp",0.86);if(!url.startsWith("data:image/webp"))url=c.toDataURL(cut?"image/png":"image/jpeg",0.86);
+  if(url.length>900000)throw new Error("big");
+  st.set.avatar=url;st.set.avatarCut=cut;st.setU=Date.now();save();applyProfile();
+  msg.textContent=t(cut?"avOkCut":"avOkPhoto")+(Math.min(bm.width,bm.height)<400?" "+t("avSmall"):"");
+ }catch(err){msg.textContent=t("avBad")}
+});
+$("avReset").addEventListener("click",()=>{delete st.set.avatar;delete st.set.avatarCut;st.setU=Date.now();save();applyProfile();$("avMsg").hidden=true});
 function setLang(l){I18N.set(l);$("lang").value=l;$("langTop").value=l;fillStatic();route()}
 function fillStatic(){
  I18N.apply();
@@ -101,7 +127,7 @@ function route(){
  for(const v of VIEWS)$("v-"+v).hidden=v!==view;
  $("meSide").classList.toggle("on",view==="settings");
  for(const a of document.querySelectorAll("nav.pills a"))a.classList.toggle("on",a.dataset.v===view||(a.dataset.v==="more"&&["plati","tax","soc","priv","settings"].includes(view)));
- if(view==="home"){const h=new Date().getHours();$("title").textContent=t(h<12?"gm":h<18?"ga":"ge")+" 👋";$("sub").textContent=t("greetSub",{y:st.set.year==="all"?t("allYears").toLowerCase():st.set.year});$("sub").hidden=false}
+ if(view==="home"){const h=new Date().getHours();$("title").textContent=t(h<12?"gm":h<18?"ga":"ge")+" 👋";$("sub").textContent=st.set.company?t("greetSubCo",{c:st.set.company,y:st.set.year==="all"?t("allYears").toLowerCase():st.set.year}):t("greetSub",{y:st.set.year==="all"?t("allYears").toLowerCase():st.set.year});$("sub").hidden=false}
  else{$("title").textContent=t($("v-"+view).dataset.title);$("sub").hidden=true}
  $("year").hidden=["scan","settings","plati","tax","soc","priv","more"].includes(view);
  render();window.scrollTo(0,0);
@@ -444,7 +470,7 @@ $("restore").addEventListener("change",async e=>{
 });
 
 /* ---------- settings ---------- */
-function loadSettings(){for(const k of SET_KEYS)$(k).value=st.set[k];$("carCustomWrap").hidden=st.set.carType!=="custom"}
+function loadSettings(){for(const k of SET_KEYS)$(k).value=st.set[k]??"";applyProfile();$("carCustomWrap").hidden=st.set.carType!=="custom"}
 for(const k of SET_KEYS)$(k).addEventListener("input",()=>{st.set[k]=$(k).value.trim();if(k!=="apiKey"&&k!=="engine")st.setU=Date.now();save();$("carCustomWrap").hidden=st.set.carType!=="custom";rulesTable();preview()});
 function rulesTable(){$("rulesBody").innerHTML=CATS.map(c=>`<tr><td>${esc(catN(c.id))}</td><td class="n">${c.d==="car"?carPct()+"%":c.d+"%"}</td><td class="n">${c.v===50?esc(t("max50")):c.v+"%"}</td><td>${esc(catT(c.id))}</td></tr>`).join("")}
 

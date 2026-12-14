@@ -113,7 +113,7 @@ nav.pills a.onlym{display:none}
 </style>
 <div class="app">
 <aside class="side"><div class="in card">
- <div class="brand"><i>€</i><b>Acontable</b></div>
+ <div class="brand"><i>€</i><span><b>Acontable</b><small id="coSide"></small></span></div>
  <nav class="pills" aria-label="Main">
  <a href="#home" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span data-i="home">Home</span></a>
  <a href="#scan" data-v="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></svg><span data-i="scan">Scan</span></a>
@@ -132,7 +132,7 @@ nav.pills a.onlym{display:none}
 <header class="topbar">
  <div class="brand"><i>€</i><b>Acontable</b></div>
  <div class="tright">
-  <a href="#settings" class="mehead" data-ia="settings"><img src="img/me-head.webp" alt=""></a>
+  <a href="#settings" class="mehead" data-ia="settings"><img id="meHeadImg" src="img/me-head.webp" alt=""></a>
   <select id="year" data-ia="year"></select>
   <select id="langTop" data-ia="language"></select>
   <button type="button" id="themeBtn" class="themeb" data-ia="theme">◐</button>
@@ -158,6 +158,12 @@ nav.pills a.onlym{display:none}
 .spark{width:100%;height:52px;margin-top:10px;display:block;overflow:visible}
 .kpi.big .spark{height:64px}
 .orb-c,.orb-me,.themeb{display:none}
+.prof{display:flex;flex-wrap:wrap;gap:20px;align-items:center}
+.profPic{width:140px;height:140px;border-radius:50%;flex:none;background:var(--bg);box-shadow:var(--shin);display:grid;place-items:end center;overflow:hidden}
+.profPic img{width:100%;height:auto;display:block}.profPic.photo img{width:100%;height:100%;object-fit:cover}
+.profF{flex:1 1 280px;display:grid;gap:12px}.profF label{display:grid;gap:6px}
+.orb-me.photo{border-radius:50%;object-fit:cover;object-position:center 20%;aspect-ratio:1;left:21%!important;top:2%!important;width:51%!important}
+.brand small{display:block;font-size:12px;font-weight:600;color:var(--mute);letter-spacing:0;margin-top:1px;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* big PC screens only: the six cards around your picture */
 @media(min-width:1280px){
  .kpis{display:block;position:relative;max-width:960px;aspect-ratio:960/700;margin:0 auto 22px}
@@ -547,6 +553,18 @@ button.chip{border:0;min-height:30px;cursor:pointer;font:inherit;font-size:13px;
 </section>
 
 <section id="v-settings" data-title="tSettings" hidden>
+ <div class="card" id="profCard">
+  <h2 data-i="profT"></h2>
+  <div class="prof">
+   <div class="profPic" id="profPic"><img id="profImg" src="img/me-big.webp" alt=""></div>
+   <div class="profF">
+    <label><span data-i="company"></span><input id="company" autocomplete="organization" data-ip="companyP"></label>
+    <div class="row"><label class="btn sec" for="avFile"><span data-i="avPick"></span></label><input type="file" id="avFile" accept="image/png,image/webp,image/jpeg" hidden><button type="button" class="sec" id="avReset" data-i="avReset"></button></div>
+    <p class="note" id="avMsg" hidden></p>
+    <p class="note" data-i="avRules"></p>
+   </div>
+  </div>
+ </div>
  <div class="card">
   <h2 data-i="sitT"></h2>
   <div class="sets">
@@ -572,7 +590,7 @@ button.chip{border:0;min-height:30px;cursor:pointer;font:inherit;font-size:13px;
    <div class="sets">
     <label><span data-i="mailUser"></span><input id="mUser" type="email" placeholder="name@gmail.com" autocomplete="off"></label>
     <label><span data-i="mailPass"></span><input id="mPass" type="password" autocomplete="off" spellcheck="false"></label>
-    <label><span data-i="mailFrom"></span><input id="mFrom" autocomplete="off" spellcheck="false"></label>
+    <label><span data-i="mailFrom"></span><input id="mFrom" autocomplete="off" spellcheck="false" placeholder="efact.be, vivaqua.be, totalenergies.be"></label>
     <label><span data-i="mailSince"></span><input id="mSince" type="date"></label>
    </div>
    <label class="row small" style="margin:12px 0"><input id="mAuto" type="checkbox" style="min-height:0;width:20px;height:20px"> <span data-i="mailAuto"></span></label>

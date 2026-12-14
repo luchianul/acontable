@@ -14,11 +14,17 @@ function load() {
 function store(c) { fs.mkdirSync(path.dirname(FILE()), { recursive: true }); fs.writeFileSync(FILE(), JSON.stringify(c, null, 1)); }
 const pub = c => ({ user: c.user, hasPass: !!c.passEnc, from: c.from, since: c.since, auto: c.auto, lastRun: c.lastRun, lastNew: c.lastNew, lastError: c.lastError });
 
+/* "efact.be, vivaqua.be; totalenergies.be" -> ["efact.be","vivaqua.be","totalenergies.be"] */
+const senders = s => String(s || "").split(/[\s,;]+/).map(x => x.trim().replace(/^@/, "")).filter(Boolean);
+
 function setConfig(v) {
   const c = load();
   const userChanged = v.user !== undefined && v.user.trim() !== c.user;
   if (v.user !== undefined) c.user = v.user.trim();
-  if (v.from !== undefined) c.from = v.from.trim() || "efact.be";
+  if (v.from !== undefined) {
+    const f = senders(v.from).join(", ") || "efact.be";
+    if (f !== c.from) { c.from = f; c.lastUid = 0; } // a new sender: look again from the start date (duplicates are skipped)
+  }
   if (v.auto !== undefined) c.auto = !!v.auto;
   if (v.since !== undefined && v.since !== c.since) { c.since = v.since; c.lastUid = 0; }
   if (v.pass) {
@@ -53,7 +59,8 @@ async function fetchNew() {
     try {
       validity = String(client.mailbox.uidValidity || "");
       const last = validity && validity === c.uidValidity && box === c.box ? c.lastUid : 0;
-      const crit = { from: c.from };
+      const list = senders(c.from).length ? senders(c.from) : ["efact.be"];
+      const crit = list.length === 1 ? { from: list[0] } : { or: list.map(f => ({ from: f })) };
       if (c.since) crit.since = new Date(c.since + "T00:00:00");
       const uids = ((await client.search(crit, { uid: true })) || []).filter(u => u > last).sort((a, b) => a - b);
       maxUid = last;
@@ -89,4 +96,4 @@ function fail(code, message) {
 
 function reset() { const c = load(); c.lastUid = 0; store(c); return pub(c); }
 
-module.exports = { reset, getConfig: () => pub(load()), setConfig, fetchNew, ack, fail, isAuto: () => { const c = load(); return c.auto && c.user && c.passEnc; } };
+module.exports = { senders, reset, getConfig: () => pub(load()), setConfig, fetchNew, ack, fail, isAuto: () => { const c = load(); return c.auto && c.user && c.passEnc; } };
