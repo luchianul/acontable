@@ -48,17 +48,17 @@ body{background:radial-gradient(ellipse 1500px 520px at 75% 108%,transparent 57%
 :root[data-palette=teal]{--blue:#0d9488;--violet:#2dd4bf;--grad:linear-gradient(135deg,#0d9488,#2dd4bf);--bg:light-dark(#e2f3f1,#142020);--card:light-dark(#fff,#1c2b2a);--solid:light-dark(#fff,#1c2b2a);--soft:light-dark(color-mix(in srgb,#e2f3f1 60%,#fff),color-mix(in srgb,#142020 70%,#000));--nd:light-dark(#c3dbd7,#091010);--nl:light-dark(#fff,#233534);--tint:rgba(45,212,191,.28)}
 :root[data-palette=gold]{--blue:#c2780a;--violet:#f59e0b;--grad:linear-gradient(135deg,#c2780a,#f59e0b);--bg:light-dark(#f8efe1,#1f1a12);--card:light-dark(#fff,#29231a);--solid:light-dark(#fff,#29231a);--soft:light-dark(color-mix(in srgb,#f8efe1 60%,#fff),color-mix(in srgb,#1f1a12 70%,#000));--nd:light-dark(#e3d3b9,#0f0c08);--nl:light-dark(#fff,#322b20);--tint:rgba(245,158,11,.22)}
 :root[data-palette=steel]{--blue:#2f6aa8;--violet:#7aa2c9;--grad:linear-gradient(135deg,#2f6aa8,#7aa2c9);--bg:light-dark(#e8edf3,#171c23);--card:light-dark(#fff,#20262f);--solid:light-dark(#fff,#20262f);--soft:light-dark(color-mix(in srgb,#e8edf3 60%,#fff),color-mix(in srgb,#171c23 70%,#000));--nd:light-dark(#c8d2de,#0b0e12);--nl:light-dark(#fff,#28303b);--tint:rgba(122,162,201,.28)}
-:root[data-palette=neon-cyan]{color-scheme:dark;--blue:#22d3ee;--violet:#0ea5e9;--grad:linear-gradient(135deg,#22d3ee,#0ea5e9);--bg:#0e1828;--card:#14223a;--solid:#14223a;--soft:color-mix(in srgb,#14223a 80%,#000);--nd:#060b14;--nl:#1b2c46;--tint:rgba(34,211,238,.13);--ink:#eef1f8;--mute:#9aa4ba;--glow:#22d3ee}
-:root[data-palette=neon-purple]{color-scheme:dark;--blue:#a855f7;--violet:#7c3aed;--grad:linear-gradient(135deg,#a855f7,#7c3aed);--bg:#150e29;--card:#1e1538;--solid:#1e1538;--soft:color-mix(in srgb,#1e1538 80%,#000);--nd:#090515;--nl:#2a1f4a;--tint:rgba(168,85,247,.20);--ink:#eef1f8;--mute:#9aa4ba;--glow:#a855f7}
-:root[data-palette=neon-orange]{color-scheme:dark;--blue:#f59e0b;--violet:#f97316;--grad:linear-gradient(135deg,#f59e0b,#f97316);--bg:#111113;--card:#1b1b1f;--solid:#1b1b1f;--soft:color-mix(in srgb,#1b1b1f 80%,#000);--nd:#060607;--nl:#26262b;--tint:rgba(249,115,22,.14);--ink:#eef1f8;--mute:#9aa4ba;--glow:#f59e0b}
-:root[data-palette=champagne]{--blue:#b8860b;--violet:#e0b354;--grad:linear-gradient(135deg,#b8860b,#e0b354);--bg:light-dark(#f4ebdd,#1f1a12);--card:light-dark(#fffaf2,#29231a);--solid:light-dark(#fffaf2,#29231a);--soft:light-dark(#f8f1e6,#17130d);--nd:light-dark(#dccbb0,#0f0c08);--nl:light-dark(#fff,#322b20);--tint:rgba(224,179,84,.28);--wave:rgba(200,150,60,.22)}
-:root[data-palette=night-gold]{color-scheme:dark;--blue:#f5b301;--violet:#ffd25a;--grad:linear-gradient(135deg,#e09b00,#ffd25a);--bg:#100f0d;--card:#1b1916;--solid:#1b1916;--soft:#141210;--nd:#050404;--nl:#24211d;--tint:rgba(245,179,1,.12);--wave:rgba(245,179,1,.35);--ink:#f3efe6;--mute:#a7a091;--glow:#f5b301}
-:root[data-palette=night-green]{color-scheme:dark;--blue:#22c55e;--violet:#4ade80;--grad:linear-gradient(135deg,#16a34a,#4ade80);--bg:#0b1710;--card:#112217;--solid:#112217;--soft:#0d1a12;--nd:#040a06;--nl:#183022;--tint:rgba(34,197,94,.14);--wave:rgba(74,222,128,.35);--ink:#eef6f0;--mute:#93a89a;--glow:#22c55e}
-:root[data-palette=night-orange]{color-scheme:dark;--blue:#ff6a00;--violet:#ff9a3d;--grad:linear-gradient(135deg,#ff5a00,#ff9a3d);--bg:#18191c;--card:#202125;--solid:#202125;--soft:#1a1b1e;--nd:#0a0a0c;--nl:#2a2b30;--tint:rgba(255,106,0,.12);--wave:rgba(255,106,0,.45);--ink:#f2f2f4;--mute:#a1a3aa;--glow:#ff6a00}
-:root[data-palette^=neon] .card,:root[data-palette^=night] .card{border:1px solid color-mix(in srgb,var(--glow) 38%,transparent);box-shadow:0 0 22px -8px var(--glow),8px 8px 18px var(--nd)}
+:root[data-palette=neon-cyan]{color-scheme:dark;--rib1:#0e4a5a;--rib2:#22d3ee;--blue:#22d3ee;--violet:#0ea5e9;--grad:linear-gradient(135deg,#22d3ee,#0ea5e9);--bg:#0e1828;--card:#14223a;--solid:#14223a;--soft:color-mix(in srgb,#14223a 80%,#000);--nd:#060b14;--nl:#1b2c46;--tint:rgba(34,211,238,.13);--ink:#eef1f8;--mute:#9aa4ba;--glow:#22d3ee}
+:root[data-palette=neon-purple]{color-scheme:dark;--rib1:#3b1d6e;--rib2:#a855f7;--blue:#a855f7;--violet:#7c3aed;--grad:linear-gradient(135deg,#a855f7,#7c3aed);--bg:#150e29;--card:#1e1538;--solid:#1e1538;--soft:color-mix(in srgb,#1e1538 80%,#000);--nd:#090515;--nl:#2a1f4a;--tint:rgba(168,85,247,.20);--ink:#eef1f8;--mute:#9aa4ba;--glow:#a855f7}
+:root[data-palette=neon-orange]{color-scheme:dark;--rib1:#7a4a0a;--rib2:#f59e0b;--blue:#f59e0b;--violet:#f97316;--grad:linear-gradient(135deg,#f59e0b,#f97316);--bg:#111113;--card:#1b1b1f;--solid:#1b1b1f;--soft:color-mix(in srgb,#1b1b1f 80%,#000);--nd:#060607;--nl:#26262b;--tint:rgba(249,115,22,.14);--ink:#eef1f8;--mute:#9aa4ba;--glow:#f59e0b}
+:root[data-palette=champagne]{--rib1:#c9a35a;--rib2:#e2bd73;--blue:#b8860b;--violet:#e0b354;--grad:linear-gradient(135deg,#b8860b,#e0b354);--bg:light-dark(#f4ebdd,#1f1a12);--card:light-dark(#fffaf2,#29231a);--solid:light-dark(#fffaf2,#29231a);--soft:light-dark(#f8f1e6,#17130d);--nd:light-dark(#dccbb0,#0f0c08);--nl:light-dark(#fff,#322b20);--tint:rgba(224,179,84,.28);--wave:transparent}
+:root[data-palette=night-gold]{color-scheme:dark;--blue:#e9a826;--violet:#f6c862;--grad:linear-gradient(135deg,#c98a12,#f2c260);--bg:#101113;--card:#17181b;--solid:#17181b;--soft:#131416;--nd:#060607;--nl:#202125;--tint:rgba(120,78,28,.20);--wave:transparent;--rib1:#6b4510;--rib2:#f0b445;--ink:#f3efe6;--mute:#a7a091;--glow:#f5b301}
+:root[data-palette=night-green]{color-scheme:dark;--blue:#22c55e;--violet:#4ade80;--grad:linear-gradient(135deg,#16a34a,#4ade80);--bg:#0b1710;--card:#112217;--solid:#112217;--soft:#0d1a12;--nd:#040a06;--nl:#183022;--tint:rgba(34,197,94,.14);--wave:transparent;--rib1:#14532d;--rib2:#4ade80;--ink:#eef6f0;--mute:#93a89a;--glow:#22c55e}
+:root[data-palette=night-orange]{color-scheme:dark;--blue:#ff6a00;--violet:#ff9a3d;--grad:linear-gradient(135deg,#ff5a00,#ff9a3d);--bg:#18191c;--card:#202125;--solid:#202125;--soft:#1a1b1e;--nd:#0a0a0c;--nl:#2a2b30;--tint:rgba(255,106,0,.12);--wave:transparent;--rib1:#7c2d12;--rib2:#ff8a3d;--ink:#f2f2f4;--mute:#a1a3aa;--glow:#ff6a00}
+:root[data-palette^=neon] .card,:root[data-palette^=night] .card{border:1px solid color-mix(in srgb,var(--glow) 26%,transparent);box-shadow:0 14px 34px -12px rgba(0,0,0,.65),0 0 26px -14px var(--glow)}
 @media(min-width:861px){:root[data-palette^=neon] aside.side>.in.card,:root[data-palette^=night] aside.side>.in.card{border:0;box-shadow:none}}
 :root[data-palette^=neon] nav.pills a.on,:root[data-palette^=neon] aside .me.on,:root[data-palette^=night] nav.pills a.on,:root[data-palette^=night] aside .me.on{box-shadow:0 0 20px -4px var(--glow)}
-:root[data-palette^=neon] .orb-c,:root[data-palette^=night] .orb-c{box-shadow:inset 14px 14px 30px var(--nd),inset -14px -14px 30px var(--nl),0 0 60px -20px var(--glow)}
+:root[data-palette^=neon] .orb-c,:root[data-palette^=night] .orb-c{background:radial-gradient(circle at 50% 55%,color-mix(in srgb,var(--glow) 16%,transparent),transparent 68%);border:2px solid color-mix(in srgb,var(--glow) 60%,transparent);box-shadow:0 0 60px -4px color-mix(in srgb,var(--glow) 45%,transparent),0 0 160px 10px color-mix(in srgb,var(--glow) 12%,transparent),inset 0 0 90px -10px color-mix(in srgb,var(--glow) 28%,transparent)}
 .pals{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:14px;margin-top:6px}
 .pal{min-height:0;padding:10px;border-radius:16px;display:grid;gap:8px;text-align:start;font-weight:600;font-size:13px;color:var(--ink);background:var(--bg);box-shadow:var(--shs);border:2px solid transparent}
 .pal i{display:block;height:54px;border-radius:10px;position:relative;overflow:hidden}.pal i b{position:absolute;left:8px;bottom:8px;width:44%;height:10px;border-radius:5px}.pal i em{position:absolute;right:8px;top:8px;width:18px;height:18px;border-radius:50%}
@@ -72,7 +72,12 @@ input,select{box-shadow:inset 2px 2px 5px var(--nd),inset -2px -2px 5px var(--nl
 <body>
 
 <style>
-.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh;position:relative;z-index:1}
+/* light ribbons behind everything (night themes) */
+.bgfx{position:fixed;inset:0;z-index:0;pointer-events:none;display:none}
+.bgfx svg{width:100%;height:100%;display:block}
+:root[data-palette^=night] .bgfx,:root[data-palette^=neon] .bgfx,:root[data-palette=champagne] .bgfx{display:block}
+:root[data-palette=champagne] .bgfx{opacity:.55}
 aside.side{position:sticky;top:0;height:100vh;padding:calc(14px + env(safe-area-inset-top)) 0 14px 14px;z-index:40}
 aside.side>.in{height:100%;display:flex;flex-direction:column;gap:4px;padding:16px 12px;border-radius:26px}
 .brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800;letter-spacing:-.02em;flex:none}
@@ -134,6 +139,7 @@ nav.pills a.onlym{display:none}
  main{padding-top:14px}
 }
 </style>
+<div class="bgfx" id="bgfx" aria-hidden="true"></div>
 <div class="app">
 <aside class="side"><div class="in card">
  <div class="brand"><i>€</i><span><b>Acontable</b><small id="coSide"></small></span></div>

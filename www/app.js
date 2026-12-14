@@ -92,6 +92,24 @@ $("avFile").addEventListener("change",async e=>{
  }catch(err){msg.textContent=t("avBad")}
 });
 $("avReset").addEventListener("click",()=>{delete st.set.avatar;delete st.set.avatarCut;st.setU=Date.now();save();applyProfile();$("avMsg").hidden=true});
+/* silky light ribbons for the night themes: each ribbon is many thin strands between two curves that cross, so it looks twisted */
+(function ribbons(){
+ const R=[ // [edge A, edge B, strength]
+  [[-150,330,380,60,900,560,1750,150],[-150,150,460,500,1020,60,1750,300],1],
+  [[-150,880,520,560,1020,950,1750,600],[-150,690,420,1000,1120,520,1750,800],1],
+  [[1060,-100,1540,260,1220,660,1750,950],[1280,-100,1330,400,1650,520,1720,1100],.8],
+  [[-120,-120,300,220,120,640,-120,1120],[120,-120,-80,320,380,700,260,1120],.75],
+  [[150,1100,620,720,1020,520,1750,430],[260,1100,720,860,1140,360,1750,580],.45]];
+ const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),d=p=>`M${p[0]},${p[1]} C${p[2]},${p[3]} ${p[4]},${p[5]} ${p[6]},${p[7]}`;
+ let defs="",g="";
+ R.forEach(([A,B,k],r)=>{
+  const id="rg"+r;defs+=`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${A[0]}" y1="${A[1]}" x2="${A[6]}" y2="${A[7]}"><stop offset="0" style="stop-color:var(--rib1);stop-opacity:0"/><stop offset=".28" style="stop-color:var(--rib1);stop-opacity:${.7*k}"/><stop offset=".6" style="stop-color:var(--rib2);stop-opacity:${k}"/><stop offset=".85" style="stop-color:var(--rib2);stop-opacity:${.5*k}"/><stop offset="1" style="stop-color:var(--rib2);stop-opacity:0"/></linearGradient>`;
+  g+=`<path d="${d(lerp(A,B,.5))}" stroke="url(#${id})" stroke-width="150" fill="none" opacity="${.13*k}" filter="url(#bl)"/>`;
+  g+=`<path d="${d(lerp(A,B,.15))}" stroke="url(#${id})" stroke-width="18" fill="none" opacity="${.30*k}" filter="url(#bs)"/>`;
+  for(let i=0;i<=56;i++){const t=i/56,o=Math.min(1,(.1+.6*Math.pow(Math.sin(Math.PI*t),.7))*k*(i%9?1:1.4));g+=`<path d="${d(lerp(A,B,t))}" stroke="url(#${id})" stroke-width="${i%7?0.6:1.2}" fill="none" opacity="${o.toFixed(2)}"/>`}
+ });
+ $("bgfx").innerHTML=`<svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${defs}<filter id="bl" filterUnits="userSpaceOnUse" x="-300" y="-300" width="2200" height="1600"><feGaussianBlur stdDeviation="26"/></filter><filter id="bs" filterUnits="userSpaceOnUse" x="-300" y="-300" width="2200" height="1600"><feGaussianBlur stdDeviation="7"/></filter></defs>${g}</svg>`;
+})();
 /* colour theme: this device only */
 const PALS=[["blue", "#4f7cff", "#9b7bff", "#e6eaf2"], ["violet", "#8b5cf6", "#c084fc", "#efeafb"], ["green", "#16a34a", "#4ade80", "#e8f3ec"], ["orange", "#f97316", "#fb923c", "#fbefe6"], ["pink", "#e11d74", "#f472b6", "#fbe8f0"], ["teal", "#0d9488", "#2dd4bf", "#e2f3f1"], ["gold", "#c2780a", "#f59e0b", "#f8efe1"], ["steel", "#2f6aa8", "#7aa2c9", "#e8edf3"], ["champagne", "#b8860b", "#e0b354", "#f4ebdd"], ["neon-cyan", "#22d3ee", "#0ea5e9", "#0e1828"], ["neon-purple", "#a855f7", "#7c3aed", "#150e29"], ["neon-orange", "#f59e0b", "#f97316", "#111113"], ["night-gold", "#f5b301", "#ffd25a", "#100f0d"], ["night-green", "#22c55e", "#4ade80", "#0b1710"], ["night-orange", "#ff6a00", "#ff9a3d", "#18191c"]];
 function palView(){const cur=document.documentElement.dataset.palette||"blue";
