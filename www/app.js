@@ -59,6 +59,13 @@ function badges(){
 /* ---------- language ---------- */
 function langOpts(){return I18N.langs.map(l=>`<option value="${l}">${I18N.names[l]}</option>`).join("")}
 for(const id of ["lang","langTop"]){$(id).innerHTML=langOpts();$(id).value=I18N.lang;$(id).addEventListener("change",e=>setLang(e.target.value))}
+// light / dark / follow the system — this device only
+try{$("theme").value=localStorage.getItem("acontable.theme")||"auto"}catch(e){}
+function setTheme(v){try{localStorage.setItem("acontable.theme",v)}catch(x){}$("theme").value=v;$("themeBtn").textContent={auto:"◐",light:"☀",dark:"☾"}[v];
+ if(v==="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=v;if(view==="home")home()}
+$("theme").addEventListener("change",e=>setTheme(e.target.value));
+$("themeBtn").addEventListener("click",()=>setTheme({auto:"light",light:"dark",dark:"auto"}[$("theme").value]||"auto"));
+$("themeBtn").textContent={auto:"◐",light:"☀",dark:"☾"}[$("theme").value]||"◐";
 function setLang(l){I18N.set(l);$("lang").value=l;$("langTop").value=l;fillStatic();route()}
 function fillStatic(){
  I18N.apply();
