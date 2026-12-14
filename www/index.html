@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Acontable</title>
-<script>try{var th=localStorage.getItem("acontable.theme");if(th==="light"||th==="dark")document.documentElement.dataset.theme=th}catch(e){}</script>
+<script>try{var th=localStorage.getItem("acontable.theme");if(th==="light"||th==="dark")document.documentElement.dataset.theme=th;var pl=localStorage.getItem("acontable.palette");if(pl)document.documentElement.dataset.palette=pl}catch(e){}</script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
@@ -39,7 +39,26 @@ input:focus,select:focus{border-color:var(--violet);outline:none}
  --ink:light-dark(#141a26,#eef1f8);--mute:light-dark(#667085,#9aa4ba);--line:light-dark(rgba(20,30,60,.07),rgba(255,255,255,.06));
  --nd:light-dark(#c2c9d7,#0e1117);--nl:light-dark(#fff,#2a303d);
  --sh:8px 8px 18px var(--nd),-8px -8px 18px var(--nl);--shs:5px 5px 12px var(--nd),-5px -5px 12px var(--nl);--shin:inset 3px 3px 7px var(--nd),inset -3px -3px 7px var(--nl)}
-body{background:var(--bg)}
+/* ---- colour themes (Settings → Theme), this device only ---- */
+body{background:radial-gradient(1100px 650px at 85% 0%,var(--tint,transparent),transparent 62%),radial-gradient(900px 600px at 0% 100%,var(--tint,transparent),transparent 60%),var(--bg);background-attachment:fixed}
+:root[data-palette=violet]{--blue:#8b5cf6;--violet:#c084fc;--grad:linear-gradient(135deg,#8b5cf6,#c084fc);--bg:light-dark(#efeafb,#1b1826);--card:light-dark(#fff,#25212f);--solid:light-dark(#fff,#25212f);--soft:light-dark(color-mix(in srgb,#efeafb 60%,#fff),color-mix(in srgb,#1b1826 70%,#000));--nd:light-dark(#d4cae9,#0d0b13);--nl:light-dark(#fff,#2b2738);--tint:rgba(167,139,250,.30)}
+:root[data-palette=green]{--blue:#16a34a;--violet:#4ade80;--grad:linear-gradient(135deg,#16a34a,#4ade80);--bg:light-dark(#e8f3ec,#161f1a);--card:light-dark(#fff,#1f2a24);--solid:light-dark(#fff,#1f2a24);--soft:light-dark(color-mix(in srgb,#e8f3ec 60%,#fff),color-mix(in srgb,#161f1a 70%,#000));--nd:light-dark(#c8dbce,#0b100d);--nl:light-dark(#fff,#26332b);--tint:rgba(74,222,128,.24)}
+:root[data-palette=orange]{--blue:#f97316;--violet:#fb923c;--grad:linear-gradient(135deg,#f97316,#fb923c);--bg:light-dark(#fbefe6,#201a16);--card:light-dark(#fff,#2a231e);--solid:light-dark(#fff,#2a231e);--soft:light-dark(color-mix(in srgb,#fbefe6 60%,#fff),color-mix(in srgb,#201a16 70%,#000));--nd:light-dark(#e8d2c2,#100c0a);--nl:light-dark(#fff,#332a24);--tint:rgba(251,146,60,.26)}
+:root[data-palette=pink]{--blue:#e11d74;--violet:#f472b6;--grad:linear-gradient(135deg,#e11d74,#f472b6);--bg:light-dark(#fbe8f0,#21171c);--card:light-dark(#fff,#2c2026);--solid:light-dark(#fff,#2c2026);--soft:light-dark(color-mix(in srgb,#fbe8f0 60%,#fff),color-mix(in srgb,#21171c 70%,#000));--nd:light-dark(#e8c9d7,#100b0e);--nl:light-dark(#fff,#35272e);--tint:rgba(244,114,182,.28)}
+:root[data-palette=teal]{--blue:#0d9488;--violet:#2dd4bf;--grad:linear-gradient(135deg,#0d9488,#2dd4bf);--bg:light-dark(#e2f3f1,#142020);--card:light-dark(#fff,#1c2b2a);--solid:light-dark(#fff,#1c2b2a);--soft:light-dark(color-mix(in srgb,#e2f3f1 60%,#fff),color-mix(in srgb,#142020 70%,#000));--nd:light-dark(#c3dbd7,#091010);--nl:light-dark(#fff,#233534);--tint:rgba(45,212,191,.28)}
+:root[data-palette=gold]{--blue:#c2780a;--violet:#f59e0b;--grad:linear-gradient(135deg,#c2780a,#f59e0b);--bg:light-dark(#f8efe1,#1f1a12);--card:light-dark(#fff,#29231a);--solid:light-dark(#fff,#29231a);--soft:light-dark(color-mix(in srgb,#f8efe1 60%,#fff),color-mix(in srgb,#1f1a12 70%,#000));--nd:light-dark(#e3d3b9,#0f0c08);--nl:light-dark(#fff,#322b20);--tint:rgba(245,158,11,.22)}
+:root[data-palette=steel]{--blue:#2f6aa8;--violet:#7aa2c9;--grad:linear-gradient(135deg,#2f6aa8,#7aa2c9);--bg:light-dark(#e8edf3,#171c23);--card:light-dark(#fff,#20262f);--solid:light-dark(#fff,#20262f);--soft:light-dark(color-mix(in srgb,#e8edf3 60%,#fff),color-mix(in srgb,#171c23 70%,#000));--nd:light-dark(#c8d2de,#0b0e12);--nl:light-dark(#fff,#28303b);--tint:rgba(122,162,201,.28)}
+:root[data-palette=neon-cyan]{color-scheme:dark;--blue:#22d3ee;--violet:#0ea5e9;--grad:linear-gradient(135deg,#22d3ee,#0ea5e9);--bg:#0e1828;--card:#14223a;--solid:#14223a;--soft:color-mix(in srgb,#14223a 80%,#000);--nd:#060b14;--nl:#1b2c46;--tint:rgba(34,211,238,.13);--ink:#eef1f8;--mute:#9aa4ba;--glow:#22d3ee}
+:root[data-palette=neon-purple]{color-scheme:dark;--blue:#a855f7;--violet:#7c3aed;--grad:linear-gradient(135deg,#a855f7,#7c3aed);--bg:#150e29;--card:#1e1538;--solid:#1e1538;--soft:color-mix(in srgb,#1e1538 80%,#000);--nd:#090515;--nl:#2a1f4a;--tint:rgba(168,85,247,.20);--ink:#eef1f8;--mute:#9aa4ba;--glow:#a855f7}
+:root[data-palette=neon-orange]{color-scheme:dark;--blue:#f59e0b;--violet:#f97316;--grad:linear-gradient(135deg,#f59e0b,#f97316);--bg:#111113;--card:#1b1b1f;--solid:#1b1b1f;--soft:color-mix(in srgb,#1b1b1f 80%,#000);--nd:#060607;--nl:#26262b;--tint:rgba(249,115,22,.14);--ink:#eef1f8;--mute:#9aa4ba;--glow:#f59e0b}
+:root[data-palette^=neon] .card{border:1px solid color-mix(in srgb,var(--glow) 38%,transparent);box-shadow:0 0 22px -8px var(--glow),8px 8px 18px var(--nd)}
+@media(min-width:861px){:root[data-palette^=neon] aside.side>.in.card{border:0;box-shadow:none}}
+:root[data-palette^=neon] nav.pills a.on,:root[data-palette^=neon] aside .me.on{box-shadow:0 0 20px -4px var(--glow)}
+:root[data-palette^=neon] .orb-c{box-shadow:inset 14px 14px 30px var(--nd),inset -14px -14px 30px var(--nl),0 0 60px -20px var(--glow)}
+.pals{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:14px;margin-top:6px}
+.pal{min-height:0;padding:10px;border-radius:16px;display:grid;gap:8px;text-align:start;font-weight:600;font-size:13px;color:var(--ink);background:var(--bg);box-shadow:var(--shs);border:2px solid transparent}
+.pal i{display:block;height:54px;border-radius:10px;position:relative;overflow:hidden}.pal i b{position:absolute;left:8px;bottom:8px;width:44%;height:10px;border-radius:5px}.pal i em{position:absolute;right:8px;top:8px;width:18px;height:18px;border-radius:50%}
+.pal.on{border-color:var(--blue)}
 .card{-webkit-backdrop-filter:none;backdrop-filter:none;border:0}
 .sec,.pnav button{background:var(--bg);box-shadow:var(--shs)}
 input,select{box-shadow:inset 2px 2px 5px var(--nd),inset -2px -2px 5px var(--nl)}
@@ -553,6 +572,11 @@ button.chip{border:0;min-height:30px;cursor:pointer;font:inherit;font-size:13px;
 </section>
 
 <section id="v-settings" data-title="tSettings" hidden>
+ <div class="card" id="palCard">
+  <h2 data-i="palT"></h2>
+  <p class="note" data-i="palNote"></p>
+  <div class="pals" id="pals"></div>
+ </div>
  <div class="card" id="profCard">
   <h2 data-i="profT"></h2>
   <div class="prof">

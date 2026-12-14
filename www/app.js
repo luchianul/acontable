@@ -92,6 +92,17 @@ $("avFile").addEventListener("change",async e=>{
  }catch(err){msg.textContent=t("avBad")}
 });
 $("avReset").addEventListener("click",()=>{delete st.set.avatar;delete st.set.avatarCut;st.setU=Date.now();save();applyProfile();$("avMsg").hidden=true});
+/* colour theme: this device only */
+const PALS=[["blue", "#4f7cff", "#9b7bff", "#e6eaf2"], ["violet", "#8b5cf6", "#c084fc", "#efeafb"], ["green", "#16a34a", "#4ade80", "#e8f3ec"], ["orange", "#f97316", "#fb923c", "#fbefe6"], ["pink", "#e11d74", "#f472b6", "#fbe8f0"], ["teal", "#0d9488", "#2dd4bf", "#e2f3f1"], ["gold", "#c2780a", "#f59e0b", "#f8efe1"], ["steel", "#2f6aa8", "#7aa2c9", "#e8edf3"], ["neon-cyan", "#22d3ee", "#0ea5e9", "#0e1828"], ["neon-purple", "#a855f7", "#7c3aed", "#150e29"], ["neon-orange", "#f59e0b", "#f97316", "#111113"]];
+function palView(){const cur=document.documentElement.dataset.palette||"blue";
+ $("pals").innerHTML=PALS.map(([k,a,b,bg])=>`<button type="button" class="pal${k===cur?" on":""}" data-pal="${k}"><i style="background:linear-gradient(135deg,${bg},${bg} 60%,${a}33)"><b style="background:linear-gradient(90deg,${a},${b})"></b><em style="background:${b}"></em></i>${esc(t("pal_"+k))}</button>`).join("")}
+$("pals").addEventListener("click",e=>{const b=e.target.closest("[data-pal]");if(!b)return;const k=b.dataset.pal;
+ try{if(k==="blue")localStorage.removeItem("acontable.palette");else localStorage.setItem("acontable.palette",k)}catch(x){}
+ if(k==="blue")delete document.documentElement.dataset.palette;else document.documentElement.dataset.palette=k;palView()});
+/* Home on big screens: the six cards around the picture may be taller than planned; keep the row below clear of them */
+function fitOrbit(){const k=document.querySelector(".kpis");if(!k)return;k.style.minHeight="";
+ if(getComputedStyle(k).display!=="block")return;let m=0;for(const c of k.querySelectorAll(".kpi"))m=Math.max(m,c.offsetTop+c.offsetHeight);k.style.minHeight=(m+40)+"px"}
+addEventListener("resize",()=>{if(view==="home")fitOrbit()});
 function setLang(l){I18N.set(l);$("lang").value=l;$("langTop").value=l;fillStatic();route()}
 function fillStatic(){
  I18N.apply();
@@ -133,7 +144,7 @@ function route(){
  render();window.scrollTo(0,0);
 }
 addEventListener("hashchange",route);
-function render(){badges();if(view==="home")home();if(view==="expenses")expTable();if(view==="income")incTable();if(view==="settings")rulesTable();if(view==="plati"){platiView();platiPull()}if(view==="tax")taxView();if(view==="soc")socView();if(view==="priv")privView()}
+function render(){badges();if(view==="home")home();if(view==="expenses")expTable();if(view==="income")incTable();if(view==="settings"){rulesTable();palView()}if(view==="plati"){platiView();platiPull()}if(view==="tax")taxView();if(view==="soc")socView();if(view==="priv")privView()}
 
 /* ---------- home ---------- */
 const PAL=[["#8fb0ff","#4f7cff","#3557c7"],["#cdbcff","#9b7bff","#6f50d6"],["#8be3f7","#38bdf8","#1d8fc0"],["#ffadc8","#ff5c8a","#c93c66"],["#8ef0c9","#22c38e","#178f67"],["#ffdc95","#fbbf24","#c48f0f"],["#d5dbe7","#94a3b8","#64748b"]];
@@ -165,7 +176,7 @@ function oweCards(){
 $("oweIn").addEventListener("click",()=>{$("iStatus").value="unpaid"});
 $("oweOut").addEventListener("click",()=>{$("eStatus").value="unpaid"});
 function home(){
- oweCards();
+ oweCards();requestAnimationFrame(fitOrbit);
  const E=st.items.filter(x=>inYear(x.date)),I=st.income.filter(x=>inYear(x.date));
  let paid=0,ded=0,vb=0,vpaid=0;for(const x of E){const r=calc(x);paid+=+x.total||0;ded+=r.dedAmt;vb+=r.vatBack;vpaid+=Math.min(+x.vat||0,+x.total||0)}
  const inc=I.reduce((a,x)=>a+net(x),0),col=I.reduce((a,x)=>a+(+x.vat||0),0);
