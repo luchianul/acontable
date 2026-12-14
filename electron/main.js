@@ -20,11 +20,18 @@ function createWindow() {
     minWidth: 380,
     title: "Acontable",
     autoHideMenuBar: true,
+    show: false,
+    backgroundColor: "#e6eaf2",
     webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, "preload.js") }
   });
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("https://")) shell.openExternal(url);
     return { action: "deny" };
+  });
+  // opens filling the whole screen (maximized); F11 switches to true full screen and back
+  win.once("ready-to-show", () => { win.maximize(); win.show(); });
+  win.webContents.on("before-input-event", (e, input) => {
+    if (input.type === "keyDown" && input.key === "F11") { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
   });
   win.loadURL("app://local/index.html");
 }
@@ -108,7 +115,7 @@ ipcMain.handle("guide:open", async (e, lang, name) => {
 ipcMain.handle("nas:pick", async () => { const r = await dialog.showOpenDialog(win, { properties: ["openDirectory", "createDirectory"] }); return r.canceled ? "" : r.filePaths[0]; });
 
 ipcMain.on("upd:check", () => { if (updater) updater.checkForUpdates().catch(() => {}); else send({ state: "none" }); });
-ipcMain.on("upd:install", () => { if (updater) updater.quitAndInstall(false, true); });
+ipcMain.on("upd:install", () => { if (updater) updater.quitAndInstall(true, true); });
 
 app.whenReady().then(() => {
   protocol.handle("app", req => {

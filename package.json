@@ -1,6 +1,6 @@
 {
   "name": "acontable",
-  "version": "1.23.0",
+  "version": "1.24.0",
   "description": "Scan bills and see what you can deduct as a self-employed person in Belgium",
   "main": "electron/main.js",
   "author": "luchianul",
@@ -33,8 +33,11 @@
       "icon": "build/icon.png"
     },
     "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
       "artifactName": "Acontable-Setup-${version}.${ext}"
     },
     "portable": {
