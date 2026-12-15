@@ -35,7 +35,13 @@
     const sign = kind === "CreditNote" ? -1 : 1;
     const cur = txt(r, "cbc:DocumentCurrencyCode") || "EUR";
     const mt = one(r, "cac:LegalMonetaryTotal");
-    const total = num(txt(mt, "cbc:PayableAmount")) || num(txt(mt, "cbc:TaxInclusiveAmount"));
+    // The invoice total is TaxInclusiveAmount (+ rounding). PayableAmount is only what is still OPEN: an invoice
+    // already paid at the till (PrepaidAmount) can have PayableAmount 0.02 — never use that as the total.
+    const incl = num(txt(mt, "cbc:TaxInclusiveAmount")), round = num(txt(mt, "cbc:PayableRoundingAmount"));
+    const prepaid = num(txt(mt, "cbc:PrepaidAmount")), payable = num(txt(mt, "cbc:PayableAmount"));
+    let total = incl ? incl + round : payable + prepaid;
+    const paidAlready = prepaid > 0 && payable <= 0.05;
+    if (paidAlready && Math.abs(prepaid - total) <= 0.05) total = prepaid;   // what was really paid (cash rounding)
     const net = num(txt(mt, "cbc:TaxExclusiveAmount"));
     // VAT in document currency (there can be a second TaxTotal in the accounting currency)
     let vat = 0;
@@ -60,6 +66,7 @@
       customer: party(one(r, "cac:AccountingCustomerParty")),
       items, rates,
       payCode: txt(r, "cac:PaymentMeans/cbc:PaymentMeansCode"),
+      paidAlready,
       note: txt(r, "cbc:Note")
     };
   }

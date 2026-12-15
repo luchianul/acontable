@@ -61,6 +61,25 @@ Brood 2,49
 Melk 1,15
 TOTAAL 3,64`,
     want: { total: 3.64, date: "2026-12-01", category: "private", invoice_number: "" }
+  },
+  {
+    name: "shop invoice: VAT table, summary line, company in the footer, number in a column",
+    text: `1/1
+MR JEAN EXEMPLE
+Rue de l'Exemple 1
+Facture n° de Client Date Vendeur
+5042775 444145 25/02/2026
+Description Qty Prix Brut Prix Net Tot net htva
+4932430877 EMBOUTS DE VISSAGE TX20 50 MM 1,00 12,90 € 12,00% 11,35 € 11,35 €
+62410404048 PANTALON STRETCH NOIR 48 1,00 108,49 € 7,00% 100,90 € 100,90 €
+ARRONDI -0,02 €
+Bancontact 135,80 €
+Taux Base Tva / Btw A payer/Betalen
+6% 0,00 € 0,00 €
+21% 112,25 € 23,57 €
+Tot 112,23 € 23,57 € 135,80 €
+S.A. CIPAC N.V. - RPM BRUXELLES - T.V.A./B.T.W. : BE 0445 795 568`,
+    want: { vendor: "CIPAC", total: 135.8, vat: 23.57, invoice_number: "5042775", date: "2026-02-25" }
   }
 ];
 

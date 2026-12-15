@@ -106,6 +106,26 @@
 
     // VAT: total minus "excl." amount if there is one, otherwise VAT lines
     let vat = 0, excl = 0;
+    // best case: a summary line "excl. + VAT = total" (three amounts that add up), e.g. "Tot 112,23 € 23,57 € 135,80 €"
+    for (const l of lines) {
+      const a = amounts(l);
+      for (let k = 0; k + 2 < a.length; k++) {
+        const [x, y, z] = a.slice(k, k + 3);
+        if (y > 0 && y < z * 0.25 && Math.abs(x + y - z) <= 0.03 && Math.abs(z - total) <= 0.05) { excl = x; vat = y; }
+      }
+    }
+    // Belgian VAT table rows: "21% 112,25 € 23,57 €" (rate, base, VAT that matches base × rate)
+    if (!vat) {
+      let sum = 0;
+      for (const l of lines) {
+        const m = l.match(/^(6|12|21)\s?%\s/); if (!m) continue;
+        const a = amounts(l.slice(m[0].length));
+        if (a.length >= 2 && a[1] > 0 && Math.abs(a[0] * m[1] / 100 - a[1]) <= Math.max(0.03, a[1] * 0.01)) sum += a[1];
+      }
+      if (sum > 0 && sum < total * 0.25) vat = Math.round(sum * 100) / 100;
+    }
+    if (vat) score += 1;
+    else {
     lines.forEach((l, i) => {
       if (!EXCL.test(l)) return;
       // a column header like "Euros TVA excl." has its amounts on the next lines
@@ -131,6 +151,7 @@
       }
       if (vat) score += 1;
     }
+    }
 
     // date: prefer a date on/after a "date de facturation" type label
     let date = "";
@@ -147,8 +168,13 @@
     let vendor = "";
     for (const [name, re] of BRANDS) if (re.test(whole)) { vendor = name; break; }
     if (!vendor) {
-      const co = lines.find(l => /\b(nv|sa|s\.a\.|bv|srl|sprl|bvba|gmbh|ltd)\b/i.test(l) && l.length < 60);
-      vendor = co || lines.find(l => (l.match(/[a-zà-ÿ]/gi) || []).length >= 3 && l.length < 40) || "";
+      // a company name with its legal form, also inside a long footer line ("S.A. CIPAC N.V. - RPM BRUXELLES - ...")
+      const segs = lines.flatMap(l => l.split(/\s[-|•·]\s/)).map(x => x.trim());
+      const co = segs.find(l => /(^|\s)(nv|sa|s\.a\.|n\.v\.|bv|srl|sprl|bvba|gmbh|ltd)(\s|$|[.,])/i.test(l) && l.length < 60 && !/\b(rpm|rpr|iban|bic|tva|btw|vat)\b/i.test(l));
+      // never the customer ("MR BRATU GABRIEL", "Madame …")
+      const notPerson = l => !/^(mr|mme|m\.|mrs|ms|monsieur|madame|mevrouw|dhr|mevr|de heer|herr|frau)\b/i.test(l);
+      vendor = co ? co.replace(/(^|\s)(s\.?a\.?|n\.?v\.?|srl|sprl|bvba|bv)(?=\s|$)/gi, " ").replace(/\s+/g, " ").trim() || co
+        : lines.find(l => notPerson(l) && (l.match(/[a-zà-ÿ]/gi) || []).length >= 3 && l.length < 40) || "";
     }
     if (vendor) score += 1;
 
@@ -163,6 +189,12 @@
         const t = (cand.trim().match(TOKEN) || [])[1];
         if (t && /\d/.test(t) && !datesIn(t).length) { invoice = t.replace(/[.\-\/]+$/, ""); break; }
       }
+    }
+
+    // a column table: "Facture  n° de Client  Date" with the values on the next line ("5042775  444145  25/02/2026")
+    if (!invoice) for (let i = 0; i + 1 < lines.length && !invoice; i++) {
+      if (!/^(facture|factuur|invoice|rechnung)\b/i.test(lines[i])) continue;
+      for (const nx of [lines[i + 1], lines[i + 2] || ""]) { const t = (nx.match(/^([A-Z]{0,4}\d[\dA-Z\-\/]{2,20})\b/i) || [])[1]; if (t && !datesIn(t).length) { invoice = t; break; } }
     }
 
     let category = "office", catHit = false;

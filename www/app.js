@@ -650,7 +650,7 @@ const myId=()=>AcUBL.digits(st.set.myVat);
 function dirOf(d){const m=myId();if(!m)return null;if(d.supplier.id===m)return"inc";if(d.customer.id===m)return"exp";return null}
 function fromUBL(d,dir){
  const desc=[...new Set(d.items)].join(", ").slice(0,80);
- const base={inv:d.inv,date:d.date,total:d.total.toFixed(2),vat:d.vat.toFixed(2),desc,src:"peppol",paid:["49","59"].includes(String(d.payCode||"")),due:d.due||(d.date?addDays(d.date,30):"")};
+ const base={inv:d.inv,date:d.date,total:d.total.toFixed(2),vat:d.vat.toFixed(2),desc,src:"peppol",paid:d.paidAlready||["49","59"].includes(String(d.payCode||"")),paidOn:d.paidAlready?d.date:"",due:d.due||(d.date?addDays(d.date,30):"")};
  if(dir==="inc")return{...base,client:d.customer.name};
  const cat=AcParse.classify(d.supplier.name+" "+d.items.join(" "))||"office";
  const c=CATS.find(x=>x.id===cat)||CATS[0];
@@ -658,15 +658,18 @@ function fromUBL(d,dir){
 }
 function importDocs(docs){
  if(!myId()){const g=AcUBL.guessMyId(docs);if(g){st.set.myVat="BE0"+g.padStart(9,"0");st.setU=Date.now();loadSettings()}}
- let e=0,i=0,skip=0,unk=0;
+ let e=0,i=0,skip=0,unk=0,fixed=0;
  for(const d of docs){
   const dir=dirOf(d);if(!dir){unk++;continue}
   const it=fromUBL(d,dir),L=dir==="exp"?st.items:st.income;
-  if(L.some(x=>isDup(it,x))){skip++;continue}
+  const old=L.find(x=>isDup(it,x));
+  if(old){ // already there: if it came from an e-invoice with a wrong total (an old reading mistake), correct it
+   if(old.src==="peppol"&&Math.abs((+old.total||0)-(+it.total))>0.01){old.total=it.total;old.vat=it.vat;if(it.paid&&!isPaid(old)){old.paid=true;old.paidOn=it.paidOn||old.date}old.u=Date.now();fixed++}
+   skip++;continue}
   L.unshift({...it,id:Date.now()+Math.floor(Math.random()*1000),u:Date.now()});dir==="exp"?e++:i++;
  }
  save();fillYears();render();
- return{e,i,skip,unk};
+ return{e,i,skip,unk,fixed};
 }
 const D=window.acDesktop;
 if(D&&D.mail){
@@ -716,7 +719,8 @@ if(D&&D.mail){
     if(x.xml){const d=docs[k];if(!d)res="badXml";else{dir=dirOf(d);if(!dir)res="notMine";else it=fromUBL(d,dir)}}
     else if(x.pdf){const p=await fromPdf(x);if(!p)res="pdfFail";else{dir=p.dir;it=p.it}}
     if(it){const L=dir==="exp"?st.items:st.income;
-     if(L.some(y=>isDup(it,y)))res="dup";
+     const old=L.find(y=>isDup(it,y));
+     if(old){res="dup";if(x.xml&&old.src==="peppol"&&Math.abs((+old.total||0)-(+it.total))>0.01){old.total=it.total;old.vat=it.vat;if(it.paid&&!isPaid(old)){old.paid=true;old.paidOn=it.paidOn||old.date}old.u=Date.now();res="fixed"}}
      else{L.unshift({...it,id:Date.now()+Math.floor(Math.random()*1e4),u:Date.now()});dir==="exp"?e++:i++;res=(x.pdf?"pdf":"added")+(dir==="exp"?"Exp":"Inc")}}
    }catch(err){res=x.pdf?"pdfFail":"badXml"}
    rep.push({date:x.date,subject:x.subject||x.name||"",r:res});

@@ -26,6 +26,12 @@ assert.strictEqual(cn.vat, -21);
 
 assert.strictEqual(U.guessMyId([inv, { supplier: { id: "799999999" }, customer: { id: "500000001" } }]), "799999999");
 
+// paid at the till: PrepaidAmount = total, PayableAmount = a 0.02 rounding left — the total must NOT be 0.02
+const tillPaid = U.parse(fs.readFileSync(path.join(__dirname, "fixtures/peppol-invoice.xml"), "utf8").replace(/<cac:LegalMonetaryTotal>[\s\S]*?<\/cac:LegalMonetaryTotal>/,
+  '<cac:LegalMonetaryTotal><cbc:LineExtensionAmount currencyID="EUR">112.25</cbc:LineExtensionAmount><cbc:TaxExclusiveAmount currencyID="EUR">112.25</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount currencyID="EUR">135.82</cbc:TaxInclusiveAmount><cbc:PrepaidAmount currencyID="EUR">135.80</cbc:PrepaidAmount><cbc:PayableAmount currencyID="EUR">0.02</cbc:PayableAmount></cac:LegalMonetaryTotal>'));
+assert.strictEqual(tillPaid.total, 135.8);
+assert.strictEqual(tillPaid.paidAlready, true);
+
 // extra real-world files (not in git): test/fixtures/private/*.xml
 const priv = path.join(__dirname, "fixtures/private");
 if (fs.existsSync(priv)) for (const f of fs.readdirSync(priv).filter(f => f.endsWith(".xml"))) {
