@@ -367,8 +367,8 @@ const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g,
 const sameName=(a,b)=>{a=norm(a);b=norm(b);return !a||!b||a.slice(0,4)===b.slice(0,4)};
 function isDup(a,b){
  if(norm(a.inv)&&norm(a.inv)===norm(b.inv)&&sameName(a.vendor||a.client,b.vendor||b.client))return true;
- const na=norm(a.vendor||a.client);
- return !!(a.date&&a.date===b.date&&Math.abs((+a.total||0)-(+b.total||0))<0.005&&+a.total>0&&na&&na===norm(b.vendor||b.client));
+ const na=norm(a.vendor||a.client);let nb;
+ return !!(a.date&&a.date===b.date&&Math.abs((+a.total||0)-(+b.total||0))<0.005&&+a.total>0&&na&&(na===(nb=norm(b.vendor||b.client))||(Math.min(na.length,nb.length)>=5&&(na.startsWith(nb)||nb.startsWith(na)))));
 }
 
 /* ---------- scan / edit form ---------- */
