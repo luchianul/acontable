@@ -172,7 +172,7 @@
       const segs = lines.flatMap(l => l.split(/\s[-|•·]\s/)).map(x => x.trim());
       const co = segs.find(l => /(^|\s)(nv|sa|s\.a\.|n\.v\.|bv|srl|sprl|bvba|gmbh|ltd)(\s|$|[.,])/i.test(l) && l.length < 60 && !/\b(rpm|rpr|iban|bic|tva|btw|vat)\b/i.test(l));
       // never the customer ("MR BRATU GABRIEL", "Madame …")
-      const notPerson = l => !/^(mr|mme|m\.|mrs|ms|monsieur|madame|mevrouw|dhr|mevr|de heer|herr|frau)\b/i.test(l);
+      const notPerson = l => !/^-+\s*page\s*\d+/i.test(l) && !/^(mr|mme|m\.|mrs|ms|monsieur|madame|mevrouw|dhr|mevr|de heer|herr|frau)\b/i.test(l);
       vendor = co ? co.replace(/(^|\s)(s\.?a\.?|n\.?v\.?|srl|sprl|bvba|bv)(?=\s|$)/gi, " ").replace(/\s+/g, " ").trim() || co
         : lines.find(l => notPerson(l) && (l.match(/[a-zà-ÿ]/gi) || []).length >= 3 && l.length < 40) || "";
     }

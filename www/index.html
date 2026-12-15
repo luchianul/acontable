@@ -192,6 +192,7 @@ nav.pills a.onlym{display:none}
   <select id="theme" data-ia="theme"><option value="auto" data-i="thAuto">Auto</option><option value="light" data-i="thLight">Light</option><option value="dark" data-i="thDark">Dark</option></select>
  </div>
 </header>
+<div class="docv" id="docView" hidden><div class="dvp"><div class="dvbar"><b id="dvName"></b><button type="button" class="mini" id="dvSave" data-i="docSave">Descarcă</button><button type="button" class="mini" id="dvClose" data-i="close">Închide</button></div><div id="dvBody"></div></div></div>
 <main>
  <div class="upd card" id="upd" hidden><span id="updMsg"></span><button class="pri" id="updBtn" type="button"></button></div>
  <div class="top">
@@ -413,6 +414,14 @@ td.a{white-space:nowrap;text-align:end}
 .chk .ok{color:var(--green);font-weight:600;margin:6px 0}
 #eCheck,#iCheck{display:inline-flex;align-items:center;gap:6px}
 @media(max-width:640px){.chk .cr{grid-template-columns:minmax(0,1fr) auto}.chk .cr>b{grid-column:2;grid-row:1}}
+.docv{position:fixed;inset:0;z-index:200;background:rgba(10,14,24,.55);display:flex;align-items:center;justify-content:center;padding:calc(14px + env(safe-area-inset-top)) 14px 14px}
+.docv[hidden]{display:none}body.dvOn{overflow:hidden}
+.dvp{background:var(--solid,var(--card));border-radius:22px;box-shadow:var(--sh);width:min(1000px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden}
+.dvbar{display:flex;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}.dvbar b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dvBody{overflow:auto;padding:14px;display:flex;flex-direction:column;align-items:center;gap:12px;background:var(--soft)}
+#dvBody canvas,#dvBody img{max-width:100%;background:#fff;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.dvx{background:var(--card);border-radius:14px;padding:18px 22px;width:100%;max-width:640px}
+.mini.doc{background:var(--blue);color:#fff;border-color:transparent}
 tr.hit td{background:light-dark(#f1edff,#2b2446)}
 tr.hit{outline:3px solid var(--violet);outline-offset:-3px;animation:pulse 1s ease-in-out 3}
 @keyframes pulse{50%{outline-color:transparent}}

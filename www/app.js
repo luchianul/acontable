@@ -1,4 +1,15 @@
 {
+/* ---------- original invoice files (PDF, photo, e-invoice), kept on this device only ---------- */
+const DocDB=(()=>{let db;
+ const open=()=>db||(db=new Promise((r,j)=>{const q=indexedDB.open("acontable-docs",1);q.onupgradeneeded=()=>q.result.createObjectStore("d");q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)}));
+ const go=async(m,f)=>{const d=await open();return new Promise((r,j)=>{const q=f(d.transaction("d",m).objectStore("d"));q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)})};
+ return{put:(id,v)=>go("readwrite",s=>s.put(v,id)),get:id=>go("readonly",s=>s.get(id)),keys:()=>go("readonly",s=>s.getAllKeys()),del:id=>go("readwrite",s=>s.delete(id))};
+})();
+const hasDoc=new Set();
+async function keepDoc(id,doc){try{await DocDB.put(id,doc);hasDoc.add(id)}catch(e){}}
+const docBtn=id=>hasDoc.has(id)?`<button type="button" class="mini doc" data-doc="${id}">${esc(t("docBtn"))}</button> `:"";
+let scanDoc=null;
+const badName=v=>/^-+\s*page\s*\d+/i.test(String(v||"").trim());
 const CATS=[
  {id:"office",d:100,v:100},{id:"it",d:100,v:100},{id:"telecom",d:100,v:100,pro:75},{id:"resto",d:69,v:0},
  {id:"recep",d:50,v:0},{id:"gift",d:50,v:100},{id:"car",d:"car",v:50},{id:"travel",d:100,v:100},{id:"hotel",d:100,v:100},
@@ -424,7 +435,7 @@ function suspects(m){
   if(!tot)w.push("chkNoTotal");else if(tot>0&&tot<1)w.push("chkSmall");
   if(tot>0&&vat>tot)w.push("chkVatOver");else if(tot>0&&vat>tot*0.18+0.02)w.push("chkVatHigh");
   if(tot>25000)w.push("chkBig");
-  if(!String(name||"").trim())w.push(m==="exp"?"chkNoVendor":"chkNoClient");
+  if(!String(name||"").trim()||badName(name))w.push(m==="exp"?"chkNoVendor":"chkNoClient");
   else if(m==="exp"&&(PERSON.test(name.trim())||me.some(k=>norm(name).includes(k))))w.push("chkMe");
   if(!x.date)w.push("chkNoDate");else if(x.date>tm)w.push("chkFuture");else if(x.date<"2000-01-01")w.push("chkOld");
   if((x.src==="peppol"||x.src==="pdf")&&!String(x.inv||"").trim())w.push("chkNoInv");
@@ -438,7 +449,7 @@ function chkView(m,open){
  const el=$(m==="exp"?"eChk":"iChk");if(open===false){el.hidden=true;return}
  const S=suspects(m);el.hidden=false;
  el.innerHTML=`<h2><span>${esc(t("chkT"))}</span><button type="button" class="mini" data-chk-close>${esc(t("close"))}</button></h2>`+
-  (S.length?`<p class="note">${esc(t("chkNote",{n:S.length}))}</p>`+S.map(({x,w,name})=>`<div class="cr"><div>${esc(name||"—")} <small>${esc(fmtD(x.date))}${x.inv?" · nr. "+esc(x.inv):""}</small><div class="why">${w.map(k=>`<span>${esc(t(k))}</span>`).join("")}</div></div><b>${eur(+x.total||0)}</b><button type="button" class="mini" data-chk-go="${x.id}">${esc(t("chkGo"))}</button><button type="button" class="mini" data-chk-ok="${x.id}" title="${esc(t("chkOkT"))}">${esc(t("chkOk"))}</button></div>`).join("")
+  (S.length?`<p class="note">${esc(t("chkNote",{n:S.length}))}</p>`+S.map(({x,w,name})=>`<div class="cr"><div>${esc(name||"—")} <small>${esc(fmtD(x.date))}${x.inv?" · nr. "+esc(x.inv):""}</small><div class="why">${w.map(k=>`<span>${esc(t(k))}</span>`).join("")}</div></div><b>${eur(+x.total||0)}</b>${docBtn(x.id)}<button type="button" class="mini" data-chk-go="${x.id}">${esc(t("chkGo"))}</button><button type="button" class="mini" data-chk-ok="${x.id}" title="${esc(t("chkOkT"))}">${esc(t("chkOk"))}</button></div>`).join("")
   :`<p class="ok">✓ ${esc(t("chkAllOk"))}</p>`);
 }
 for(const m of ["exp","inc"]){
@@ -455,6 +466,38 @@ for(const m of ["exp","inc"]){
    pendingHit=x.id;(m==="exp"?expTable:incTable)();hitRow()}
  });
 }
+/* invoice viewer */
+async function pdfInto(box,data){
+ pdfjsLib.GlobalWorkerOptions.workerSrc="vendor/pdf.worker.min.js";
+ const pdf=await pdfjsLib.getDocument({data}).promise,w=Math.min(box.clientWidth||800,1000);
+ for(let i=1;i<=Math.min(pdf.numPages,15);i++){const p=await pdf.getPage(i),v0=p.getViewport({scale:1}),sc=w/v0.width*(window.devicePixelRatio||1),vp=p.getViewport({scale:sc});
+  const c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;c.style.width=w+"px";box.appendChild(c);await p.render({canvasContext:c.getContext("2d"),viewport:vp}).promise}
+}
+const b64bytes=b=>Uint8Array.from(atob(b.replace(/\s+/g,"")),c=>c.charCodeAt(0));
+async function showDoc(id){
+ const d=await DocDB.get(id).catch(()=>null),box=$("dvBody");if(!d)return;
+ $("dvName").textContent=d.name||"";box.innerHTML="";$("docView").hidden=false;document.body.classList.add("dvOn");
+ let file=d.blob||null,fname=d.name||"invoice";
+ try{
+  if(d.type==="application/xml"){
+   const m=d.text.match(/<(?:\w+:)?EmbeddedDocumentBinaryObject[^>]*mimeCode="application\/pdf"[^>]*>([\s\S]*?)<\//i);
+   if(m){const by=b64bytes(m[1]);file=new Blob([by],{type:"application/pdf"});fname=fname.replace(/\.xml$/i,"")+".pdf";await pdfInto(box,by.slice())}
+   else{const u=AcUBL.parse(d.text);file=new Blob([d.text],{type:"application/xml"});
+    box.innerHTML=`<div class="dvx"><h3>${esc(u.supplier.name)}</h3><p class="mute">→ ${esc(u.customer.name)}<br>nr. ${esc(u.inv)} · ${esc(fmtD(u.date))}</p><ul>${u.items.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><p><b>${esc(t("hTotal"))}: ${eur(u.total)}</b> · TVA ${eur(u.vat)}</p></div>`}
+  }else if(/pdf/.test(d.type)){await pdfInto(box,new Uint8Array(await d.blob.arrayBuffer()))}
+  else{const im=document.createElement("img");im.src=URL.createObjectURL(d.blob);box.appendChild(im)}
+ }catch(e){box.innerHTML=`<p class="empty">${esc(t("docBad"))}</p>`}
+ $("dvSave").onclick=async()=>{if(!file)return;
+  if(native()){try{const {Filesystem,Share}=window.Capacitor.Plugins;const data=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(",")[1]);f.readAsDataURL(file)});
+   const w=await Filesystem.writeFile({path:fname,data,directory:"CACHE"});await Share.share({title:fname,url:w.uri,dialogTitle:fname})}catch(e){}return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+}
+const closeDoc=()=>{$("docView").hidden=true;$("dvBody").innerHTML="";document.body.classList.remove("dvOn")};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-doc]");if(b){e.preventDefault();e.stopPropagation();showDoc(+b.dataset.doc)}},true);
+$("dvClose").addEventListener("click",closeDoc);
+$("docView").addEventListener("click",e=>{if(e.target.id==="docView")closeDoc()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("docView").hidden)closeDoc()});
+DocDB.keys().then(k=>{k.forEach(x=>hasDoc.add(x));if(k.length)render()}).catch(()=>{});
 $("dupShow").addEventListener("click",()=>{if(dupOf)showRow(mode,dupOf.id)});
 $("dupAdd").addEventListener("click",()=>saveItem(true));
 function saveItem(force){
@@ -463,14 +506,16 @@ function saveItem(force){
  if(!force&&checkDup()){$("status").textContent=t("stNotSaved");$("dup").scrollIntoView({block:"nearest"});return}
  const L=list();
  if(editing){const i=L.findIndex(x=>x.id===editing);if(i>=0)L[i]={...L[i],...it,u:Date.now()}}
- else L.unshift({...it,id:Date.now(),u:Date.now()});
+ const nid=Date.now(),doc=scanDoc;
+ if(!editing)L.unshift({...it,id:nid,u:Date.now()});
+ if(doc)keepDoc(editing||nid,doc).then(render);
  const m=mode,id=editing;save();clearForm();fillYears();
  $("status").textContent=t(id?"stSaved":m==="exp"?"stAddedExp":"stAddedInc");
  if(id)showRow(m,id);
 }
 $("form").addEventListener("submit",e=>{e.preventDefault();saveItem(false)});
 function clearForm(){
- $("form").reset();$("pro").value=100;editing=null;dupOf=null;$("dup").hidden=true;$("fPaid").value=mode==="exp"?"1":"0";
+ $("form").reset();$("pro").value=100;editing=null;scanDoc=null;dupOf=null;$("dup").hidden=true;$("fPaid").value=mode==="exp"?"1":"0";
  $("dropInner").innerHTML=`<b>${esc(t("drop"))}</b><span class="mute">${esc(t("dropSub"))}</span>`;
  formLabels();preview();
 }
@@ -493,7 +538,7 @@ let sortE={k:"date",d:-1},sortI={k:"date",d:-1};
 const match=(x,q,fields)=>!q||fields.some(f=>norm(x[f]).includes(q));
 function sorter(s){return (a,b)=>{const va=s.k==="total"?+a.total||0:String(a[s.k]||""),vb=s.k==="total"?+b.total||0:String(b[s.k]||"");return(va<vb?-1:va>vb?1:b.id-a.id)*s.d}}
 const sortBtn=(s,k,key,tb)=>`<button type="button" data-sort="${k}" data-t="${tb}">${esc(t(key))}${s.k===k?(s.d<0?" ↓":" ↑"):""}</button>`;
-const acts=(m,id)=>`<td class="a"><button class="mini" data-edit="${m}" data-id="${id}">${esc(t("edit"))}</button> <button class="mini" data-del="${m}" data-id="${id}">${esc(t("del"))}</button></td>`;
+const acts=(m,id)=>`<td class="a">${docBtn(id)}<button class="mini" data-edit="${m}" data-id="${id}">${esc(t("edit"))}</button> <button class="mini" data-del="${m}" data-id="${id}">${esc(t("del"))}</button></td>`;
 function expRows(){
  const q=norm($("eQ").value),c=$("eCat").value,m=$("eMonth").value;
  return st.items.filter(x=>inYear(x.date)&&(!c||x.cat===c)&&(!m||String(x.date).slice(5,7)===m)&&payOk(x,$("eStatus").value)&&match(x,q,["vendor","desc","inv"])).sort(sorter(sortE));
@@ -655,6 +700,8 @@ function fill(v){
 }
 async function scan(file){
  editing=null;formLabels();
+ const isX=/\.xml$/i.test(file.name||"")||/xml/.test(file.type||"");
+ scanDoc=isX?{name:file.name||"invoice.xml",type:"application/xml",text:await file.text()}:{name:file.name||"scan",type:file.type||"application/pdf",blob:file};
  if(/\.xml$/i.test(file.name||"")||/xml/.test(file.type||"")){
   let d;try{d=AcUBL.parse(await file.text())}catch(e){$("status").textContent=t("stXmlBad");return}
   let dir=dirOf(d);
@@ -763,9 +810,12 @@ if(D&&D.mail){
     if(x.xml){const d=docs[k];if(!d)res="badXml";else{dir=dirOf(d);if(!dir)res="notMine";else it=fromUBL(d,dir)}}
     else if(x.pdf){const p=await fromPdf(x);if(!p)res="pdfFail";else{dir=p.dir;it=p.it}}
     if(it){const L=dir==="exp"?st.items:st.income;
-     const old=L.find(y=>isDup(it,y));
-     if(old){res="dup";if(x.xml&&wrongTotal(old,it)){old.total=it.total;old.vat=it.vat;old.src="peppol";if(it.paid&&!isPaid(old)){old.paid=true;old.paidOn=it.paidOn||old.date}old.u=Date.now();res="fixed"}}
-     else{L.unshift({...it,id:Date.now()+Math.floor(Math.random()*1e4),u:Date.now()});dir==="exp"?e++:i++;res=(x.pdf?"pdf":"added")+(dir==="exp"?"Exp":"Inc")}}
+     const doc=x.xml?{name:x.name||"invoice.xml",type:"application/xml",text:x.xml}:x.pdf?{name:x.name||"invoice.pdf",type:"application/pdf",blob:new Blob([Uint8Array.from(atob(x.pdf),c=>c.charCodeAt(0))],{type:"application/pdf"})}:null;
+     const nm=it.vendor||it.client||"",old=L.find(y=>isDup(it,y))||L.find(y=>badName(y.vendor||y.client)&&y.date===it.date&&Math.abs((+y.total||0)-(+it.total||0))<0.005);
+     if(old&&doc&&!hasDoc.has(old.id))await keepDoc(old.id,doc);
+     if(old&&badName(old.vendor||old.client)&&nm&&!badName(nm)){if(dir==="exp")old.vendor=nm;else old.client=nm;old.u=Date.now();res="fixed"}
+     else if(old){res="dup";if(x.xml&&wrongTotal(old,it)){old.total=it.total;old.vat=it.vat;old.src="peppol";if(it.paid&&!isPaid(old)){old.paid=true;old.paidOn=it.paidOn||old.date}old.u=Date.now();res="fixed"}}
+     else{const nid=Date.now()+Math.floor(Math.random()*1e4);L.unshift({...it,id:nid,u:Date.now()});if(doc)await keepDoc(nid,doc);dir==="exp"?e++:i++;res=(x.pdf?"pdf":"added")+(dir==="exp"?"Exp":"Inc")}}
    }catch(err){res=x.pdf?"pdfFail":"badXml"}
    rep.push({date:x.date,subject:x.subject||x.name||"",r:res});
   }
