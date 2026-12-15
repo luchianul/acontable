@@ -176,8 +176,7 @@ function route(){
  for(const v of VIEWS)$("v-"+v).hidden=v!==view;
  $("meSide").classList.toggle("on",view==="settings");
  for(const a of document.querySelectorAll("nav.pills a"))a.classList.toggle("on",a.dataset.v===view||(a.dataset.v==="more"&&["plati","tax","soc","priv","settings"].includes(view)));
- $("title").classList.toggle("home",view==="home");$("finTitle").hidden=view!=="home";
- if(view==="home")$("finTitle").textContent=t("finTitle",{y:st.set.year==="all"?t("allYears").toLowerCase():st.set.year});
+ $("title").classList.toggle("home",view==="home");
  if(view==="home"){const h=new Date().getHours();$("title").textContent=t(h<12?"gm":h<18?"ga":"ge")+" 👋";$("sub").textContent=st.set.company?t("greetSubCo",{c:st.set.company,y:st.set.year==="all"?t("allYears").toLowerCase():st.set.year}):t("greetSub",{y:st.set.year==="all"?t("allYears").toLowerCase():st.set.year});$("sub").hidden=false}
  else{$("title").textContent=t($("v-"+view).dataset.title);$("sub").hidden=true}
  $("year").hidden=["scan","settings","plati","tax","soc","priv","more"].includes(view);

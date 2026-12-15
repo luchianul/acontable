@@ -64,6 +64,9 @@
       }
       UI.info(t("uDl", { v: ver }));
       // reuse a copy already downloaded; a broken one is deleted first (otherwise the same version can't be downloaded again)
+      // the updater only accepts a download whose SHA-256 it can check; GitHub lists it with each release file
+      const sum = String(web.digest || "").replace(/^sha256:/, "");
+      if (!sum) throw new Error("no checksum for " + web.name);
       let bundle = null;
       try {
         const { bundles } = await U.list();
@@ -77,10 +80,10 @@
         for (const b of bundles || []) if (b.version !== ver && b.id !== cur.id && b.id !== "builtin" && newer(V, b.version)) { try { await U.delete({ id: b.id }); } catch (e) {} }
       } catch (e) {}
       if (!bundle) {
-        try { bundle = await U.download({ url: web.browser_download_url, version: ver }); }
+        try { bundle = await U.download({ url: web.browser_download_url, version: ver, checksum: sum }); }
         catch (e) {                         // one more try, after removing any half-finished copy
           try { const { bundles } = await U.list(); for (const b of bundles || []) if (b.version === ver) await U.delete({ id: b.id }); } catch (x) {}
-          bundle = await U.download({ url: web.browser_download_url, version: ver });
+          bundle = await U.download({ url: web.browser_download_url, version: ver, checksum: sum });
         }
       }
       await U.next({ id: bundle.id });     // used automatically at the next start
