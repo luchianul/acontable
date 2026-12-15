@@ -119,6 +119,17 @@ $("avReset").addEventListener("click",()=>{delete st.set.avatar;delete st.set.av
  });
  $("bgfx").innerHTML=`<svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs>${defs}<filter id="bl" filterUnits="userSpaceOnUse" x="-300" y="-300" width="2200" height="1600"><feGaussianBlur stdDeviation="26"/></filter><filter id="bs" filterUnits="userSpaceOnUse" x="-300" y="-300" width="2200" height="1600"><feGaussianBlur stdDeviation="7"/></filter></defs>${g}</svg>`;
 })();
+/* clock on Home (big screens): "desk" = like a desktop widget, "cal" = calendar page; this device only */
+function clockTick(){const el=$("clock");if(!el)return;let k="desk";try{k=localStorage.getItem("acontable.clock")||"desk"}catch(e){}
+ if(k==="none"||view!=="home"){el.innerHTML="";return}
+ const d=new Date(),L=I18N.locale,mo=d.toLocaleDateString(L,{month:"long"}),wd=d.toLocaleDateString(L,{weekday:"long"}),cap=x=>x.charAt(0).toUpperCase()+x.slice(1);
+ const tm=d.toLocaleTimeString(L,{hour:"2-digit",minute:"2-digit"});
+ el.innerHTML=k==="cal"
+  ?`<div class="ck3"><div class="pg"><b>${esc(d.toLocaleDateString(L,{month:"short"}).replace(".","").toUpperCase())}</b><strong>${d.getDate()}</strong><small>${esc(wd)}</small></div><div><div class="tt">${esc(tm)}</div><div class="yy">${d.getFullYear()}</div></div></div>`
+  :`<div class="ck1"><span class="m">${esc(mo.toUpperCase())}</span><span class="d">${d.getDate()}</span><span class="w">${esc(cap(wd))}</span><span class="t">${esc(tm)}</span></div>`}
+setInterval(clockTick,10000);
+try{$("clockSel").value=localStorage.getItem("acontable.clock")||"desk"}catch(e){}
+$("clockSel").addEventListener("change",e=>{try{localStorage.setItem("acontable.clock",e.target.value)}catch(x){}clockTick()});
 /* colour theme: this device only */
 const PALS=[["blue", "#4f7cff", "#9b7bff", "#e6eaf2"], ["violet", "#8b5cf6", "#c084fc", "#efeafb"], ["green", "#16a34a", "#4ade80", "#e8f3ec"], ["orange", "#f97316", "#fb923c", "#fbefe6"], ["pink", "#e11d74", "#f472b6", "#fbe8f0"], ["teal", "#0d9488", "#2dd4bf", "#e2f3f1"], ["gold", "#c2780a", "#f59e0b", "#f8efe1"], ["steel", "#2f6aa8", "#7aa2c9", "#e8edf3"], ["champagne", "#b8860b", "#e0b354", "#f4ebdd"], ["neon-cyan", "#22d3ee", "#0ea5e9", "#0e1828"], ["neon-purple", "#a855f7", "#7c3aed", "#150e29"], ["neon-orange", "#f59e0b", "#f97316", "#111113"], ["night-gold", "#f5b301", "#ffd25a", "#100f0d"], ["night-green", "#22c55e", "#4ade80", "#0b1710"], ["night-orange", "#ff6a00", "#ff9a3d", "#18191c"]];
 function palView(){const cur=document.documentElement.dataset.palette||"blue";
@@ -165,6 +176,8 @@ function route(){
  for(const v of VIEWS)$("v-"+v).hidden=v!==view;
  $("meSide").classList.toggle("on",view==="settings");
  for(const a of document.querySelectorAll("nav.pills a"))a.classList.toggle("on",a.dataset.v===view||(a.dataset.v==="more"&&["plati","tax","soc","priv","settings"].includes(view)));
+ $("title").classList.toggle("home",view==="home");$("finTitle").hidden=view!=="home";
+ if(view==="home")$("finTitle").textContent=t("finTitle",{y:st.set.year==="all"?t("allYears").toLowerCase():st.set.year});
  if(view==="home"){const h=new Date().getHours();$("title").textContent=t(h<12?"gm":h<18?"ga":"ge")+" 👋";$("sub").textContent=st.set.company?t("greetSubCo",{c:st.set.company,y:st.set.year==="all"?t("allYears").toLowerCase():st.set.year}):t("greetSub",{y:st.set.year==="all"?t("allYears").toLowerCase():st.set.year});$("sub").hidden=false}
  else{$("title").textContent=t($("v-"+view).dataset.title);$("sub").hidden=true}
  $("year").hidden=["scan","settings","plati","tax","soc","priv","more"].includes(view);
@@ -203,7 +216,7 @@ function oweCards(){
 $("oweIn").addEventListener("click",()=>{$("iStatus").value="unpaid"});
 $("oweOut").addEventListener("click",()=>{$("eStatus").value="unpaid"});
 function home(){
- oweCards();requestAnimationFrame(fitOrbit);
+ oweCards();clockTick();requestAnimationFrame(fitOrbit);
  const E=st.items.filter(x=>inYear(x.date)),I=st.income.filter(x=>inYear(x.date));
  let paid=0,ded=0,vb=0,vpaid=0;for(const x of E){const r=calc(x);paid+=+x.total||0;ded+=r.dedAmt;vb+=r.vatBack;vpaid+=Math.min(+x.vat||0,+x.total||0)}
  const inc=I.reduce((a,x)=>a+net(x),0),col=I.reduce((a,x)=>a+(+x.vat||0),0);

@@ -34,6 +34,12 @@ input:focus,select:focus{border-color:var(--violet);outline:none}
 .card.lift:hover{transform:translateY(-3px)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .mute{color:var(--mute)}.small{font-size:14px}
+@font-face{font-family:"Great Vibes";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/great-vibes-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Great Vibes";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/great-vibes-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Oswald";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/oswald-latin-ext-500-normal.woff2) format("woff2");unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Oswald";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/oswald-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Oswald";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/oswald-latin-ext-700-normal.woff2) format("woff2");unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Oswald";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/oswald-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 [hidden]{display:none!important}
 /* ---- floating look: one flat ground, white cards lifted by soft light + shadow ---- */
 :root{--bg:light-dark(#e6eaf2,#1b1f28);--card:light-dark(#fff,#252a36);--solid:light-dark(#fff,#252a36);--soft:light-dark(#eef1f6,#20242e);
@@ -64,6 +70,7 @@ body{background:radial-gradient(ellipse 1500px 520px at 75% 108%,transparent 57%
 .pal{min-height:0;padding:10px;border-radius:16px;display:grid;gap:8px;text-align:start;font-weight:600;font-size:13px;color:var(--ink);background:var(--bg);box-shadow:var(--shs);border:2px solid transparent}
 .pal i{display:block;height:54px;border-radius:10px;position:relative;overflow:hidden}.pal i b{position:absolute;left:8px;bottom:8px;width:44%;height:10px;border-radius:5px}.pal i em{position:absolute;right:8px;top:8px;width:18px;height:18px;border-radius:50%}
 .pal.on{border-color:var(--blue)}
+.clockset{display:grid;gap:6px;margin-top:16px;max-width:320px}
 .card{-webkit-backdrop-filter:none;backdrop-filter:none;border:0}
 .sec,.pnav button{background:var(--bg);box-shadow:var(--shs)}
 input,select{box-shadow:inset 2px 2px 5px var(--nd),inset -2px -2px 5px var(--nl)}
@@ -188,7 +195,7 @@ nav.pills a.onlym{display:none}
 <main>
  <div class="upd card" id="upd" hidden><span id="updMsg"></span><button class="pri" id="updBtn" type="button"></button></div>
  <div class="top">
-  <div><h1 id="title">Home</h1><p id="sub" hidden></p></div>
+  <div><h1 id="title">Home</h1><p id="sub" hidden></p><h1 id="finTitle" hidden></h1></div>
  </div>
 
 <style>
@@ -203,7 +210,19 @@ nav.pills a.onlym{display:none}
 .kpi .ico{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:#fff;flex:none}
 .spark{width:100%;height:52px;margin-top:10px;display:block;overflow:visible}
 .kpi.big .spark{height:64px}
-.orb-c,.orb-me,.themeb{display:none}
+.orb-c,.orb-me,.themeb,.orb-clock,#finTitle{display:none}
+/* clock in the empty top-right corner of Home (big PC screens) */
+.ck1{position:relative;width:220px;height:200px;color:var(--ink)}
+.ck1 .m{position:absolute;left:0;top:18px;transform:rotate(-90deg) translateX(-100%);transform-origin:left top;font:500 13px Oswald,sans-serif;letter-spacing:.35em;white-space:nowrap}
+.ck1 .d{position:absolute;left:28px;top:-10px;font:700 128px/1 Oswald,Impact,sans-serif;letter-spacing:-4px}
+.ck1 .w{position:absolute;left:6px;top:86px;font:56px/1 "Great Vibes",cursive;color:var(--blue);transform:rotate(-8deg);white-space:nowrap;text-shadow:0 2px 8px rgba(0,0,0,.25)}
+.ck1 .t{position:absolute;left:44px;top:134px;font:700 30px Oswald,sans-serif;letter-spacing:.02em}
+.ck3{display:flex;align-items:center;gap:16px}
+.ck3 .pg{width:96px;border-radius:18px;overflow:hidden;background:var(--card);text-align:center;box-shadow:var(--sh)}
+.ck3 .pg b{display:block;background:var(--grad);color:#fff;font-size:12px;letter-spacing:.12em;padding:6px 0;font-weight:800}
+.ck3 .pg strong{display:block;font-size:46px;line-height:1.05;font-weight:800;padding-top:4px;color:var(--ink)}
+.ck3 .pg small{display:block;font-size:12px;color:var(--mute);padding-bottom:8px}
+.ck3 .tt{font-size:40px;font-weight:800;letter-spacing:-1px;color:var(--ink)}.ck3 .yy{color:var(--mute)}
 .prof{display:flex;flex-wrap:wrap;gap:20px;align-items:center}
 .profPic{width:140px;height:140px;border-radius:50%;flex:none;background:var(--bg);box-shadow:var(--shin);display:grid;place-items:end center;overflow:hidden}
 .profPic img{width:100%;height:auto;display:block}.profPic.photo img{width:100%;height:100%;object-fit:cover}
@@ -220,6 +239,9 @@ nav.pills a.onlym{display:none}
  .kpis .spark,.kpis .kpi.big .spark{height:30px;margin-top:4px}
  .kpis .o1{left:7%;top:0}.kpis .o2{left:0;top:28%}.kpis .o3{left:71%;top:28%}.kpis .o4{left:7%;top:56%}.kpis .o5{left:63%;top:56%}.kpis .o6{left:31.5%;top:79%}
  .orb-c{display:block;position:absolute;left:21%;top:2%;width:51%;aspect-ratio:1;border-radius:50%;background:var(--bg);box-shadow:inset 14px 14px 30px var(--nd),inset -14px -14px 30px var(--nl)}
+ .orb-clock{display:block;position:absolute;left:73%;top:-3%;width:27%;z-index:1}
+ .orb-clock:empty{display:none}
+ #sub{display:none}#title.home{display:none}#finTitle:not([hidden]){display:block}
  .orb-me{display:block;position:absolute;left:28.5%;top:23%;width:37%;height:46.3%;object-fit:contain;object-position:50% 100%;user-select:none}
 }
 .badge{display:inline-flex;align-items:center;gap:3px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--soft);color:var(--mute)}
@@ -267,7 +289,8 @@ nav.pills a.onlym{display:none}
 </style>
 <section id="v-home" data-title="tHome">
  <div class="kpis">
-  <div class="orb-c" aria-hidden="true"></div><img class="orb-me" src="img/me-big.webp" alt="" draggable="false">
+  <div class="orb-c" aria-hidden="true"></div>
+  <div class="orb-clock" id="clock" aria-hidden="true"></div><img class="orb-me" src="img/me-big.webp" alt="" draggable="false">
   <div class="card kpi lift big inc o1"><div class="kh"><span data-i="kInc"></span><i class="ico g1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19l5-6 4 3 7-9"/></svg></i></div><strong id="kInc">€0</strong><div class="kf"><b class="badge" id="b_inc" hidden></b><small id="kIncN"></small></div><svg class="spark" id="s_inc" aria-hidden="true"></svg></div>
   <div class="card kpi lift big ded o2"><div class="kh"><span data-i="kDed"></span><i class="ico g2"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"/></svg></i></div><strong id="kDed">€0</strong><div class="kf"><b class="badge" id="b_ded" hidden></b><small data-i="kDedS"></small></div><svg class="spark" id="s_ded" aria-hidden="true"></svg></div>
   <div class="card kpi lift big o4"><div class="kh"><span data-i="kProf"></span><i class="ico g3"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M17 7.5C17 5.6 14.8 4.5 12 4.5S7 5.6 7 7.7c0 4.6 10 2.4 10 7.3 0 2.2-2.2 3.5-5 3.5s-5-1.2-5-3.2"/></svg></i></div><strong id="kProf">€0</strong><div class="kf"><b class="badge" id="b_prof" hidden></b><small data-i="kProfS"></small></div><svg class="spark" id="s_prof" aria-hidden="true"></svg></div>
@@ -603,6 +626,7 @@ button.chip{border:0;min-height:30px;cursor:pointer;font:inherit;font-size:13px;
   <h2 data-i="palT"></h2>
   <p class="note" data-i="palNote"></p>
   <div class="pals" id="pals"></div>
+  <label class="clockset"><span data-i="clockL"></span><select id="clockSel"><option value="desk" data-i="clockDesk"></option><option value="cal" data-i="clockCal"></option><option value="none" data-i="clockNone"></option></select></label>
  </div>
  <div class="card" id="profCard">
   <h2 data-i="profT"></h2>
