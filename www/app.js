@@ -656,6 +656,9 @@ function fromUBL(d,dir){
  const c=CATS.find(x=>x.id===cat)||CATS[0];
  return{...base,vendor:d.supplier.name,cat,pro:String(c.pro||100)};
 }
+// the same invoice is already in the list with a total that the e-invoice says is wrong: from an e-invoice before
+// (old reading mistake), or plainly impossible (under €1, or less than its own VAT) — your own edits are left alone
+const wrongTotal=(old,it)=>Math.abs((+old.total||0)-(+it.total))>0.01&&(old.src==="peppol"||(+old.total||0)<1||(+old.vat||0)>(+old.total||0));
 function importDocs(docs){
  if(!myId()){const g=AcUBL.guessMyId(docs);if(g){st.set.myVat="BE0"+g.padStart(9,"0");st.setU=Date.now();loadSettings()}}
  let e=0,i=0,skip=0,unk=0,fixed=0;
@@ -664,7 +667,7 @@ function importDocs(docs){
   const it=fromUBL(d,dir),L=dir==="exp"?st.items:st.income;
   const old=L.find(x=>isDup(it,x));
   if(old){ // already there: if it came from an e-invoice with a wrong total (an old reading mistake), correct it
-   if(old.src==="peppol"&&Math.abs((+old.total||0)-(+it.total))>0.01){old.total=it.total;old.vat=it.vat;if(it.paid&&!isPaid(old)){old.paid=true;old.paidOn=it.paidOn||old.date}old.u=Date.now();fixed++}
+   if(wrongTotal(old,it)){old.total=it.total;old.vat=it.vat;old.src="peppol";if(it.paid&&!isPaid(old)){old.paid=true;old.paidOn=it.paidOn||old.date}old.u=Date.now();fixed++}
    skip++;continue}
   L.unshift({...it,id:Date.now()+Math.floor(Math.random()*1000),u:Date.now()});dir==="exp"?e++:i++;
  }
@@ -720,7 +723,7 @@ if(D&&D.mail){
     else if(x.pdf){const p=await fromPdf(x);if(!p)res="pdfFail";else{dir=p.dir;it=p.it}}
     if(it){const L=dir==="exp"?st.items:st.income;
      const old=L.find(y=>isDup(it,y));
-     if(old){res="dup";if(x.xml&&old.src==="peppol"&&Math.abs((+old.total||0)-(+it.total))>0.01){old.total=it.total;old.vat=it.vat;if(it.paid&&!isPaid(old)){old.paid=true;old.paidOn=it.paidOn||old.date}old.u=Date.now();res="fixed"}}
+     if(old){res="dup";if(x.xml&&wrongTotal(old,it)){old.total=it.total;old.vat=it.vat;old.src="peppol";if(it.paid&&!isPaid(old)){old.paid=true;old.paidOn=it.paidOn||old.date}old.u=Date.now();res="fixed"}}
      else{L.unshift({...it,id:Date.now()+Math.floor(Math.random()*1e4),u:Date.now()});dir==="exp"?e++:i++;res=(x.pdf?"pdf":"added")+(dir==="exp"?"Exp":"Inc")}}
    }catch(err){res=x.pdf?"pdfFail":"badXml"}
    rep.push({date:x.date,subject:x.subject||x.name||"",r:res});
