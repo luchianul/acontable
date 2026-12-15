@@ -103,10 +103,16 @@ aside .ver{margin-top:auto;font-size:13px;color:var(--mute);padding:0 12px}
 @media(min-width:861px){
  aside.side>.in.card{background:transparent;box-shadow:none;padding:16px 8px 8px}
  nav.pills{gap:14px}
- nav.pills a{border-radius:99px;padding:0 18px;background:var(--bg);box-shadow:var(--shs)}
+ nav.pills a{border-radius:99px;padding:0 8px 0 20px;min-height:52px;background:var(--bg);box-shadow:var(--shs)}
+ /* like the Settings button: the name on the left, the icon in a round well on the right */
+ nav.pills a>span{order:1;flex:1;line-height:1.2}
+ nav.pills a>.nb{order:2;margin:0}
+ nav.pills a>svg{order:3;flex:none;width:36px;height:36px;padding:9px;box-sizing:border-box;border-radius:50%;color:var(--blue);box-shadow:var(--shin)}
+ nav.pills a.on>svg{color:#fff;box-shadow:inset 2px 2px 5px rgba(0,0,0,.2),inset -2px -2px 5px rgba(255,255,255,.2)}
+ nav.pills a:hover>svg{transform:scale(1.06)}
  nav.pills a:hover{background:var(--bg);color:var(--ink)}
  nav.pills a.on{background:var(--grad);color:#fff;box-shadow:inset 3px 3px 8px rgba(0,0,0,.18),inset -3px -3px 8px rgba(255,255,255,.2),var(--shs)}
- .tright select{border-radius:99px;background:var(--bg);box-shadow:var(--shs);border:0;padding:0 14px}
+ .tright select{border-radius:99px;background:var(--bg);box-shadow:var(--shs);border:0;padding:0 18px;-webkit-appearance:none;appearance:none;background-image:none;text-align:center;cursor:pointer}
 }
 aside .me{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:0 10px 0 20px;border-radius:99px;text-decoration:none;font-weight:600;color:var(--mute);background:var(--bg);flex:none;
  box-shadow:var(--sh);transition:box-shadow .2s,color .2s}
@@ -146,7 +152,7 @@ nav.pills a.onlym{display:none}
  .topbar .brand{display:flex}.topbar .brand b{display:none}
  .tright select{background:var(--soft);box-shadow:none}
  #theme{display:none}.themeb{display:grid!important;place-items:center;width:40px;min-height:40px;padding:0;border-radius:50%;background:var(--soft);box-shadow:var(--shin);font-size:18px;color:var(--ink)}
- .tright select{max-width:96px}
+ .tright select{max-width:96px;-webkit-appearance:none;appearance:none;text-align:center}
  main{padding-top:14px}
 }
 </style>
