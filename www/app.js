@@ -67,12 +67,21 @@ $("theme").addEventListener("change",e=>setTheme(e.target.value));
 $("themeBtn").addEventListener("click",()=>setTheme({auto:"light",light:"dark",dark:"auto"}[$("theme").value]||"auto"));
 $("themeBtn").textContent={auto:"◐",light:"☀",dark:"☾"}[$("theme").value]||"◐";
 /* your company name and picture (synced to your other devices) */
+// a cut-out is cropped to the person (empty transparent edges removed), so every picture fills the same space
+function trimCut(c){const w=c.width,h=c.height,px=c.getContext("2d").getImageData(0,0,w,h).data;let x0=w,y0=h,x1=-1,y1=-1;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(px[(y*w+x)*4+3]>16){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+ if(x1<0)return c.toDataURL("image/webp",0.86);const o=document.createElement("canvas");o.width=x1-x0+1;o.height=y1-y0+1;
+ o.getContext("2d").drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);let u=o.toDataURL("image/webp",0.86);if(!u.startsWith("data:image/webp"))u=o.toDataURL("image/png");return u}
+// pictures added before this existed: crop them once
+async function trimOld(){if(!st.set.avatar||!st.set.avatarCut||st.set.avatarTrim)return;try{const im=new Image();im.src=st.set.avatar;await im.decode();
+ const c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext("2d").drawImage(im,0,0);
+ st.set.avatar=trimCut(c);st.set.avatarTrim=1;st.setU=Date.now();save();applyProfile()}catch(e){}}
 function applyProfile(){
  const a=st.set.avatar||"",photo=!!a&&!st.set.avatarCut;
  for(const im of document.querySelectorAll(".orb-me,#profImg"))im.src=a||"img/me-big.webp";
  $("meHeadImg").src=a||"img/me-head.webp";$("meHeadImg").style.objectFit=a?"cover":"";
  document.querySelector(".orb-me").classList.toggle("photo",photo);$("profPic").classList.toggle("photo",photo);
- $("avReset").hidden=!a;$("coSide").textContent=st.set.company||"";
+ $("avReset").hidden=!a;$("coSide").textContent=st.set.company||"";trimOld();
 }
 $("company").addEventListener("input",()=>{$("coSide").textContent=$("company").value.trim()});
 $("avFile").addEventListener("change",async e=>{
@@ -85,9 +94,9 @@ $("avFile").addEventListener("change",async e=>{
   for(let x=0;x<w;x+=Math.max(1,w>>5)){n+=2;if(at(x,0)<20)clear++;if(at(x,Math.min(h-1,4))<20)clear++}
   for(let y=0;y<h;y+=Math.max(1,h>>5)){n+=2;if(at(0,y)<20)clear++;if(at(w-1,y)<20)clear++}
   const cut=clear/n>0.6;
-  let url=c.toDataURL("image/webp",0.86);if(!url.startsWith("data:image/webp"))url=c.toDataURL(cut?"image/png":"image/jpeg",0.86);
+  let url=cut?trimCut(c):c.toDataURL("image/webp",0.86);if(!url.startsWith("data:image/webp"))url=c.toDataURL(cut?"image/png":"image/jpeg",0.86);
   if(url.length>900000)throw new Error("big");
-  st.set.avatar=url;st.set.avatarCut=cut;st.setU=Date.now();save();applyProfile();
+  st.set.avatar=url;st.set.avatarCut=cut;st.set.avatarTrim=1;st.setU=Date.now();save();applyProfile();
   msg.textContent=t(cut?"avOkCut":"avOkPhoto")+(Math.min(bm.width,bm.height)<400?" "+t("avSmall"):"");
  }catch(err){msg.textContent=t("avBad")}
 });
