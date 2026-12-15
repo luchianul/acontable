@@ -406,6 +406,13 @@ th button{min-height:0;padding:0;background:none;color:inherit;font:inherit;font
 td.n,th.n{text-align:end;white-space:nowrap}
 td.a{white-space:nowrap;text-align:end}
 .mini{min-height:34px;padding:0 12px;background:var(--soft);color:var(--ink);font-size:14px;border-radius:10px}
+.chk{margin-bottom:16px}.chk h2{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.chk .cr{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.chk .cr small{display:block;color:var(--mute)}.chk .cr .why{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.chk .cr .why span{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:light-dark(#ffe8ee,#3a1426);color:light-dark(#c93c66,#ff8fb0)}
+.chk .ok{color:var(--green);font-weight:600;margin:6px 0}
+#eCheck,#iCheck{display:inline-flex;align-items:center;gap:6px}
+@media(max-width:640px){.chk .cr{grid-template-columns:minmax(0,1fr) auto}.chk .cr>b{grid-column:2;grid-row:1}}
 tr.hit td{background:light-dark(#f1edff,#2b2446)}
 tr.hit{outline:3px solid var(--violet);outline-offset:-3px;animation:pulse 1s ease-in-out 3}
 @keyframes pulse{50%{outline-color:transparent}}
@@ -437,8 +444,10 @@ button.chip{border:0;min-height:30px;cursor:pointer;font:inherit;font-size:13px;
   <select id="eCat" data-ia="cat"></select>
   <select id="eMonth" data-ia="allMonths"></select>
   <select id="eStatus" data-ia="fStatus"></select>
+  <button type="button" class="sec" id="eCheck"><span data-i="chkBtn"></span><b class="nb" id="eChkN" hidden></b></button>
   <a class="pri btn" href="#scan" id="eNew" data-i="plusExp"></a>
  </div>
+ <div class="card chk" id="eChk" hidden></div>
  <div class="sum"><div class="card"><span data-i="sPaid"></span><strong id="eSpent">€0</strong></div><div class="card"><span data-i="sDed"></span><strong id="eDed">€0</strong></div><div class="card"><span data-i="sVatBack"></span><strong id="eVat">€0</strong></div><div class="card"><span data-i="sBills"></span><strong id="eN">0</strong></div></div>
  <div class="card tablecard"><div id="eTable"></div></div>
  <div class="row" style="margin-top:14px"><button class="sec" id="csv" type="button" data-i="csv"></button><button class="sec" id="copy" type="button" data-i="copy"></button></div>
@@ -450,8 +459,10 @@ button.chip{border:0;min-height:30px;cursor:pointer;font:inherit;font-size:13px;
   <input type="search" id="iQ" data-ip="searchI" data-ia="searchI">
   <select id="iMonth" data-ia="allMonths"></select>
   <select id="iStatus" data-ia="fStatus"></select>
+  <button type="button" class="sec" id="iCheck"><span data-i="chkBtn"></span><b class="nb" id="iChkN" hidden></b></button>
   <a class="pri btn" href="#scan" id="iNew" data-i="plusInc"></a>
  </div>
+ <div class="card chk" id="iChk" hidden></div>
  <div class="sum"><div class="card"><span data-i="sNet"></span><strong id="iNet">€0</strong></div><div class="card"><span data-i="sCol"></span><strong id="iVat">€0</strong></div><div class="card"><span data-i="sInv"></span><strong id="iN">0</strong></div></div>
  <div class="card tablecard"><div id="iTable"></div></div>
  <p class="status" id="iStatus" role="status"></p>

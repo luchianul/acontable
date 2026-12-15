@@ -183,7 +183,7 @@ function route(){
  render();window.scrollTo(0,0);
 }
 addEventListener("hashchange",route);
-function render(){badges();if(view==="home")home();if(view==="expenses")expTable();if(view==="income")incTable();if(view==="settings"){rulesTable();palView()}if(view==="plati"){platiView();platiPull()}if(view==="tax")taxView();if(view==="soc")socView();if(view==="priv")privView()}
+function render(){badges();chkBadges();if(view==="home")home();if(view==="expenses")expTable();if(view==="income")incTable();if(view==="settings"){rulesTable();palView()}if(view==="plati"){platiView();platiPull()}if(view==="tax")taxView();if(view==="soc")socView();if(view==="priv")privView()}
 
 /* ---------- home ---------- */
 const PAL=[["#8fb0ff","#4f7cff","#3557c7"],["#cdbcff","#9b7bff","#6f50d6"],["#8be3f7","#38bdf8","#1d8fc0"],["#ffadc8","#ff5c8a","#c93c66"],["#8ef0c9","#22c38e","#178f67"],["#ffdc95","#fbbf24","#c48f0f"],["#d5dbe7","#94a3b8","#64748b"]];
@@ -413,6 +413,47 @@ function hitRow(){
  if(!pendingHit)return;const id=pendingHit;pendingHit=null;
  const tr=document.querySelector(`tr[data-id="${id}"]`);
  if(!tr)return;tr.scrollIntoView({block:"center"});tr.classList.add("hit");
+}
+/* ---------- data check: rows that look wrong ---------- */
+const PERSON=/^(mr|mme|m\.|mrs|ms|monsieur|madame|mevrouw|dhr|mevr|de heer)\b/i;
+function suspects(m){
+ const L=m==="exp"?st.items:st.income,me=[norm(st.set.company)].filter(x=>x.length>3),tm=addDays(today(),2),out=[];
+ for(const x of L){
+  if(x.ok||x.src==="social")continue;
+  const tot=+x.total||0,vat=+x.vat||0,name=m==="exp"?x.vendor:x.client,w=[];
+  if(!tot)w.push("chkNoTotal");else if(tot>0&&tot<1)w.push("chkSmall");
+  if(tot>0&&vat>tot)w.push("chkVatOver");else if(tot>0&&vat>tot*0.18+0.02)w.push("chkVatHigh");
+  if(tot>25000)w.push("chkBig");
+  if(!String(name||"").trim())w.push(m==="exp"?"chkNoVendor":"chkNoClient");
+  else if(m==="exp"&&(PERSON.test(name.trim())||me.some(k=>norm(name).includes(k))))w.push("chkMe");
+  if(!x.date)w.push("chkNoDate");else if(x.date>tm)w.push("chkFuture");else if(x.date<"2000-01-01")w.push("chkOld");
+  if((x.src==="peppol"||x.src==="pdf")&&!String(x.inv||"").trim())w.push("chkNoInv");
+  if(L.some(y=>y.id!==x.id&&isDup(x,y)))w.push("chkDup");
+  if(w.length)out.push({x,w,name});
+ }
+ return out.sort((a,b)=>String(b.x.date).localeCompare(String(a.x.date)));
+}
+function chkBadges(){for(const m of ["exp","inc"]){const n=suspects(m).length,b=$(m==="exp"?"eChkN":"iChkN");b.hidden=!n;b.textContent=n}}
+function chkView(m,open){
+ const el=$(m==="exp"?"eChk":"iChk");if(open===false){el.hidden=true;return}
+ const S=suspects(m);el.hidden=false;
+ el.innerHTML=`<h2><span>${esc(t("chkT"))}</span><button type="button" class="mini" data-chk-close>${esc(t("close"))}</button></h2>`+
+  (S.length?`<p class="note">${esc(t("chkNote",{n:S.length}))}</p>`+S.map(({x,w,name})=>`<div class="cr"><div>${esc(name||"—")} <small>${esc(fmtD(x.date))}${x.inv?" · nr. "+esc(x.inv):""}</small><div class="why">${w.map(k=>`<span>${esc(t(k))}</span>`).join("")}</div></div><b>${eur(+x.total||0)}</b><button type="button" class="mini" data-chk-go="${x.id}">${esc(t("chkGo"))}</button><button type="button" class="mini" data-chk-ok="${x.id}" title="${esc(t("chkOkT"))}">${esc(t("chkOk"))}</button></div>`).join("")
+  :`<p class="ok">✓ ${esc(t("chkAllOk"))}</p>`);
+}
+for(const m of ["exp","inc"]){
+ const el=$(m==="exp"?"eChk":"iChk"),L=()=>m==="exp"?st.items:st.income;
+ $(m==="exp"?"eCheck":"iCheck").addEventListener("click",()=>chkView(m,el.hidden));
+ el.addEventListener("click",e=>{
+  if(e.target.closest("[data-chk-close]"))return chkView(m,false);
+  const g=e.target.closest("[data-chk-go]"),o=e.target.closest("[data-chk-ok]");
+  if(o){const x=L().find(y=>y.id===+o.dataset.chkOk);if(x){x.ok=1;x.u=Date.now();save();chkBadges();chkView(m,true)}return}
+  if(g){const x=L().find(y=>y.id===+g.dataset.chkGo);if(!x)return;
+   // make sure the row is visible: its year, no filters
+   const y=String(x.date||"").slice(0,4);if(y&&st.set.year!=="all"&&st.set.year!==y){st.set.year=y;saveRaw();fillYears()}
+   for(const id of (m==="exp"?["eQ","eCat","eMonth","eStatus"]:["iQ","iMonth","iStatus"]))$(id).value="";
+   pendingHit=x.id;(m==="exp"?expTable:incTable)();hitRow()}
+ });
 }
 $("dupShow").addEventListener("click",()=>{if(dupOf)showRow(mode,dupOf.id)});
 $("dupAdd").addEventListener("click",()=>saveItem(true));
