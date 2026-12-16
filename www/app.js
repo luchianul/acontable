@@ -206,7 +206,7 @@ const PAL=[["#8fb0ff","#4f7cff","#3557c7"],["#cdbcff","#9b7bff","#6f50d6"],["#8b
 /* Belgian personal income tax on your own profit, as a single person (no partner, no children):
    federal brackets − the tax-free allowance (at 25%), plus the municipal surcharge. Indexed amounts:
    income 2025 (tax year 2026) and income 2026 (tax year 2027). */
-const PIT={2025:{b:[16320,28800,49840],free:10910},2026:{b:[16720,29510,51070],free:11180}};
+const PIT={2025:{b:[16320,28800,49840],free:10910},2026:{b:[16720,29510,51070],free:11550}};
 function pitEst(profit,y){
  const P=PIT[y]||PIT[Math.max(...Object.keys(PIT).map(Number))],[a,b,c]=P.b,x=Math.max(0,profit);
  const fed=Math.min(x,a)*.25+Math.max(0,Math.min(x,b)-a)*.40+Math.max(0,Math.min(x,c)-b)*.45+Math.max(0,x-c)*.50;
@@ -625,6 +625,8 @@ for(const k of SET_KEYS)$(k).addEventListener("input",()=>{st.set[k]=$(k).value.
 let pctT=0;
 $("pctApply").addEventListener("click",()=>{const n=applyPcts();$("pctMsg").textContent=t("pctDone",{n});render()});
 // once after this update: move utility bills to the home office and use the new percentages
+// petrol/diesel car: no income-tax deduction from 2026 (was left on the default "electric 100%")
+try{if(!localStorage.getItem("acontable.carV")){if(st.set.carType==="100"){st.set.carType="0";st.setU=Date.now();save()}localStorage.setItem("acontable.carV","1")}}catch(e){}
 try{if(!localStorage.getItem("acontable.pctV")){applyPcts();localStorage.setItem("acontable.pctV","1")}}catch(e){}
 function rulesTable(){$("rulesBody").innerHTML=CATS.map(c=>{const p=catPro(c),d=c.d==="car"?carPct():c.d;return`<tr><td>${esc(catN(c.id))}</td><td class="n">${p<100?p+"% × ":""}${d}%</td><td class="n">${c.d===0?"0%":c.v===50?esc(t("max50")):c.id==="telecom"?Math.min(p,75)+"%":p<100&&c.v?p+"%":c.v+"%"}</td><td>${esc(catT(c.id))}</td></tr>`}).join("")}
 
