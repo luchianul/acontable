@@ -6,8 +6,14 @@ const DocDB=(()=>{let db;
  return{put:(id,v)=>go("readwrite",s=>s.put(v,id)),get:id=>go("readonly",s=>s.get(id)),keys:()=>go("readonly",s=>s.getAllKeys()),del:id=>go("readwrite",s=>s.delete(id))};
 })();
 const hasDoc=new Set();
+// invoices whose file is on the other device (the PC), fetched over Wi-Fi when opened
+let remoteDocs=new Set();try{remoteDocs=new Set(JSON.parse(localStorage.getItem("acontable.remoteDocs")||"[]"))}catch(e){}
+let fetchRemoteDoc=null;
+const blob64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(",")[1]||"");f.onerror=j;f.readAsDataURL(b)});
+async function docWire(d){return d.text!=null?{name:d.name,type:d.type,text:d.text}:{name:d.name,type:d.type,b64:await blob64(d.blob)}}
+function docUnwire(w){return w.text!=null?{name:w.name,type:w.type,text:w.text}:{name:w.name,type:w.type,blob:new Blob([Uint8Array.from(atob(w.b64),c=>c.charCodeAt(0))],{type:w.type})}}
 async function keepDoc(id,doc){try{await DocDB.put(id,doc);hasDoc.add(id)}catch(e){}}
-const docBtn=id=>hasDoc.has(id)?`<button type="button" class="mini doc" data-doc="${id}">${esc(t("docBtn"))}</button> `:"";
+const docBtn=id=>hasDoc.has(id)||remoteDocs.has(id)?`<button type="button" class="mini doc" data-doc="${id}">${esc(t("docBtn"))}</button> `:"";
 let scanDoc=null;
 const badName=v=>/^-+\s*page\s*\d+/i.test(String(v||"").trim());
 const CATS=[
@@ -480,7 +486,11 @@ async function pdfInto(box,data){
 }
 const b64bytes=b=>Uint8Array.from(atob(b.replace(/\s+/g,"")),c=>c.charCodeAt(0));
 async function showDoc(id){
- const d=await DocDB.get(id).catch(()=>null),box=$("dvBody");if(!d)return;
+ let d=await DocDB.get(id).catch(()=>null);const box=$("dvBody");
+ if(!d&&remoteDocs.has(id)&&fetchRemoteDoc){$("dvName").textContent=t("docGetting");box.innerHTML="";$("docView").hidden=false;document.body.classList.add("dvOn");
+  try{const w=await fetchRemoteDoc(id);if(w){d=docUnwire(w);await keepDoc(id,d)}}catch(e){}
+  if(!d){box.innerHTML=`<p class="empty">${esc(t("docOnPc"))}</p>`;return}}
+ if(!d)return;
  $("dvName").textContent=d.name||"";box.innerHTML="";$("docView").hidden=false;document.body.classList.add("dvOn");
  let file=d.blob||null,fname=d.name||"invoice";
  try{
@@ -1141,7 +1151,10 @@ if(D&&D.sync){
   $("sDevs").textContent=i.devices.length?t("syncDevices",{n:i.devices.length})+(i.devices.some(d=>d.last)?" · "+t("syncLastAt",{d:new Date(i.devices.map(d=>d.last).filter(Boolean).sort().pop()).toLocaleString(I18N.locale)}):""):t("syncNone")};
  show();D.sync.onChanged(show);addEventListener("hashchange",()=>{if(location.hash==="#settings")show()});
  $("sForget").addEventListener("click",async()=>{await D.sync.forget();show()});
- D.sync.onMerge(remote=>{const m=AcSync.merge(st,remote);applyState(m);return AcSync.outgoing(st)});
+ D.sync.onMerge(async remote=>{
+  if(remote&&remote.__op==="docGet"){const d=await DocDB.get(+remote.id).catch(()=>null);return d?await docWire(d):null}
+  if(remote&&remote.__op==="docPut"){if(remote.doc&&remote.id){await keepDoc(+remote.id,docUnwire(remote.doc));render()}return null}
+  const m=AcSync.merge(st,remote);applyState(m);return{...AcSync.outgoing(st),docIds:[...hasDoc]}});
 }else if(isNative()){
  $("syncPhone").hidden=false;$("syncWeb").hidden=true;
  const SK="acontable.sync";let cfg={};try{cfg=JSON.parse(localStorage.getItem(SK))||{}}catch(e){}
@@ -1187,9 +1200,18 @@ if(D&&D.sync){
    const before={items:st.items,income:st.income};const m=AcSync.merge(st,r.data.state);applyState(m);
    cfg.last=new Date().toISOString();cfg.hostName=r.data.host||cfg.hostName;keep();
    const n=AcSync.changes(before,m);ui(manual&&n?t("syncDone",{n}):"");
+   if(Array.isArray(r.data.state.docIds)){remoteDocs=new Set(r.data.state.docIds);try{localStorage.setItem("acontable.remoteDocs",JSON.stringify([...remoteDocs]))}catch(e){}render();
+    // send the PC the invoice files scanned on this phone
+    const ids=new Set([...st.items,...st.income].map(x=>x.id));let sent=0;
+    for(const id of hasDoc){if(remoteDocs.has(id)||!ids.has(id)||sent>=5)continue;const d=await DocDB.get(id).catch(()=>null);if(!d)continue;
+     try{const q=await http("POST",url(cfg.host,"doc/put"),{id,doc:await docWire(d)},cfg.token,8000);if(q.status===200){remoteDocs.add(id);sent++}}catch(e){break}}
+   }
   }catch(e){if(manual)ui(t("syncNoPc"))}
   finally{busy=false}
  }
+ fetchRemoteDoc=async id=>{if(!cfg.token)return null;let r;
+  try{r=await http("POST",url(cfg.host,"doc/get"),{id},cfg.token,6000)}catch(e){if(await findPc())r=await http("POST",url(cfg.host,"doc/get"),{id},cfg.token,6000);else throw e}
+  return r&&r.status===200&&r.data?r.data.doc:null};
  let tm=null;syncSoon=()=>{clearTimeout(tm);tm=setTimeout(()=>syncNow(false),3000)};
  setTimeout(()=>syncNow(false),2500);setInterval(()=>syncNow(false),2*60e3);
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncNow(false)});

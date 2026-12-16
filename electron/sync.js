@@ -68,6 +68,15 @@ function start(opts) {
         c.code = newCode(); store(c); onChange();
         return send(res, 200, { token, id: c.id, host: os.hostname() });
       }
+      // invoice files (PDF, photo, e-invoice): the phone fetches the PC's and sends its own
+      if ((url.pathname === "/acontable/doc/get" || url.pathname === "/acontable/doc/put") && req.method === "POST") {
+        const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+        if (!c.devices.find(d => token && d.token === token)) return send(res, 401, { error: "pair" });
+        const body = await readBody(req, 40e6);
+        const op = url.pathname.endsWith("get") ? "docGet" : "docPut";
+        const r = await askWindow({ __op: op, id: body.id, doc: body.doc });
+        return send(res, 200, { doc: r || null });
+      }
       if (url.pathname === "/acontable/sync" && req.method === "POST") {
         const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
         const dev = c.devices.find(d => token && d.token === token);
