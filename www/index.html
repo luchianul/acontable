@@ -423,6 +423,11 @@ td.a{white-space:nowrap;text-align:end}
 .dvx{background:var(--card);border-radius:14px;padding:18px 22px;width:100%;max-width:640px}
 .mini.doc{background:var(--blue);color:#fff;border-color:transparent}
 .steps{margin:8px 0 12px;padding-left:22px;line-height:1.55}.steps li{margin:4px 0}
+.stabs{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 20px}
+.stabs button{min-height:42px;padding:0 20px;border-radius:99px;border:0;background:var(--card);color:var(--mute,inherit);font:inherit;font-weight:600;box-shadow:var(--shs);cursor:pointer}
+.stabs button.on{background:var(--grad);color:#fff}
+@media(max-width:720px){.stabs{flex-wrap:nowrap;overflow-x:auto;padding:4px 2px 10px;margin:0 -4px 12px;scrollbar-width:none}.stabs button{flex:0 0 auto;padding:0 16px}}
+#v-settings>.card[data-g]:not(.gOn){display:none}
 tr.hit td{background:light-dark(#f1edff,#2b2446)}
 tr.hit{outline:3px solid var(--violet);outline-offset:-3px;animation:pulse 1s ease-in-out 3}
 @keyframes pulse{50%{outline-color:transparent}}
@@ -643,6 +648,9 @@ button.chip{border:0;min-height:30px;cursor:pointer;font:inherit;font-size:13px;
 </section>
 
 <section id="v-settings" data-title="tSettings" hidden>
+ <div class="stabs" id="stabs" role="tablist">
+  <button type="button" data-g="firm" data-i="sgFirm"></button><button type="button" data-g="look" data-i="sgLook"></button><button type="button" data-g="inv" data-i="sgInv"></button><button type="button" data-g="sync" data-i="sgSync"></button><button type="button" data-g="data" data-i="sgData"></button>
+ </div>
  <div class="card" id="palCard">
   <h2 data-i="palT"></h2>
   <p class="note" data-i="palNote"></p>

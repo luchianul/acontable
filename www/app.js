@@ -1221,6 +1221,19 @@ if(D&&D.sync){
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncNow(false)});
 }
 
+/* ---------- Settings tabs: only one group of cards is shown at a time ---------- */
+{
+ const G={palT:"look",profT:"firm",sitT:"firm",pctT:"firm",mailT:"inv",readT:"inv",pSheetT:"inv",drvT:"sync",nasT:"sync",syncT:"sync",dataT:"data",updT:"data",rulesT:"data"};
+ const cards=[...document.querySelectorAll("#v-settings>.card")];
+ for(const c of cards){const h=c.querySelector("h2[data-i]");c.dataset.g=G[h&&h.dataset.i]||"data"}
+ const pick=g=>{for(const b of document.querySelectorAll("#stabs button"))b.classList.toggle("on",b.dataset.g===g);
+  for(const c of cards)c.classList.toggle("gOn",c.dataset.g===g);try{localStorage.setItem("acontable.stab",g)}catch(e){}};
+ let g0="firm";try{g0=localStorage.getItem("acontable.stab")||"firm"}catch(e){}
+ pick(g0);
+ $("stabs").addEventListener("click",e=>{const b=e.target.closest("button[data-g]");if(b)pick(b.dataset.g)});
+ window.settingsTab=pick;
+}
+
 /* ---------- Google Drive: one shared copy (data + invoice files) reachable from anywhere ---------- */
 {
  const DK="acontable.drive";let dv={};try{dv=JSON.parse(localStorage.getItem(DK))||{}}catch(e){}
