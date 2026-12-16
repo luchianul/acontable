@@ -45,8 +45,8 @@ input:focus,select:focus{border-color:var(--violet);outline:none}
 :root{--bg:light-dark(#e6eaf2,#1b1f28);--card:light-dark(#fff,#252a36);--solid:light-dark(#fff,#252a36);--soft:light-dark(#eef1f6,#20242e);
  --ink:light-dark(#141a26,#eef1f8);--mute:light-dark(#667085,#9aa4ba);--line:light-dark(rgba(20,30,60,.07),rgba(255,255,255,.06));
  --nd:light-dark(#c2c9d7,#0e1117);--nl:light-dark(#fff,#2a303d);
- --sh:8px 8px 18px var(--nd),-8px -8px 18px var(--nl);--shs:5px 5px 12px var(--nd),-5px -5px 12px var(--nl);--shin:inset 3px 3px 7px var(--nd),inset -3px -3px 7px var(--nl)}
-/* ---- dark: cards float on a soft shadow below them, no light edge on top ---- */
+ --sh:0 18px 40px -14px rgba(30,45,80,.24),0 4px 12px -4px rgba(30,45,80,.12);--shs:0 10px 24px -10px rgba(30,45,80,.3),0 3px 8px -3px rgba(30,45,80,.12);--shin:inset 0 2px 6px rgba(30,45,80,.13)}
+/* ---- dark: the same floating shadow, deeper ---- */
 :root[data-theme=dark],:root[data-palette^=neon],:root[data-palette^=night]{--sh:0 18px 40px -12px rgba(0,0,0,.72),0 4px 12px -4px rgba(0,0,0,.45);--shs:0 10px 24px -10px rgba(0,0,0,.75),0 3px 8px -3px rgba(0,0,0,.45);--shin:inset 0 2px 6px rgba(0,0,0,.45)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--sh:0 18px 40px -12px rgba(0,0,0,.72),0 4px 12px -4px rgba(0,0,0,.45);--shs:0 10px 24px -10px rgba(0,0,0,.75),0 3px 8px -3px rgba(0,0,0,.45);--shin:inset 0 2px 6px rgba(0,0,0,.45)}}
 /* ---- colour themes (Settings → Theme), this device only ---- */
