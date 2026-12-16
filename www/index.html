@@ -181,8 +181,13 @@ nav.pills a.onlym{display:none}
  <a href="#settings" class="me" id="meSide"><span data-i="settings">Settings</span><i class="meic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg></i></a>
  <div class="ver" id="verSide"></div>
 </div></aside>
+<div class="drawer" id="drawer" hidden><div class="dpan">
+ <div class="dhead"><i>€</i><b>Acontable</b><button type="button" id="drClose" data-ia="close">✕</button></div>
+ <nav class="dnav" id="drNav"></nav><div class="ver" id="verDr"></div>
+</div></div>
 <div class="mainc">
 <header class="topbar">
+ <button type="button" class="hamb" id="hamb" data-ia="menu"><i></i></button>
  <div class="brand"><i>€</i><b>Acontable</b></div>
  <div class="tright">
   <a href="#settings" class="mehead" data-ia="settings"><img id="meHeadImg" src="img/me-head.webp" alt=""></a>
@@ -196,6 +201,7 @@ nav.pills a.onlym{display:none}
 <main>
  <div class="upd card" id="upd" hidden><span id="updMsg"></span><button class="pri" id="updBtn" type="button"></button></div>
  <div class="top">
+  <button type="button" class="backb" id="backB"><span aria-hidden="true">‹</span> <span data-i="back"></span></button>
   <div><h1 id="title">Home</h1><p id="sub" hidden></p></div>
  </div>
 
@@ -428,6 +434,35 @@ td.a{white-space:nowrap;text-align:end}
 .stabs button.on{background:var(--grad);color:#fff}
 @media(max-width:720px){.stabs{flex-wrap:nowrap;overflow-x:auto;padding:4px 2px 10px;margin:0 -4px 12px;scrollbar-width:none}.stabs button{flex:0 0 auto;padding:0 16px}}
 #v-settings>.card[data-g]:not(.gOn){display:none}
+.hamb,.backb{display:none}
+.drawer{position:fixed;inset:0;z-index:300;background:rgba(15,20,35,.38);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.drawer[hidden]{display:none}
+.dpan{position:absolute;top:0;bottom:0;left:0;width:min(300px,84vw);background:var(--card);border-radius:0 26px 26px 0;box-shadow:10px 0 40px rgba(15,20,35,.3);padding:calc(18px + env(safe-area-inset-top)) 14px 18px;box-sizing:border-box;display:flex;flex-direction:column;overflow:auto;animation:drIn .22s ease-out}
+@keyframes drIn{from{transform:translateX(-100%)}to{transform:none}}
+.dhead{display:flex;align-items:center;gap:10px;margin:0 4px 18px}.dhead i{width:36px;height:36px;border-radius:12px;background:var(--grad);color:#fff;display:grid;place-items:center;font-style:normal;font-weight:800}
+.dhead b{flex:1;font-size:19px}.dhead button{width:36px;height:36px;min-height:0;padding:0;border-radius:50%;background:var(--soft);box-shadow:none;color:inherit}
+.dnav{display:flex;flex-direction:column;gap:8px}
+.dnav a{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 16px;border-radius:99px;background:var(--soft);color:inherit;text-decoration:none;font-weight:600;position:relative}
+.dnav a svg{width:20px;height:20px;flex:none}.dnav a.on{background:var(--grad);color:#fff}
+.dnav a .nb{margin-left:auto;position:static}
+.dpan .ver{margin-top:auto;padding-top:16px;text-align:center;font-size:12px;color:var(--mute)}
+@media(max-width:860px){
+ .hamb{display:grid;place-items:center;width:42px;height:42px;min-height:0;padding:0;border-radius:14px;background:var(--grad);box-shadow:var(--shs);flex:none}
+ .hamb i{display:block;width:18px;height:2px;border-radius:2px;background:#fff;box-shadow:0 6px 0 #fff,0 -6px 0 #fff}
+ .topbar .brand{display:none!important}
+ nav.pills a.onlym{display:none!important}
+ body[data-view=home] main>.top{display:none}
+ .top{display:flex;align-items:center;gap:12px}
+ .backb{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 16px 0 12px;border-radius:99px;background:var(--card);box-shadow:var(--shs);color:inherit;font-weight:600;flex:none}
+ .backb span:first-child{font-size:22px;line-height:1;margin-top:-2px}
+ #v-home .kpi:not(.o1) .kf,#v-home .kpi:not(.o1) .spark{display:none}
+ #v-home>.card,#v-home>.dash{display:none}
+ #oweIn,#oweOut,.owe small{display:none!important}
+ #owe.owe{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+ #owe.owe a{padding:14px 16px}#owe.owe strong{font-size:22px}
+ #v-home .kpi.o6{grid-column:1/-1}
+ main>.top{justify-content:flex-start}
+}
 tr.hit td{background:light-dark(#f1edff,#2b2446)}
 tr.hit{outline:3px solid var(--violet);outline-offset:-3px;animation:pulse 1s ease-in-out 3}
 @keyframes pulse{50%{outline-color:transparent}}

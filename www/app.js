@@ -77,7 +77,7 @@ function badges(){
  const e=st.items.filter(x=>!isPaid(x)&&overdue(x)>0).length,i=st.income.filter(x=>!isPaid(x)&&overdue(x)>0).length;
  const pl=platiOpen().length,tx=taxOver(),sc=socOver();
  const nb=(id,n)=>{$(id).hidden=!n;$(id).textContent=n};
- nb("nbP",pl);nb("nbP2",pl);nb("nbT",tx);nb("nbT2",tx);nb("nbS",sc);nb("nbS2",sc);nb("nbM",pl+tx+sc);
+ nb("nbP",pl);nb("nbP2",pl);for(const [k,n] of [["nbED",e],["nbID",i],["nbPD",pl],["nbTD",tx],["nbSD",sc]])if($(k))nb(k,n);nb("nbT",tx);nb("nbT2",tx);nb("nbS",sc);nb("nbS2",sc);nb("nbM",pl+tx+sc);
  $("nbE").hidden=!e;$("nbE").textContent=e;$("nbI").hidden=!i;$("nbI").textContent=i;
 }
 
@@ -195,19 +195,32 @@ function fillYears(){
 }
 $("year").addEventListener("change",()=>{st.set.year=$("year").value;save();route()});
 const VIEWS=["home","scan","expenses","income","plati","tax","soc","priv","more","settings"];
-let view="home";
+let view="home",prevView="",navDepth=0;
 function route(){
  const h=location.hash.slice(1);view=VIEWS.includes(h)?h:"home";
  for(const v of VIEWS)$("v-"+v).hidden=v!==view;
  $("meSide").classList.toggle("on",view==="settings");
  for(const a of document.querySelectorAll("nav.pills a"))a.classList.toggle("on",a.dataset.v===view||(a.dataset.v==="more"&&["plati","tax","soc","priv","settings"].includes(view)));
- $("title").classList.toggle("home",view==="home");
+ $("title").classList.toggle("home",view==="home");document.body.dataset.view=view;
+ for(const a of document.querySelectorAll("#drNav a"))a.classList.toggle("on",a.dataset.v===view);
+ navDepth=prevView&&prevView!==view?navDepth+1:navDepth;prevView=view;
  if(view==="home"){const h=new Date().getHours();$("title").textContent=t(h<12?"gm":h<18?"ga":"ge")+" 👋";$("sub").textContent=st.set.company?t("greetSubCo",{c:st.set.company,y:st.set.year==="all"?t("allYears").toLowerCase():st.set.year}):t("greetSub",{y:st.set.year==="all"?t("allYears").toLowerCase():st.set.year});$("sub").hidden=false}
  else{$("title").textContent=t($("v-"+view).dataset.title);$("sub").hidden=true}
  $("year").hidden=["scan","settings","plati","tax","soc","priv","more"].includes(view);
  render();window.scrollTo(0,0);
 }
 addEventListener("hashchange",route);
+/* phone: side menu with every page, and a Back button on each page */
+{
+ const dr=$("drawer"),nav=$("drNav");
+ for(const a of document.querySelectorAll("nav.pills a:not(.onlym)")){const c=a.cloneNode(true);c.classList.remove("xm","on");c.removeAttribute("id");for(const x of c.querySelectorAll("[id]"))x.id=x.id+"D";nav.appendChild(c)}
+ const se=document.createElement("a");se.href="#settings";se.dataset.v="settings";se.innerHTML=$("meSide").querySelector("svg").outerHTML+`<span data-i="settings">${esc(t("settings"))}</span>`;nav.appendChild(se);
+ const open=()=>{dr.hidden=false;$("verDr").textContent=$("verSide").textContent},close=()=>{dr.hidden=true};
+ $("hamb").addEventListener("click",open);$("drClose").addEventListener("click",close);
+ dr.addEventListener("click",e=>{if(e.target===dr||e.target.closest("#drNav a"))close()});
+ addEventListener("keydown",e=>{if(e.key==="Escape"&&!dr.hidden)close()});
+ $("backB").addEventListener("click",()=>{if(navDepth>0){navDepth-=2;history.back()}else location.hash="#home"});
+}
 function render(){badges();chkBadges();if(view==="home")home();if(view==="expenses")expTable();if(view==="income")incTable();if(view==="settings"){rulesTable();palView()}if(view==="plati"){platiView();platiPull()}if(view==="tax")taxView();if(view==="soc")socView();if(view==="priv")privView()}
 
 /* ---------- home ---------- */
