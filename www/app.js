@@ -449,7 +449,7 @@ let pendingHit=null;
 function showRow(m,id){pendingHit=id;const h=m==="exp"?"expenses":"income";if(location.hash.slice(1)===h)route();else location.hash=h}
 function hitRow(){
  if(!pendingHit)return;const id=pendingHit;pendingHit=null;
- const tr=document.querySelector(`tr[data-id="${id}"]`);
+ const tr=[...document.querySelectorAll(`tr[data-id="${id}"],.mrow[data-id="${id}"]`)].find(x=>x.offsetParent);
  if(!tr)return;tr.scrollIntoView({block:"center"});tr.classList.add("hit");
 }
 /* ---------- data check: rows that look wrong ---------- */
@@ -575,22 +575,33 @@ function expRows(){
  const q=norm($("eQ").value),c=$("eCat").value,m=$("eMonth").value;
  return st.items.filter(x=>inYear(x.date)&&(!c||x.cat===c)&&(!m||String(x.date).slice(5,7)===m)&&payOk(x,$("eStatus").value)&&match(x,q,["vendor","desc","inv"])).sort(sorter(sortE));
 }
+/* phone: each invoice is a small two-line card; tapping it opens the details and buttons */
+let mOpen=null;
+function mCard(m,x,name,sub,details){
+ const on=mOpen===m+x.id;
+ return`<div class="mrow${on?" open":""}" data-mrow="${m}${x.id}" data-id="${x.id}"><div class="m1"><b>${esc(name||"—")}${hasDoc.has(x.id)||remoteDocs.has(x.id)||driveDocs.has(x.id)?' <i class="mdoc">📄</i>':""}</b><b>${eur(+x.total||0)}</b></div>
+ <div class="m2"><span>${esc(sub)}</span>${payChip(m,x)}</div>
+ ${on?`<div class="m3">${details}</div><div class="m4">${docBtn(x.id)}<button class="mini" data-edit="${m}" data-id="${x.id}">${esc(t("edit"))}</button><button class="mini del" data-del="${m}" data-id="${x.id}">${esc(t("del"))}</button></div>`:""}</div>`}
+const mLine=(a,b)=>`<span>${a}</span><span>${b}</span>`;
+document.addEventListener("click",e=>{const r=e.target.closest(".mrow");if(!r||e.target.closest("button,a"))return;const k=r.dataset.mrow;mOpen=mOpen===k?null:k;if(view==="expenses")expTable();else if(view==="income")incTable()});
 function expTable(){
- const L=expRows();let p=0,d=0,v=0;
+ const L=expRows();let p=0,d=0,v=0;const mc=[];
  const rows=L.map(x=>{const r=calc(x);p+=+x.total||0;d+=r.dedAmt;v+=r.vatBack;const twin=st.items.some(y=>y.id!==x.id&&isDup(x,y));
+  mc.push(mCard("exp",x,x.vendor,fmtD(x.date)+" · "+catS(x.cat),(x.desc||x.inv?`<p>${esc(x.desc||"")}${x.inv?(x.desc?" · ":"")+"nr. "+esc(x.inv):""}</p>`:"")+(twin?`<p><span class="tag">${esc(t("dupTag"))}</span></p>`:"")+`<div class="mg">${mLine(esc(t("hRule")),Math.round(r.ded)+"% × "+esc(x.pro)+"%")}${mLine(esc(t("hDed")),"<b>"+eur(r.dedAmt)+"</b>")}${mLine(esc(t("hVat")),"<b>"+eur(r.vatBack)+"</b>")}</div>`));
   return`<tr data-id="${x.id}"><td>${esc(fmtD(x.date))}</td><td>${esc(x.vendor)}<br><small class="mute">${esc(x.desc)}${x.inv?" · nr. "+esc(x.inv):""}</small>${twin?`<br><span class="tag">${esc(t("dupTag"))}</span>`:""}</td><td><span class="chip">${esc(catS(x.cat))}</span></td><td class="n">${eur(+x.total)}</td><td>${payChip("exp",x)}</td><td class="n">${Math.round(r.ded)}% × ${esc(x.pro)}%</td><td class="n">${eur(r.dedAmt)}</td><td class="n">${eur(r.vatBack)}</td>${acts("exp",x.id)}</tr>`}).join("");
  $("eSpent").textContent=eur(p);$("eDed").textContent=eur(d);$("eVat").textContent=eur(v);$("eN").textContent=L.length;
- $("eTable").innerHTML=L.length?`<div class="scroll"><table class="stack"><thead><tr><th>${sortBtn(sortE,"date","hDate","e")}</th><th>${sortBtn(sortE,"vendor","hVendor","e")}</th><th>${esc(t("hCat"))}</th><th class="n">${sortBtn(sortE,"total","hTotal","e")}</th><th>${esc(t("fStatus"))}</th><th class="n">${esc(t("hRule"))}</th><th class="n">${esc(t("hDed"))}</th><th class="n">${esc(t("hVat"))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="empty">${esc(t("emptyE"))} <a href="#scan">${esc(t("scanOne"))}</a>.</p>`;
+ $("eTable").innerHTML=L.length?`<div class="scroll"><table class="stack"><thead><tr><th>${sortBtn(sortE,"date","hDate","e")}</th><th>${sortBtn(sortE,"vendor","hVendor","e")}</th><th>${esc(t("hCat"))}</th><th class="n">${sortBtn(sortE,"total","hTotal","e")}</th><th>${esc(t("fStatus"))}</th><th class="n">${esc(t("hRule"))}</th><th class="n">${esc(t("hDed"))}</th><th class="n">${esc(t("hVat"))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><div class="mlist">${mc.join("")}</div>`:`<p class="empty">${esc(t("emptyE"))} <a href="#scan">${esc(t("scanOne"))}</a>.</p>`;
  hitRow();
 }
 function incTable(){
  const q=norm($("iQ").value),m=$("iMonth").value;
  const L=st.income.filter(x=>inYear(x.date)&&(!m||String(x.date).slice(5,7)===m)&&payOk(x,$("iStatus").value)&&match(x,q,["client","desc","inv"])).sort(sorter(sortI));
- let n=0,v=0;
+ let n=0,v=0;const mc=[];
  const rows=L.map(x=>{n+=net(x);v+=+x.vat||0;const twin=st.income.some(y=>y.id!==x.id&&isDup(x,y));
+  mc.push(mCard("inc",x,x.client,fmtD(x.date)+(x.inv?" · nr. "+x.inv:""),(x.desc?`<p>${esc(x.desc)}</p>`:"")+(twin?`<p><span class="tag">${esc(t("dupTag"))}</span></p>`:"")+`<div class="mg">${mLine(esc(t("hNet")),"<b>"+eur(net(x))+"</b>")}${mLine(esc(t("hVatI")),"<b>"+eur(+x.vat||0)+"</b>")}</div>`));
   return`<tr data-id="${x.id}"><td>${esc(fmtD(x.date))}</td><td>${esc(x.client)}<br><small class="mute">${esc(x.desc)}${x.inv?" · nr. "+esc(x.inv):""}</small>${twin?`<br><span class="tag">${esc(t("dupTag"))}</span>`:""}</td><td class="n">${eur(net(x))}</td><td class="n">${eur(+x.vat||0)}</td><td class="n">${eur(+x.total)}</td><td>${payChip("inc",x)}</td>${acts("inc",x.id)}</tr>`}).join("");
  $("iNet").textContent=eur(n);$("iVat").textContent=eur(v);$("iN").textContent=L.length;
- $("iTable").innerHTML=L.length?`<div class="scroll"><table class="stack"><thead><tr><th>${sortBtn(sortI,"date","hDate","i")}</th><th>${sortBtn(sortI,"client","hClient","i")}</th><th class="n">${esc(t("hNet"))}</th><th class="n">${esc(t("hVatI"))}</th><th class="n">${sortBtn(sortI,"total","hTotal","i")}</th><th>${esc(t("fStatus"))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="empty">${esc(t("emptyI"))}</p>`;
+ $("iTable").innerHTML=L.length?`<div class="scroll"><table class="stack"><thead><tr><th>${sortBtn(sortI,"date","hDate","i")}</th><th>${sortBtn(sortI,"client","hClient","i")}</th><th class="n">${esc(t("hNet"))}</th><th class="n">${esc(t("hVatI"))}</th><th class="n">${sortBtn(sortI,"total","hTotal","i")}</th><th>${esc(t("fStatus"))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><div class="mlist">${mc.join("")}</div>`:`<p class="empty">${esc(t("emptyI"))}</p>`;
  hitRow();
 }
 for(const id of ["eQ","eCat","eMonth","eStatus"])$(id).addEventListener("input",expTable);
