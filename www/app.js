@@ -23,8 +23,8 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const today=()=>new Date().toLocaleDateString("sv-SE");
 const fmtD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"")?new Date(d+"T12:00:00").toLocaleDateString(I18N.locale,{day:"numeric",month:"short",year:"numeric"}):(d||"");
 const KEY="acontable.v1";
-const SET_KEYS=["company","vatStatus","carType","carCustom","rate","communal","apiKey","model","engine","myVat","platiUrl"];
-let st={set:{platiUrl:"",myVat:"",vatStatus:"reg",carType:"100",carCustom:75,rate:"0.50",apiKey:"",model:"claude-sonnet-5-5",engine:"auto",year:String(new Date().getFullYear())},items:[],income:[],del:{},setU:0};
+const SET_KEYS=["company","vatStatus","carType","carCustom","rate","communal","apiKey","model","engine","myVat","platiUrl","homeM2","homeM2T","homePct","telPct","carPro"];
+let st={set:{homeM2:"",homeM2T:"",homePct:"15",telPct:"75",carPro:"100",platiUrl:"",myVat:"",vatStatus:"reg",carType:"100",carCustom:75,rate:"0.50",apiKey:"",model:"claude-sonnet-5-5",engine:"auto",year:String(new Date().getFullYear())},items:[],income:[],del:{},setU:0};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)st={set:{...st.set,...s.set},items:s.items,income:s.income||[],del:s.del||{},setU:s.setU||0,plati:s.plati,tax:s.tax,priv:s.priv}}catch(e){}
 st.items.forEach((x,i)=>{if(!x.id)x.id=Date.now()-i});
 // new year: if you were looking at last year (the year it was), move on to the new year by itself; nothing is deleted
@@ -34,6 +34,11 @@ let syncSoon=()=>{},nasSoon=()=>{};
 const save=()=>{saveRaw();syncSoon();nasSoon()};
 
 /* ---------- rules ---------- */
+const clampP=(v,d)=>{v=parseFloat(String(v??"").replace(",","."));return isFinite(v)?Math.max(0,Math.min(100,Math.round(v))):d};
+function homePct(){const a=parseFloat(st.set.homeM2),b=parseFloat(st.set.homeM2T);return a>0&&b>0?Math.min(100,Math.round(a/b*100)):clampP(st.set.homePct,15)}
+function catPro(c){c=typeof c==="string"?CATS.find(x=>x.id===c):c;if(!c)return 100;return c.id==="home"?homePct():c.id==="telecom"?clampP(st.set.telPct,75):c.id==="car"?clampP(st.set.carPro,100):(c.pro||100)}
+// utility, rent and home-insurance bills belong to the home office, not to office or car
+const HOME_RE=/vivaqua|hydrobru|\bswde\b|watergroep|farys|\bpidpa\b|\bcile\b|\binasep\b|\bengie\b|luminus|sibelga|fluvius|\bores\b|eneco|mega energ|bolt energ|octa\+ energ|totalenergies power|lampiris|\bessent\b|(é|e)lectricit(é|e)|elektriciteit|gaz naturel|aardgas|distribution d.eau|drinkwater|consommation d.eau|waterverbruik|\bloyer\b|huurprijs|assurance habitation|woningverzekering|brandverzekering|pr(é|e)compte immobilier/i;
 function carPct(){return st.set.carType==="custom"?Math.max(0,Math.min(120,+st.set.carCustom||0)):+st.set.carType}
 function calc(it){
  const c=CATS.find(x=>x.id===it.cat)||CATS[0];
@@ -42,7 +47,7 @@ function calc(it){
  let vatPct=c.v/100;
  if(c.id==="gift"&&(total-vat)>50)vatPct=0;
  let vatBack=0,base=total;
- if(st.set.vatStatus==="reg"){vatBack=c.id==="car"?vat*Math.min(vatPct,pro):vat*vatPct*pro;base=total-vatBack}
+ if(st.set.vatStatus==="reg"){vatBack=c.id==="car"?vat*Math.min(vatPct,pro):c.id==="telecom"?vat*Math.min(.75,pro):vat*vatPct*pro;base=total-vatBack}
  const dedAmt=base*pro*ded;
  return{dedAmt,vatBack,save:dedAmt*(+st.set.rate),ded:ded*100,c};
 }
@@ -417,7 +422,7 @@ function checkDup(){
 }
 for(const k of ["vendor","date","total","vat","pro","desc","inv"])$(k).addEventListener("input",preview);
 for(const k of ["inv","vendor","date","total"])$(k).addEventListener("change",()=>checkDup());
-$("cat").addEventListener("change",()=>{const c=CATS.find(x=>x.id===$("cat").value);$("pro").value=c.pro||100;preview()});
+$("cat").addEventListener("change",()=>{const c=CATS.find(x=>x.id===$("cat").value);$("pro").value=catPro(c);preview()});
 let pendingHit=null;
 function showRow(m,id){pendingHit=id;const h=m==="exp"?"expenses":"income";if(location.hash.slice(1)===h)route();else location.hash=h}
 function hitRow(){
@@ -606,9 +611,22 @@ $("restore").addEventListener("change",async e=>{
 });
 
 /* ---------- settings ---------- */
-function loadSettings(){for(const k of SET_KEYS)$(k).value=st.set[k]??"";applyProfile();$("carCustomWrap").hidden=st.set.carType!=="custom"}
-for(const k of SET_KEYS)$(k).addEventListener("input",()=>{st.set[k]=$(k).value.trim();if(k!=="apiKey"&&k!=="engine")st.setU=Date.now();save();$("carCustomWrap").hidden=st.set.carType!=="custom";rulesTable();preview()});
-function rulesTable(){$("rulesBody").innerHTML=CATS.map(c=>`<tr><td>${esc(catN(c.id))}</td><td class="n">${c.d==="car"?carPct()+"%":c.d+"%"}</td><td class="n">${c.v===50?esc(t("max50")):c.v+"%"}</td><td>${esc(catT(c.id))}</td></tr>`).join("")}
+function applyPcts(){
+ let n=0;const hp=String(homePct()),tp=String(catPro("telecom")),cp=String(catPro("car"));
+ for(const x of st.items){if(x.src==="social")continue;const txt=(x.vendor||"")+" "+(x.desc||"");let ch=false;
+  if(["office","car","fees","it"].includes(x.cat)&&HOME_RE.test(txt)){x.cat="home";ch=true}
+  const want=x.cat==="home"?hp:x.cat==="telecom"?tp:x.cat==="car"?cp:null;
+  if(want!==null&&String(x.pro)!==want){x.pro=want;ch=true}
+  if(ch){x.u=Date.now();n++}}
+ if(n)save();return n}
+function pctNote(){$("homePctN").textContent=t("homePctN",{p:homePct()});const m=parseFloat(st.set.homeM2)>0&&parseFloat(st.set.homeM2T)>0;$("homePct").disabled=m;if(m)$("homePct").value=homePct();else $("homePct").value=st.set.homePct??""}
+function loadSettings(){for(const k of SET_KEYS)$(k).value=st.set[k]??"";applyProfile();$("carCustomWrap").hidden=st.set.carType!=="custom";pctNote()}
+for(const k of SET_KEYS)$(k).addEventListener("input",()=>{st.set[k]=$(k).value.trim();if(k!=="apiKey"&&k!=="engine")st.setU=Date.now();save();$("carCustomWrap").hidden=st.set.carType!=="custom";rulesTable();preview();if(["homeM2","homeM2T","homePct","telPct","carPro"].includes(k)){pctNote();clearTimeout(pctT);pctT=setTimeout(()=>{const n=applyPcts();$("pctMsg").textContent=t("pctDone",{n});render()},900)}});
+let pctT=0;
+$("pctApply").addEventListener("click",()=>{const n=applyPcts();$("pctMsg").textContent=t("pctDone",{n});render()});
+// once after this update: move utility bills to the home office and use the new percentages
+try{if(!localStorage.getItem("acontable.pctV")){applyPcts();localStorage.setItem("acontable.pctV","1")}}catch(e){}
+function rulesTable(){$("rulesBody").innerHTML=CATS.map(c=>{const p=catPro(c),d=c.d==="car"?carPct():c.d;return`<tr><td>${esc(catN(c.id))}</td><td class="n">${p<100?p+"% × ":""}${d}%</td><td class="n">${c.d===0?"0%":c.v===50?esc(t("max50")):c.id==="telecom"?Math.min(p,75)+"%":p<100&&c.v?p+"%":c.v+"%"}</td><td>${esc(catT(c.id))}</td></tr>`}).join("")}
 
 /* ---------- reading bills ---------- */
 const drop=$("drop");
@@ -656,7 +674,7 @@ Return ONLY a JSON object with these keys:
 "description" (max 8 words, what was ${m==="exp"?"bought":"sold"}),
 "category" (one id from this list: ${CATS.map(c=>c.id+" = "+I18N.cat(c.id,0)).join("; ")}),
 "confidence" ("high","medium" or "low").
-Hints: restaurants, cafés, brasseries -> resto; fuel stations, EV charging, garages, parking -> car; supermarket food -> private unless clearly office supplies; Proximus, Telenet, Orange, Base -> telecom; SNCB/NMBS, De Lijn, STIB/MIVB, TEC -> travel.
+Hints: restaurants, cafés, brasseries -> resto; fuel stations, EV charging, garages, parking -> car; supermarket food -> private unless clearly office supplies; Proximus, Telenet, Orange, Base -> telecom; electricity, gas, water, rent and home insurance (Engie, Luminus, TotalEnergies power, Vivaqua, Sibelga) -> home; SNCB/NMBS, De Lijn, STIB/MIVB, TEC -> travel.
 Use dot decimals. If the image is not a receipt or invoice, return {"error":"not a receipt"}.`;
 const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(blob)});
 async function readClaude(img){
@@ -694,7 +712,7 @@ function fill(v){
  $("total").value=v.total&&isFinite(+v.total)?(+v.total).toFixed(2):"";
  $("vat").value=isFinite(+v.vat)?(+v.vat).toFixed(2):"0.00";
  $("desc").value=v.description||"";$("inv").value=v.invoice_number||"";
- const c=CATS.find(x=>x.id===v.category)||CATS[0];$("cat").value=c.id;$("pro").value=c.pro||100;
+ const c=CATS.find(x=>x.id===v.category)||CATS[0];$("cat").value=c.id;$("pro").value=catPro(c);
  if(v.paid!==undefined)$("fPaid").value=v.paid?"1":"0";if(v.due)$("fDue").value=v.due;
  preview();checkDup();
 }
@@ -740,9 +758,9 @@ function fromUBL(d,dir){
  const desc=[...new Set(d.items)].join(", ").slice(0,80);
  const base={inv:d.inv,date:d.date,total:d.total.toFixed(2),vat:d.vat.toFixed(2),desc,src:"peppol",paid:d.paidAlready||["49","59"].includes(String(d.payCode||"")),paidOn:d.paidAlready?d.date:"",due:d.due||(d.date?addDays(d.date,30):"")};
  if(dir==="inc")return{...base,client:d.customer.name};
- const cat=AcParse.classify(d.supplier.name+" "+d.items.join(" "))||"office";
+ const cat=HOME_RE.test(d.supplier.name+" "+d.items.join(" "))?"home":AcParse.classify(d.supplier.name+" "+d.items.join(" "))||"office";
  const c=CATS.find(x=>x.id===cat)||CATS[0];
- return{...base,vendor:d.supplier.name,cat,pro:String(c.pro||100)};
+ return{...base,vendor:d.supplier.name,cat,pro:String(catPro(c))};
 }
 // the same invoice is already in the list with a total that the e-invoice says is wrong: from an e-invoice before
 // (old reading mistake), or plainly impossible (under €1, or less than its own VAT) — your own edits are left alone
@@ -797,7 +815,7 @@ if(D&&D.mail){
   const base={inv:(dir==="inc"&&invM?invM[1]:v.invoice_number)||(invM?invM[1]:""),date:v.date||(x.date||"").slice(0,10),total:(+v.total).toFixed(2),vat:(+v.vat||0).toFixed(2),desc:v.description||"",src:"pdf",paid:false,due:addDays(v.date||(x.date||"").slice(0,10)||today(),30)};
   if(dir==="inc")return{dir,it:{...base,client:v.vendor||""}};
   const c=CATS.find(k=>k.id===v.category)||CATS[0];
-  return{dir,it:{...base,vendor:v.vendor||"",cat:c.id,pro:String(c.pro||100)}};
+  return{dir,it:{...base,vendor:v.vendor||"",cat:c.id,pro:String(catPro(c))}};
  }
  D.mail.onItems(async r=>{
   const xs=r.items||[],docs=xs.map(x=>{if(!x.xml)return null;try{return AcUBL.parse(x.xml)}catch(e){return null}});

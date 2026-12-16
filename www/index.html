@@ -661,12 +661,25 @@ button.chip{border:0;min-height:30px;cursor:pointer;font:inherit;font-size:13px;
   </div>
  </div>
  <div class="card">
+  <h2 data-i="pctT"></h2>
+  <p class="mute" data-i="pctI"></p>
+  <div class="sets">
+   <label><span data-i="homeM2"></span><input id="homeM2" type="number" min="0" step="0.5" inputmode="decimal" placeholder="12"></label>
+   <label><span data-i="homeM2T"></span><input id="homeM2T" type="number" min="0" step="1" inputmode="decimal" placeholder="80"></label>
+   <label><span data-i="homePct"></span><input id="homePct" type="number" min="0" max="100" inputmode="numeric" placeholder="15"></label>
+   <label><span data-i="telPct"></span><input id="telPct" type="number" min="0" max="100" inputmode="numeric" placeholder="75"></label>
+  </div>
+  <p class="mute" id="homePctN"></p>
+  <div class="row"><button type="button" class="btn" id="pctApply" data-i="pctApply"></button><span class="mute" id="pctMsg"></span></div>
+ </div>
+ <div class="card">
   <h2 data-i="sitT"></h2>
   <div class="sets">
    <label><span data-i="language"></span><select id="lang"></select></label>
    <label><span data-i="vatSt"></span><select id="vatStatus"><option value="reg" data-i="vatReg"></option><option value="exempt" data-i="vatExO"></option></select></label>
    <label><span data-i="car"></span><select id="carType"><option value="100" data-i="car100"></option><option value="50" data-i="car50"></option><option value="0" data-i="car0"></option><option value="custom" data-i="carC"></option></select></label>
    <label id="carCustomWrap" hidden><span data-i="carCL"></span><input id="carCustom" type="number" min="0" max="120" inputmode="numeric"></label>
+   <label><span data-i="carPro"></span><input id="carPro" type="number" min="0" max="100" inputmode="numeric" placeholder="100"></label>
    <label><span data-i="myVat"></span><input id="myVat" placeholder="BE0123456789" autocomplete="off" spellcheck="false"></label>
    <label><span data-i="communal"></span><input type="number" id="communal" min="0" max="10" step="0.1" inputmode="decimal" placeholder="7"></label>
    <label><span data-i="bracket"></span><select id="rate"><option value="0.25">25%</option><option value="0.40">40%</option><option value="0.45">45%</option><option value="0.50">50%</option></select></label>
