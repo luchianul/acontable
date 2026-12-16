@@ -422,6 +422,7 @@ td.a{white-space:nowrap;text-align:end}
 #dvBody canvas,#dvBody img{max-width:100%;background:#fff;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.15)}
 .dvx{background:var(--card);border-radius:14px;padding:18px 22px;width:100%;max-width:640px}
 .mini.doc{background:var(--blue);color:#fff;border-color:transparent}
+.steps{margin:8px 0 12px;padding-left:22px;line-height:1.55}.steps li{margin:4px 0}
 tr.hit td{background:light-dark(#f1edff,#2b2446)}
 tr.hit{outline:3px solid var(--violet);outline-offset:-3px;animation:pulse 1s ease-in-out 3}
 @keyframes pulse{50%{outline-color:transparent}}
@@ -708,6 +709,24 @@ button.chip{border:0;min-height:30px;cursor:pointer;font:inherit;font-size:13px;
    <p class="note" data-i="mailHow"></p>
   </div>
   <p class="note" id="mailPhone" data-i="mailPhone"></p>
+ </div>
+ <div class="card" id="drvCard">
+  <h2 data-i="drvT"></h2>
+  <p class="note" data-i="drvNote"></p>
+  <div id="drvSetup">
+   <ol class="steps">
+    <li data-i="drvS1"></li><li data-i="drvS2"></li><li data-i="drvS3"></li><li data-i="drvS4"></li><li data-i="drvS5"></li>
+   </ol>
+   <div class="row"><button class="sec" type="button" id="drvCopy" data-i="drvCopy"></button></div>
+   <div class="sets"><label><span data-i="drvUrl"></span><input id="drvUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label></div>
+   <div class="row"><button class="pri" type="button" id="drvConnect" data-i="drvConnect"></button></div>
+  </div>
+  <div id="drvOn" hidden>
+   <div class="row"><button class="pri" type="button" id="drvNow" data-i="syncNow"></button><button class="sec" type="button" id="drvShare" data-i="drvShare"></button><button class="sec" type="button" id="drvOff" data-i="nasOff"></button></div>
+   <p class="note" data-i="drvShareN"></p>
+  </div>
+  <textarea id="drvText" readonly hidden rows="4" style="width:100%;margin-top:10px;font:12px monospace"></textarea>
+  <p class="status" id="drvSt" role="status"></p>
  </div>
  <div class="card" id="nasCard">
   <h2 data-i="nasT"></h2>

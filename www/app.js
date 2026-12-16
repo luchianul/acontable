@@ -9,11 +9,14 @@ const hasDoc=new Set();
 // invoices whose file is on the other device (the PC), fetched over Wi-Fi when opened
 let remoteDocs=new Set();try{remoteDocs=new Set(JSON.parse(localStorage.getItem("acontable.remoteDocs")||"[]"))}catch(e){}
 let fetchRemoteDoc=null;
+// invoices whose file is in Google Drive
+let driveDocs=new Set();try{driveDocs=new Set(JSON.parse(localStorage.getItem("acontable.driveDocs")||"[]"))}catch(e){}
+let driveGet=null;
 const blob64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(",")[1]||"");f.onerror=j;f.readAsDataURL(b)});
 async function docWire(d){return d.text!=null?{name:d.name,type:d.type,text:d.text}:{name:d.name,type:d.type,b64:await blob64(d.blob)}}
 function docUnwire(w){return w.text!=null?{name:w.name,type:w.type,text:w.text}:{name:w.name,type:w.type,blob:new Blob([Uint8Array.from(atob(w.b64),c=>c.charCodeAt(0))],{type:w.type})}}
-async function keepDoc(id,doc){try{await DocDB.put(id,doc);hasDoc.add(id)}catch(e){}}
-const docBtn=id=>hasDoc.has(id)||remoteDocs.has(id)?`<button type="button" class="mini doc" data-doc="${id}">${esc(t("docBtn"))}</button> `:"";
+async function keepDoc(id,doc,fromDrive){try{await DocDB.put(id,doc);hasDoc.add(id);if(!fromDrive)driveSoon()}catch(e){}}
+const docBtn=id=>hasDoc.has(id)||remoteDocs.has(id)||driveDocs.has(id)?`<button type="button" class="mini doc" data-doc="${id}">${esc(t("docBtn"))}</button> `:"";
 let scanDoc=null;
 const badName=v=>/^-+\s*page\s*\d+/i.test(String(v||"").trim());
 const CATS=[
@@ -36,8 +39,8 @@ st.items.forEach((x,i)=>{if(!x.id)x.id=Date.now()-i});
 // new year: if you were looking at last year (the year it was), move on to the new year by itself; nothing is deleted
 try{const cy=String(new Date().getFullYear()),seen=localStorage.getItem("acontable.yearSeen");if(seen&&seen!==cy&&st.set.year===seen)st.set.year=cy;localStorage.setItem("acontable.yearSeen",cy)}catch(e){}
 const saveRaw=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
-let syncSoon=()=>{},nasSoon=()=>{};
-const save=()=>{saveRaw();syncSoon();nasSoon()};
+let syncSoon=()=>{},nasSoon=()=>{},driveSoon=()=>{};
+const save=()=>{saveRaw();syncSoon();nasSoon();driveSoon()};
 
 /* ---------- rules ---------- */
 const clampP=(v,d)=>{v=parseFloat(String(v??"").replace(",","."));return isFinite(v)?Math.max(0,Math.min(100,Math.round(v))):d};
@@ -487,9 +490,10 @@ async function pdfInto(box,data){
 const b64bytes=b=>Uint8Array.from(atob(b.replace(/\s+/g,"")),c=>c.charCodeAt(0));
 async function showDoc(id){
  let d=await DocDB.get(id).catch(()=>null);const box=$("dvBody");
- if(!d&&remoteDocs.has(id)&&fetchRemoteDoc){$("dvName").textContent=t("docGetting");box.innerHTML="";$("docView").hidden=false;document.body.classList.add("dvOn");
-  try{const w=await fetchRemoteDoc(id);if(w){d=docUnwire(w);await keepDoc(id,d)}}catch(e){}
-  if(!d){box.innerHTML=`<p class="empty">${esc(t("docOnPc"))}</p>`;return}}
+ if(!d&&(driveDocs.has(id)&&driveGet||remoteDocs.has(id)&&fetchRemoteDoc)){$("dvName").textContent=t(driveDocs.has(id)&&driveGet?"docGettingD":"docGetting");box.innerHTML="";$("docView").hidden=false;document.body.classList.add("dvOn");
+  if(driveDocs.has(id)&&driveGet){try{const w=await driveGet(id);if(w){d=docUnwire(w);await keepDoc(id,d,true)}}catch(e){}}
+  if(!d&&remoteDocs.has(id)&&fetchRemoteDoc){try{const w=await fetchRemoteDoc(id);if(w){d=docUnwire(w);await keepDoc(id,d)}}catch(e){}}
+  if(!d){box.innerHTML=`<p class="empty">${esc(t(driveDocs.has(id)&&driveGet?"docDriveFail":"docOnPc"))}</p>`;return}}
  if(!d)return;
  $("dvName").textContent=d.name||"";box.innerHTML="";$("docView").hidden=false;document.body.classList.add("dvOn");
  let file=d.blob||null,fname=d.name||"invoice";
@@ -971,7 +975,7 @@ async function platiPull(){
   for(const x of a){const n=String(x.nume||"");if(!n)continue;const o=old.find(y=>y.n.trim().toLowerCase()===n.trim().toLowerCase()),sv=String(x.suma??""),pd=!!x.status;
    if(o){if(String(o.s)!==sv||!!o.p!==pd){o.s=sv;o.p=pd;o.d=pd?(o.d||today()):"";o.u=Date.now();changed=true}}
    else{const tp=P.tpl.find(y=>y.n===n);old.push({id:pid(),tid:tp&&tp.id,n,s:sv,p:pd,d:pd?today():"",u:Date.now()});changed=true}}
-  if(changed){P.u=Date.now();saveRaw();syncSoon();nasSoon();badges();if(view==="plati")platiView();if(view==="home")home()}
+  if(changed){P.u=Date.now();saveRaw();syncSoon();nasSoon();driveSoon();badges();if(view==="plati")platiView();if(view==="home")home()}
   P.sheetMonth=k;saveRaw();
   $("pSheetSt").textContent=t("pSheetOk",{d:new Date().toLocaleTimeString(I18N.locale)});
  }catch(e){$("pSheetSt").textContent=t("pSheetErr")}
@@ -1215,6 +1219,60 @@ if(D&&D.sync){
  let tm=null;syncSoon=()=>{clearTimeout(tm);tm=setTimeout(()=>syncNow(false),3000)};
  setTimeout(()=>syncNow(false),2500);setInterval(()=>syncNow(false),2*60e3);
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncNow(false)});
+}
+
+/* ---------- Google Drive: one shared copy (data + invoice files) reachable from anywhere ---------- */
+{
+ const DK="acontable.drive";let dv={};try{dv=JSON.parse(localStorage.getItem(DK))||{}}catch(e){}
+ const keepD=()=>{try{localStorage.setItem(DK,JSON.stringify(dv))}catch(e){}};
+ const stEl=$("drvSt"),say=m=>{stEl.textContent=m};
+ const ui=m=>{const on=!!(dv.url&&dv.key);$("drvSetup").hidden=on;$("drvOn").hidden=!on;
+  say(m!=null?m:on?(dv.err?t("drvErr",{m:dv.err}):dv.last?t("drvOk",{d:new Date(dv.last).toLocaleString(I18N.locale)}):""):"")};
+ async function call(op,data){
+  const r=await fetch(dv.url,{method:"POST",headers:{"content-type":"text/plain;charset=utf-8"},body:JSON.stringify({key:dv.key,op,...(data||{})}),redirect:"follow",cache:"no-store"});
+  const txt=await r.text();let j;try{j=JSON.parse(txt)}catch(e){throw new Error(/<html/i.test(txt)?t("drvNotWeb"):"HTTP "+r.status)}
+  if(j.error)throw new Error(j.error==="password"?t("drvBadPass"):j.error);return j}
+ const genKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>"abcdefghijkmnpqrstuvwxyz23456789"[b%32]).join("");
+ async function copyText(txt){$("drvText").value=txt;$("drvText").hidden=false;try{await navigator.clipboard.writeText(txt);return true}catch(e){$("drvText").select();try{return document.execCommand("copy")}catch(x){return false}}}
+ $("drvCopy").addEventListener("click",async()=>{
+  if(!dv.pend)dv.pend=genKey();keepD();
+  const code=(await (await fetch("drive-script.gs.txt")).text()).replace("__PASSWORD__",dv.pend);
+  say(await copyText(code)?t("drvCopied"):t("drvCopyHand"))});
+ $("drvShare").addEventListener("click",async()=>{const c="ACD1:"+btoa(JSON.stringify({u:dv.url,k:dv.key}));say(await copyText(c)?t("drvCodeCopied"):t("drvCopyHand"))});
+ $("drvConnect").addEventListener("click",async()=>{
+  const v=$("drvUrl").value.trim();let u=v,k=dv.pend;
+  if(/^ACD1:/.test(v)){try{const j=JSON.parse(atob(v.slice(5)));u=j.u;k=j.k}catch(e){return say(t("drvBadCode"))}}
+  if(!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(u||""))return say(t("drvBadUrl"));
+  if(!k)return say(t("drvNeedScript"));
+  const old=dv;dv={url:u,key:k};say(t("syncBusy"));
+  try{await call("docList");keepD();$("drvUrl").value="";$("drvText").hidden=true;ui();driveSync(true)}
+  catch(e){dv=old;say(t("drvErr",{m:e.message}))}});
+ $("drvNow").addEventListener("click",()=>driveSync(true));
+ $("drvOff").addEventListener("click",()=>{dv={};keepD();driveDocs=new Set();try{localStorage.removeItem("acontable.driveDocs")}catch(e){};ui();render()});
+ let busy=false,again=false;
+ async function driveSync(manual){
+  if(!dv.url||!dv.key)return;if(busy){again=true;return}busy=true;if(manual)say(t("syncBusy"));
+  try{
+   for(let i=0;i<3;i++){
+    const r=await call("get");
+    if(r.state)applyState(AcSync.merge(st,r.state));
+    const mine=AcSync.outgoing(st);
+    if(r.state&&JSON.stringify(mine)===JSON.stringify(r.state))break;
+    const w=await call("put",{state:mine,ver:r.ver});if(!w.conflict)break;
+   }
+   const L=await call("docList");driveDocs=new Set(L.ids||[]);
+   const ids=new Set([...st.items,...st.income].map(x=>x.id)),todo=[...hasDoc].filter(id=>!driveDocs.has(id)&&ids.has(id));
+   let n=0;for(const id of todo){if(n>=25){again=true;break}const d=await DocDB.get(id).catch(()=>null);if(!d)continue;
+    say(t("drvUp",{n:n+1,t:todo.length}));await call("docPut",{id,doc:await docWire(d)});driveDocs.add(id);n++}
+   try{localStorage.setItem("acontable.driveDocs",JSON.stringify([...driveDocs]))}catch(e){}
+   dv.last=new Date().toISOString();dv.err="";keepD();ui();render();
+  }catch(e){dv.err=String(e&&e.message||e).slice(0,160);keepD();ui()}
+  finally{busy=false;if(again){again=false;setTimeout(()=>driveSync(false),2000)}}
+ }
+ driveGet=async id=>dv.url?(await call("docGet",{id})).doc:null;
+ let tmr=null;driveSoon=()=>{if(!dv.url)return;clearTimeout(tmr);tmr=setTimeout(()=>driveSync(false),5000)};
+ ui();setTimeout(()=>driveSync(false),3000);setInterval(()=>driveSync(false),2*60e3);
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")driveSync(false)});
 }
 
 /* ---------- network drive (NAS): one shared file every device merges with ---------- */
