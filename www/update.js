@@ -3,6 +3,14 @@
    Windows portable: a banner links to the new installer.
    Android: the app part (screens, rules) updates itself from the GitHub release ("live update");
    only when the Android shell itself changed (n-level) a banner offers the new APK. */
+/* full-screen notice while the new version installs, so the app does not just vanish */
+function installing(v, pc) {
+  if (document.getElementById("instOv")) return;
+  const o = document.createElement("div"); o.id = "instOv";
+  o.innerHTML = `<div class="instBox"><div class="instSpin"></div><b>${t("uInstT", { v })}</b><p>${t(pc ? "uInstPc" : "uInstPh")}</p><div class="instBar"><i></i></div></div>`;
+  document.body.appendChild(o);
+}
+
 (async () => {
   const UI = window.AcUI, REPO = "luchianul/acontable", V = window.APP_VERSION || "0.0.0";
   const newer = (a, b) => {
@@ -23,7 +31,7 @@
   const D = window.acDesktop;
   if (D && !D.portable) {
     D.onStatus(s => {
-      if (s.state === "downloaded") UI.banner(t("uReady", { v: s.version }), t("uRestartUpd"), () => D.install());
+      if (s.state === "downloaded") UI.banner(t("uReady", { v: s.version }), t("uRestartUpd"), () => { installing(s.version, true); setTimeout(() => D.install(), 1800); });
       else if (s.state === "available") UI.info(t("uDl", { v: s.version }));
       else if (s.state === "progress") UI.info(t("uProg", { p: s.percent }));
       else if (s.state === "none") UI.info(t("uLatest", { v: V }));
@@ -88,7 +96,7 @@
       }
       await U.next({ id: bundle.id });     // used automatically at the next start
       UI.info(t("uNext", { v: ver }));
-      UI.banner(t("uReady", { v: ver }), t("uRestart"), () => U.set({ id: bundle.id }));
+      UI.banner(t("uReady", { v: ver }), t("uRestart"), () => { installing(ver, false); setTimeout(() => U.set({ id: bundle.id }), 900); });
     } catch (e) {
       const m = String(e && e.message || e || "");
       if (manual || U) UI.info(navigator.onLine === false ? t("uOffline") : t("uFail", { e: m.slice(0, 140) }));

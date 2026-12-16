@@ -483,6 +483,14 @@ td.a{white-space:nowrap;text-align:end}
  .m4{display:flex;gap:8px;margin-top:12px}.m4 .mini{flex:1;min-height:40px;margin:0;border-radius:12px}
  .m4 .mini.del{background:light-dark(#fff0f4,#3a1426);color:light-dark(#c93c66,#ff8fb0)}
 }
+#instOv{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:instIn .25s ease-out}
+@keyframes instIn{from{opacity:0}}
+.instBox{background:var(--card);border-radius:26px;box-shadow:var(--sh);padding:34px 36px;width:min(420px,86vw);text-align:center}
+.instBox b{display:block;font-size:20px;margin-top:18px}.instBox p{color:var(--mute);margin:8px 0 18px;line-height:1.5}
+.instSpin{width:54px;height:54px;margin:0 auto;border-radius:50%;border:5px solid var(--soft);border-top-color:var(--blue);animation:instR 1s linear infinite}
+@keyframes instR{to{transform:rotate(360deg)}}
+.instBar{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.instBar i{display:block;height:100%;width:40%;border-radius:3px;background:var(--grad);animation:instB 1.4s ease-in-out infinite}
+@keyframes instB{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
 tr.hit td{background:light-dark(#f1edff,#2b2446)}
 tr.hit{outline:3px solid var(--violet);outline-offset:-3px;animation:pulse 1s ease-in-out 3}
 @keyframes pulse{50%{outline-color:transparent}}

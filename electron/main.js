@@ -115,7 +115,7 @@ ipcMain.handle("guide:open", async (e, lang, name) => {
 ipcMain.handle("nas:pick", async () => { const r = await dialog.showOpenDialog(win, { properties: ["openDirectory", "createDirectory"] }); return r.canceled ? "" : r.filePaths[0]; });
 
 ipcMain.on("upd:check", () => { if (updater) updater.checkForUpdates().catch(() => {}); else send({ state: "none" }); });
-ipcMain.on("upd:install", () => { if (updater) updater.quitAndInstall(true, true); });
+ipcMain.on("upd:install", () => { if (updater) updater.quitAndInstall(false, true); });
 
 app.whenReady().then(() => {
   protocol.handle("app", req => {
