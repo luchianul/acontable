@@ -4,6 +4,7 @@
 (function () {
   const L = {
     en: {
+      pitPen: "−{a} from pension saving",
       netPct: "Internet for business (%)",
       uInstT: "Installing version {v}…", uInstPc: "The app closes for a few seconds, the installer window appears and then Acontable opens again by itself. You don't need to do anything.", uInstPh: "This only takes a moment. The app opens again by itself.",
       back: "Back", menu: "Menu",
@@ -88,6 +89,7 @@
       uWeb: "Updates are checked in the installed Windows and Android apps."
     },
     ro: {
+      pitPen: "−{a} din economiile pentru pensie",
       netPct: "Internet pentru firmă (%)",
       uInstT: "Se instalează versiunea {v}…", uInstPc: "Aplicația se închide câteva secunde, apare fereastra de instalare și apoi Acontable se redeschide singur. Nu trebuie să faci nimic.", uInstPh: "Durează doar o clipă. Aplicația se redeschide singură.",
       back: "Înapoi", menu: "Meniu",
@@ -172,6 +174,7 @@
       uWeb: "Actualizările se verifică în aplicațiile instalate pe Windows și Android."
     },
     fr: {
+      pitPen: "−{a} grâce à l'épargne-pension",
       netPct: "Internet pour l'activité (%)",
       uInstT: "Installation de la version {v}…", uInstPc: "L'application se ferme quelques secondes, la fenêtre d'installation apparaît puis Acontable se rouvre tout seul. Vous n'avez rien à faire.", uInstPh: "Cela ne prend qu'un instant. L'application se rouvre toute seule.",
       back: "Retour", menu: "Menu",
@@ -256,6 +259,7 @@
       uWeb: "Les mises à jour sont vérifiées dans les apps installées Windows et Android."
     },
     nl: {
+      pitPen: "−{a} door pensioensparen",
       netPct: "Internet voor de zaak (%)",
       uInstT: "Versie {v} wordt geïnstalleerd…", uInstPc: "De app sluit enkele seconden, het installatievenster verschijnt en daarna opent Acontable vanzelf opnieuw. Je hoeft niets te doen.", uInstPh: "Dit duurt maar even. De app opent vanzelf opnieuw.",
       back: "Terug", menu: "Menu",
@@ -347,7 +351,7 @@
     van: {en: ["Van (fuel, repairs, tax)", "Van", "Light commercial vehicle used for work: 100%, VAT too."], ro: ["Camionetă (motorină, reparații, taxe)", "Camionetă", "Utilitară folosită pentru lucru: 100%, și TVA."], fr: ["Camionnette (carburant, réparations, taxes)", "Camionnette", "Utilitaire pour le travail : 100 %, TVA aussi."], nl: ["Bestelwagen (brandstof, herstel, taksen)", "Bestelwagen", "Lichte vracht voor het werk: 100%, ook btw."]},
     subcon: {en: ["Subcontractors' invoices", "Subcontractors", "Fully deductible."], ro: ["Facturi colaboratori", "Colaboratori", "Deductibil integral."], fr: ["Factures de sous-traitants", "Sous-traitants", "Entièrement déductible."], nl: ["Facturen onderaannemers", "Onderaannemers", "Volledig aftrekbaar."]},
     sector: {en: ["Buildwise, sector and trade contributions", "Buildwise / sector", "Fully deductible."], ro: ["Buildwise, cotizații de sector", "Buildwise / sector", "Deductibil integral."], fr: ["Buildwise, cotisations sectorielles", "Buildwise / secteur", "Entièrement déductible."], nl: ["Buildwise, sectorbijdragen", "Buildwise / sector", "Volledig aftrekbaar."]},
-    pension: {en: ["Pension plan", "Pension plan", "30% for now — check with your accountant (PLCI/VAPZ is 100%)."], ro: ["Plan de pensie", "Plan de pensie", "30% deocamdată — verifică cu contabilul (PLCI/VAPZ e 100%)."], fr: ["Plan de pension", "Plan de pension", "30 % pour l'instant — à vérifier (PLCI : 100 %)."], nl: ["Pensioenplan", "Pensioenplan", "Voorlopig 30% — check bij je boekhouder (VAPZ: 100%)."]},
+    pension: { en: ["Pension saving (épargne-pension)", "Pension saving", "Not an expense: cuts your tax by 30% (up to €1,050) or 25% (up to €1,350); taken off Estimated tax."], ro: ["Economii pentru pensie (épargne-pension)", "Economii pensie", "Nu e cheltuială: scade impozitul cu 30% (până la 1.050 €) sau 25% (până la 1.350 €); se scade din Impozit estimat."], fr: ["Épargne-pension", "Épargne-pension", "Pas une dépense : réduit l'impôt de 30 % (jusqu'à 1 050 €) ou 25 % (jusqu'à 1 350 €) ; déduit de l'impôt estimé."], nl: ["Pensioensparen", "Pensioensparen", "Geen kost: verlaagt je belasting met 30% (tot € 1.050) of 25% (tot € 1.350); gaat af van de geschatte belasting."] },
     rent: {en: ["Rent", "Rent", "Not deducted (0%)."], ro: ["Chirie", "Chirie", "Nu se scade (0%)."], fr: ["Loyer", "Loyer", "Non déduit (0 %)."], nl: ["Huur", "Huur", "Niet afgetrokken (0%)."]},
     office: { en: ["Office supplies, software, subscriptions", "Office", "Fully deductible."], ro: ["Birotică, software, abonamente", "Birou", "Deductibil integral."], fr: ["Fournitures, logiciels, abonnements", "Bureau", "Entièrement déductible."], nl: ["Kantoorbenodigdheden, software, abonnementen", "Kantoor", "Volledig aftrekbaar."] },
     it: { en: ["Computer, phone, equipment", "IT", "Over ~€1,000: depreciate over 3–5 years."], ro: ["Calculator, telefon, echipamente", "IT", "Peste ~1.000 €: se amortizează pe 3–5 ani."], fr: ["Ordinateur, téléphone, matériel", "IT", "Plus de ~1 000 € : amortir sur 3 à 5 ans."], nl: ["Computer, telefoon, materiaal", "IT", "Boven ~€ 1.000: afschrijven over 3–5 jaar."] },

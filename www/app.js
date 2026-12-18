@@ -22,7 +22,7 @@ const badName=v=>/^-+\s*page\s*\d+/i.test(String(v||"").trim());
 const CATS=[
  {id:"office",d:100,v:100},{id:"it",d:100,v:100,pro:86},{id:"telecom",d:100,v:100,pro:75},{id:"internet",d:100,v:100,pro:80},{id:"resto",d:69,v:0},
  {id:"recep",d:50,v:0},{id:"gift",d:50,v:100},{id:"car",d:"car",v:50},{id:"van",d:100,v:100},{id:"travel",d:100,v:100},{id:"hotel",d:100,v:100},
- {id:"train",d:100,v:100,pro:88},{id:"fees",d:100,v:100},{id:"workwear",d:100,v:100},{id:"home",d:100,v:100,pro:20},{id:"subcon",d:100,v:100},{id:"sector",d:100,v:100},{id:"social",d:100,v:0},{id:"pension",d:30,v:0},{id:"rent",d:0,v:0},{id:"private",d:0,v:0}
+ {id:"train",d:100,v:100,pro:88},{id:"fees",d:100,v:100},{id:"workwear",d:100,v:100},{id:"home",d:100,v:100,pro:20},{id:"subcon",d:100,v:100},{id:"sector",d:100,v:100},{id:"social",d:100,v:0},{id:"pension",d:0,v:0},{id:"rent",d:0,v:0},{id:"private",d:0,v:0}
 ];
 const catN=id=>I18N.cat(id,0),catS=id=>I18N.cat(id,1),catT=id=>I18N.cat(id,2);
 const $=id=>document.getElementById(id);
@@ -240,10 +240,13 @@ const PAL=[["#8fb0ff","#4f7cff","#3557c7"],["#cdbcff","#9b7bff","#6f50d6"],["#8b
    federal brackets − the tax-free allowance (at 25%), plus the municipal surcharge. Indexed amounts:
    income 2025 (tax year 2026) and income 2026 (tax year 2027). */
 const PIT={2025:{b:[16320,28800,49840],free:10910},2026:{b:[16720,29510,51070],free:11550}};
-function pitEst(profit,y){
+// pension saving (épargne-pension) is not an expense: it lowers the tax by 30% up to €1,050, or 25% up to €1,350 (2026)
+function pensionRed(y){const a=st.items.filter(x=>x.cat==="pension"&&String(x.date||"").slice(0,4)===String(y)).reduce((s,x)=>s+(+x.total||0),0);
+ return r2(a<=0?0:a<=1050?a*.30:Math.max(315,Math.min(a,1350)*.25))}
+function pitEst(profit,y,red=0){
  const P=PIT[y]||PIT[Math.max(...Object.keys(PIT).map(Number))],[a,b,c]=P.b,x=Math.max(0,profit);
  const fed=Math.min(x,a)*.25+Math.max(0,Math.min(x,b)-a)*.40+Math.max(0,Math.min(x,c)-b)*.45+Math.max(0,x-c)*.50;
- const net=Math.max(0,fed-Math.min(x,P.free)*.25),com=(+st.set.communal>=0&&st.set.communal!==""&&st.set.communal!=null?+st.set.communal:7)/100;
+ const net=Math.max(0,fed-Math.min(x,P.free)*.25-red),com=(+st.set.communal>=0&&st.set.communal!==""&&st.set.communal!=null?+st.set.communal:7)/100;
  return r2(net*(1+com));
 }
 function oweCards(){
@@ -274,8 +277,8 @@ function home(){
  $("kDed").textContent=eur0(ded);$("kProf").textContent=eur0(inc-ded);
  if(st.set.vatStatus==="reg"){$("kVat").textContent=eur0(Math.abs(col-vb));$("kVatN").textContent=t("vatCol",{a:eur0(col),b:eur0(vb)})}
  else{$("kVat").textContent="—";$("kVatN").textContent=t("vatEx")}
- const ty=st.set.year==="all"?new Date().getFullYear():+st.set.year,prof=inc-ded,pit=pitEst(prof,ty);
- $("kSave").textContent=eur0(pit);$("kSaveN").textContent=prof>0?t("pitN",{p:Math.round(pit/prof*100)}):t("pitNone");
+ const ty=st.set.year==="all"?new Date().getFullYear():+st.set.year,prof=inc-ded,pRed=pensionRed(ty),pit=pitEst(prof,ty,pRed);
+ $("kSave").textContent=eur0(pit);$("kSaveN").textContent=(prof>0?t("pitN",{p:Math.round(pit/prof*100)}):t("pitNone"))+(pRed?" · "+t("pitPen",{a:eur0(pRed)}):"");
  rings([[paid?ded/paid:null,t("rDed")],[inc?(inc-ded)/inc:null,t("rMargin")],[vpaid&&st.set.vatStatus==="reg"?vb/vpaid:null,t("rVat")]]);
  let labels,key;
  if(st.set.year==="all"){labels=years().slice().reverse();key=d=>labels.indexOf(String(d).slice(0,4))}
