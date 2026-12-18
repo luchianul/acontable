@@ -20,9 +20,9 @@ const docBtn=id=>hasDoc.has(id)||remoteDocs.has(id)||driveDocs.has(id)?`<button 
 let scanDoc=null;
 const badName=v=>/^-+\s*page\s*\d+/i.test(String(v||"").trim());
 const CATS=[
- {id:"office",d:100,v:100},{id:"it",d:100,v:100},{id:"telecom",d:100,v:100,pro:75},{id:"resto",d:69,v:0},
- {id:"recep",d:50,v:0},{id:"gift",d:50,v:100},{id:"car",d:"car",v:50},{id:"travel",d:100,v:100},{id:"hotel",d:100,v:100},
- {id:"train",d:100,v:100},{id:"fees",d:100,v:100},{id:"workwear",d:100,v:100},{id:"home",d:100,v:100,pro:20},{id:"social",d:100,v:0},{id:"private",d:0,v:0}
+ {id:"office",d:100,v:100},{id:"it",d:100,v:100,pro:86},{id:"telecom",d:100,v:100,pro:75},{id:"internet",d:100,v:100,pro:80},{id:"resto",d:69,v:0},
+ {id:"recep",d:50,v:0},{id:"gift",d:50,v:100},{id:"car",d:"car",v:50},{id:"van",d:100,v:100},{id:"travel",d:100,v:100},{id:"hotel",d:100,v:100},
+ {id:"train",d:100,v:100,pro:88},{id:"fees",d:100,v:100},{id:"workwear",d:100,v:100},{id:"home",d:100,v:100,pro:20},{id:"subcon",d:100,v:100},{id:"sector",d:100,v:100},{id:"social",d:100,v:0},{id:"pension",d:30,v:0},{id:"rent",d:0,v:0},{id:"private",d:0,v:0}
 ];
 const catN=id=>I18N.cat(id,0),catS=id=>I18N.cat(id,1),catT=id=>I18N.cat(id,2);
 const $=id=>document.getElementById(id);
@@ -32,8 +32,8 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const today=()=>new Date().toLocaleDateString("sv-SE");
 const fmtD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"")?new Date(d+"T12:00:00").toLocaleDateString(I18N.locale,{day:"numeric",month:"short",year:"numeric"}):(d||"");
 const KEY="acontable.v1";
-const SET_KEYS=["company","vatStatus","carType","carCustom","rate","communal","apiKey","model","engine","myVat","platiUrl","homeM2","homeM2T","homePct","telPct","carPro"];
-let st={set:{homeM2:"",homeM2T:"",homePct:"15",telPct:"75",carPro:"100",platiUrl:"",myVat:"",vatStatus:"reg",carType:"100",carCustom:75,rate:"0.50",apiKey:"",model:"claude-sonnet-5-5",engine:"auto",year:String(new Date().getFullYear())},items:[],income:[],del:{},setU:0};
+const SET_KEYS=["company","vatStatus","carType","carCustom","rate","communal","apiKey","model","engine","myVat","platiUrl","homeM2","homeM2T","homePct","telPct","netPct","carPro"];
+let st={set:{homeM2:"",homeM2T:"",homePct:"15",telPct:"75",netPct:"80",carPro:"100",platiUrl:"",myVat:"",vatStatus:"reg",carType:"100",carCustom:75,rate:"0.50",apiKey:"",model:"claude-sonnet-5-5",engine:"auto",year:String(new Date().getFullYear())},items:[],income:[],del:{},setU:0};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)st={set:{...st.set,...s.set},items:s.items,income:s.income||[],del:s.del||{},setU:s.setU||0,plati:s.plati,tax:s.tax,priv:s.priv}}catch(e){}
 st.items.forEach((x,i)=>{if(!x.id)x.id=Date.now()-i});
 // new year: if you were looking at last year (the year it was), move on to the new year by itself; nothing is deleted
@@ -45,9 +45,20 @@ const save=()=>{saveRaw();syncSoon();nasSoon();driveSoon()};
 /* ---------- rules ---------- */
 const clampP=(v,d)=>{v=parseFloat(String(v??"").replace(",","."));return isFinite(v)?Math.max(0,Math.min(100,Math.round(v))):d};
 function homePct(){const a=parseFloat(st.set.homeM2),b=parseFloat(st.set.homeM2T);return a>0&&b>0?Math.min(100,Math.round(a/b*100)):clampP(st.set.homePct,15)}
-function catPro(c){c=typeof c==="string"?CATS.find(x=>x.id===c):c;if(!c)return 100;return c.id==="home"?homePct():c.id==="telecom"?clampP(st.set.telPct,75):c.id==="car"?clampP(st.set.carPro,100):(c.pro||100)}
+function catPro(c){c=typeof c==="string"?CATS.find(x=>x.id===c):c;if(!c)return 100;return c.id==="home"?homePct():c.id==="telecom"?clampP(st.set.telPct,75):c.id==="internet"?clampP(st.set.netPct,80):c.id==="car"?clampP(st.set.carPro,100):(c.pro||100)}
 // utility, rent and home-insurance bills belong to the home office, not to office or car
-const HOME_RE=/vivaqua|hydrobru|\bswde\b|watergroep|farys|\bpidpa\b|\bcile\b|\binasep\b|\bengie\b|luminus|sibelga|fluvius|\bores\b|eneco|mega energ|bolt energ|octa\+ energ|totalenergies power|lampiris|\bessent\b|(é|e)lectricit(é|e)|elektriciteit|gaz naturel|aardgas|distribution d.eau|drinkwater|consommation d.eau|waterverbruik|\bloyer\b|huurprijs|assurance habitation|woningverzekering|brandverzekering|pr(é|e)compte immobilier/i;
+const HOME_RE=/vivaqua|hydrobru|\bswde\b|watergroep|farys|\bpidpa\b|\bcile\b|\binasep\b|\bengie\b|luminus|sibelga|fluvius|\bores\b|eneco|mega energ|bolt energ|octa\+ energ|totalenergies power|lampiris|\bessent\b|(é|e)lectricit(é|e)|elektriciteit|gaz naturel|aardgas|distribution d.eau|drinkwater|consommation d.eau|waterverbruik|assurance habitation|woningverzekering|brandverzekering|pr(é|e)compte immobilier/i;
+// e-mailed invoices: a few suppliers and words decide the category before the general rules
+const RENT_RE=/\bloyer\b|huurprijs|\bhuur\b|bail de location|huurcontract/i;
+const NET_RE=/internet|\bclic\b|fibre|fiber|\bbox\b|modem|wi-?fi|broadband|vdsl|\bone\b.*telenet/i, MOB_RE=/mobile|mobiel|gsm|t(é|e)l(é|e)phonie mobile|sim\b|forfait/i;
+const TRAIN_RE=/formation|opleiding|cursus|\bcours\b|training|s(é|e)minaire|seminarie|workshop|certificat/i;
+const SECTOR_RE=/buildwise|wtcb|\bcstc\b|constructiv|\bunizo\b|\bucm\b|embuild|confederatie bouw|conf(é|e)d(é|e)ration construction/i;
+function pickCat(txt,fb){txt=String(txt||"");
+ if(RENT_RE.test(txt))return"rent";if(HOME_RE.test(txt))return"home";if(SECTOR_RE.test(txt))return"sector";
+ const c=fb||AcParse.classify(txt)||"office";
+ if(c==="telecom"&&NET_RE.test(txt)&&!MOB_RE.test(txt))return"internet";
+ if(c==="office"&&TRAIN_RE.test(txt))return"train";
+ return c}
 function carPct(){return st.set.carType==="custom"?Math.max(0,Math.min(120,+st.set.carCustom||0)):+st.set.carType}
 function calc(it){
  const c=CATS.find(x=>x.id===it.cat)||CATS[0];
@@ -56,7 +67,7 @@ function calc(it){
  let vatPct=c.v/100;
  if(c.id==="gift"&&(total-vat)>50)vatPct=0;
  let vatBack=0,base=total;
- if(st.set.vatStatus==="reg"){vatBack=c.id==="car"?vat*Math.min(vatPct,pro):c.id==="telecom"?vat*Math.min(.75,pro):vat*vatPct*pro;base=total-vatBack}
+ if(st.set.vatStatus==="reg"){vatBack=c.id==="car"?vat*Math.min(vatPct,pro):c.id==="telecom"||c.id==="internet"?vat*Math.min(.75,pro):vat*vatPct*pro;base=total-vatBack}
  const dedAmt=base*pro*ded;
  return{dedAmt,vatBack,save:dedAmt*(+st.set.rate),ded:ded*100,c};
 }
@@ -652,20 +663,25 @@ $("restore").addEventListener("change",async e=>{
 function applyPcts(){
  let n=0;const hp=String(homePct()),tp=String(catPro("telecom")),cp=String(catPro("car"));
  for(const x of st.items){if(x.src==="social")continue;const txt=(x.vendor||"")+" "+(x.desc||"");let ch=false;
-  if(["office","car","fees","it"].includes(x.cat)&&HOME_RE.test(txt)){x.cat="home";ch=true}
-  const want=x.cat==="home"?hp:x.cat==="telecom"?tp:x.cat==="car"?cp:null;
+  if(["office","car","fees","it","home"].includes(x.cat)&&RENT_RE.test(txt)){x.cat="rent";x.pro="100";ch=true}
+  else if(["office","car","fees","it"].includes(x.cat)&&HOME_RE.test(txt)){x.cat="home";ch=true}
+  if(x.cat==="telecom"&&NET_RE.test(txt)&&!MOB_RE.test(txt)){x.cat="internet";ch=true}
+  if(["office","fees"].includes(x.cat)&&SECTOR_RE.test(txt)){x.cat="sector";ch=true}
+  const want=x.cat==="home"?hp:x.cat==="telecom"?tp:x.cat==="internet"?String(catPro("internet")):x.cat==="car"?cp:null;
   if(want!==null&&String(x.pro)!==want){x.pro=want;ch=true}
   if(ch){x.u=Date.now();n++}}
  if(n)save();return n}
 function pctNote(){$("homePctN").textContent=t("homePctN",{p:homePct()});const m=parseFloat(st.set.homeM2)>0&&parseFloat(st.set.homeM2T)>0;$("homePct").disabled=m;if(m)$("homePct").value=homePct();else $("homePct").value=st.set.homePct??""}
 function loadSettings(){for(const k of SET_KEYS)$(k).value=st.set[k]??"";applyProfile();$("carCustomWrap").hidden=st.set.carType!=="custom";pctNote()}
-for(const k of SET_KEYS)$(k).addEventListener("input",()=>{st.set[k]=$(k).value.trim();if(k!=="apiKey"&&k!=="engine")st.setU=Date.now();save();$("carCustomWrap").hidden=st.set.carType!=="custom";rulesTable();preview();if(["homeM2","homeM2T","homePct","telPct","carPro"].includes(k)){pctNote();clearTimeout(pctT);pctT=setTimeout(()=>{const n=applyPcts();$("pctMsg").textContent=t("pctDone",{n});render()},900)}});
+for(const k of SET_KEYS)$(k).addEventListener("input",()=>{st.set[k]=$(k).value.trim();if(k!=="apiKey"&&k!=="engine")st.setU=Date.now();save();$("carCustomWrap").hidden=st.set.carType!=="custom";rulesTable();preview();if(["homeM2","homeM2T","homePct","telPct","netPct","carPro"].includes(k)){pctNote();clearTimeout(pctT);pctT=setTimeout(()=>{const n=applyPcts();$("pctMsg").textContent=t("pctDone",{n});render()},900)}});
 let pctT=0;
 $("pctApply").addEventListener("click",()=>{const n=applyPcts();$("pctMsg").textContent=t("pctDone",{n});render()});
 // once after this update: move utility bills to the home office and use the new percentages
 // petrol/diesel car: no income-tax deduction from 2026 (was left on the default "electric 100%")
 try{if(!localStorage.getItem("acontable.carV")){if(st.set.carType==="100"){st.set.carType="0";st.setU=Date.now();save()}localStorage.setItem("acontable.carV","1")}}catch(e){}
 try{if(!localStorage.getItem("acontable.pctV")){applyPcts();localStorage.setItem("acontable.pctV","1")}}catch(e){}
+// once: internet apart from mobile, rent at 0%, computer at 86%, courses at 88%
+try{if(!localStorage.getItem("acontable.pctV2")){for(const x of st.items){if((x.cat==="it"&&String(x.pro)==="100"&&x.src!=="manual")){x.pro="86";x.u=Date.now()}if(x.cat==="train"&&String(x.pro)==="100"){x.pro="88";x.u=Date.now()}}applyPcts();save();localStorage.setItem("acontable.pctV2","1")}}catch(e){}
 function rulesTable(){$("rulesBody").innerHTML=CATS.map(c=>{const p=catPro(c),d=c.d==="car"?carPct():c.d;return`<tr><td>${esc(catN(c.id))}</td><td class="n">${p<100?p+"% × ":""}${d}%</td><td class="n">${c.d===0?"0%":c.v===50?esc(t("max50")):c.id==="telecom"?Math.min(p,75)+"%":p<100&&c.v?p+"%":c.v+"%"}</td><td>${esc(catT(c.id))}</td></tr>`}).join("")}
 
 /* ---------- reading bills ---------- */
@@ -714,7 +730,7 @@ Return ONLY a JSON object with these keys:
 "description" (max 8 words, what was ${m==="exp"?"bought":"sold"}),
 "category" (one id from this list: ${CATS.map(c=>c.id+" = "+I18N.cat(c.id,0)).join("; ")}),
 "confidence" ("high","medium" or "low").
-Hints: restaurants, cafés, brasseries -> resto; fuel stations, EV charging, garages, parking -> car; supermarket food -> private unless clearly office supplies; Proximus, Telenet, Orange, Base -> telecom; electricity, gas, water, rent and home insurance (Engie, Luminus, TotalEnergies power, Vivaqua, Sibelga) -> home; SNCB/NMBS, De Lijn, STIB/MIVB, TEC -> travel.
+Hints: restaurants, cafés, brasseries -> resto; fuel stations, EV charging, garages, parking -> car; supermarket food -> private unless clearly office supplies; mobile phone/GSM plans -> telecom; home internet, TV and fixed lines (Telenet, Proximus, Orange internet) -> internet; electricity, gas, water and home insurance (Engie, Luminus, TotalEnergies power, Vivaqua, Sibelga) -> home; rent -> rent; Buildwise or trade federations -> sector; courses and training -> train; invoices from other builders or freelancers for work on a job -> subcon; SNCB/NMBS, De Lijn, STIB/MIVB, TEC -> travel.
 Use dot decimals. If the image is not a receipt or invoice, return {"error":"not a receipt"}.`;
 const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(blob)});
 async function readClaude(img){
@@ -798,7 +814,7 @@ function fromUBL(d,dir){
  const desc=[...new Set(d.items)].join(", ").slice(0,80);
  const base={inv:d.inv,date:d.date,total:d.total.toFixed(2),vat:d.vat.toFixed(2),desc,src:"peppol",paid:d.paidAlready||["49","59"].includes(String(d.payCode||"")),paidOn:d.paidAlready?d.date:"",due:d.due||(d.date?addDays(d.date,30):"")};
  if(dir==="inc")return{...base,client:d.customer.name};
- const cat=HOME_RE.test(d.supplier.name+" "+d.items.join(" "))?"home":AcParse.classify(d.supplier.name+" "+d.items.join(" "))||"office";
+ const cat=pickCat(d.supplier.name+" "+d.items.join(" "));
  const c=CATS.find(x=>x.id===cat)||CATS[0];
  return{...base,vendor:d.supplier.name,cat,pro:String(catPro(c))};
 }
@@ -854,7 +870,7 @@ if(D&&D.mail){
   const invM=(x.subject+" "+x.text).match(/(?:factura|facture|factuur|invoice)\s*(?:n[°o.]*\s*)?([0-9][0-9\-\/]{2,})/i);
   const base={inv:(dir==="inc"&&invM?invM[1]:v.invoice_number)||(invM?invM[1]:""),date:v.date||(x.date||"").slice(0,10),total:(+v.total).toFixed(2),vat:(+v.vat||0).toFixed(2),desc:v.description||"",src:"pdf",paid:false,due:addDays(v.date||(x.date||"").slice(0,10)||today(),30)};
   if(dir==="inc")return{dir,it:{...base,client:v.vendor||""}};
-  const c=CATS.find(k=>k.id===v.category)||CATS[0];
+  const c=CATS.find(k=>k.id===pickCat((v.vendor||"")+" "+(v.description||"")+" "+x.subject,CATS.some(k=>k.id===v.category)?v.category:null))||CATS[0];
   return{dir,it:{...base,vendor:v.vendor||"",cat:c.id,pro:String(catPro(c))}};
  }
  D.mail.onItems(async r=>{
