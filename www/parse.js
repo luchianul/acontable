@@ -75,7 +75,7 @@
     ["travel", /\bsncb\b|\bnmbs\b|\bstib\b|\bmivb\b|de lijn|\btec\b|\btaxi\b|uber(?! ?eats)|ryanair|brussels airlines|eurostar|flixbus|billet de train|treinticket/i],
     ["hotel", /h(ô|o)tel|booking\.com|airbnb|nuit(é|e)e|overnachting|\bibis\b|novotel|mercure/i],
     ["car", /shell|\besso\b|\bq8\b|totalenergies|texaco|lukoil|dats ?24|gabriels|octa\+|carburant|diesel|essence|benzine|super 95|euro 95|tankstation|station[- ]service|parking|interparking|indigo|allego|ionity|fastned|kwh|recharge|laadsessie|garage|pneu|banden|carglass|car wash|carwash/i],
-    ["resto", /restaurant|brasserie|bistro|pizzeria|trattoria|ristorante|traiteur|couverts?|plat du jour|dagschotel|horeca|sushi|burger|deliveroo|uber ?eats|takeaway|lunch|d(î|i)ner|caf(é|e)\b/i],
+    ["resto", /restaurant|brasserie|bistro|pizzeria|eetcaf(é|e)|taverne|friterie|frituur|kebab|grill\b|steakhouse|\btafel ?\d|\btable ?\d|\bcouvert|\bpils\b|jupiler|\bbi(è|e)re\b|\bbier\b|\bfrites\b|\bfriet\b|menu du jour|dessert|espresso|cappuccino|trattoria|ristorante|traiteur|couverts?|plat du jour|dagschotel|horeca|sushi|burger|deliveroo|uber ?eats|takeaway|lunch|d(î|i)ner|caf(é|e)\b/i],
     ["social", /xerius|liantis|acerta|securex|partena|\bucm\b|group s\b|cotisations? sociales?|sociale bijdragen?|caisse d.assurances sociales|sociaal verzekeringsfonds/i],
     ["fees", /comptab|boekhoud|accountant|fiduciaire|assurance|verzekering|frais bancaires|bankkosten|xerius|liantis|acerta|securex|partena|\bucm\b|cotisation|bijdrage|cotisations sociales/i],
     ["train", /formation|opleiding|cursus|training|s(é|e)minaire|seminar|webinar|livre|\bboek\b|boekhandel|librairie|udemy|coursera/i],
@@ -208,7 +208,13 @@
     };
   }
 
-  function classify(text) { for (const [id, re] of CATS) if (re.test(text || "")) return id; return ""; }
+  function classify(text) {
+    text = text || "";
+    for (const [id, re] of CATS) if (re.test(text)) return id;
+    // a till ticket with both 12% (food) and 21% (drinks) VAT is almost always a restaurant in Belgium
+    if (/\b12(?:[.,]0+)? ?%/.test(text) && /\b21(?:[.,]0+)? ?%/.test(text)) return "resto";
+    return "";
+  }
   const api = { parse, amounts, datesIn, classify };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.AcParse = api;

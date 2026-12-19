@@ -549,7 +549,7 @@ $("dupAdd").addEventListener("click",()=>saveItem(true));
 function saveItem(force){
  const it=cur();
  if(!it.total){$("status").textContent=t("stTotal");return}
- if(!force&&checkDup()){$("status").textContent=t("stNotSaved");$("dup").scrollIntoView({block:"nearest"});return}
+ if(!force&&checkDup()){$("status").textContent=t("stNotSaved");$("dup").scrollIntoView({block:"center",behavior:"smooth"});return}
  const L=list();
  if(editing){const i=L.findIndex(x=>x.id===editing);if(i>=0)L[i]={...L[i],...it,u:Date.now()}}
  const nid=Date.now(),doc=scanDoc;
@@ -557,7 +557,12 @@ function saveItem(force){
  if(doc)keepDoc(editing||nid,doc).then(render);
  const m=mode,id=editing;save();clearForm();fillYears();
  $("status").textContent=t(id?"stSaved":m==="exp"?"stAddedExp":"stAddedInc");
- if(id)showRow(m,id);
+ // go to the saved row, in its own year and with no filters hiding it, so it is always visible
+ const row=L.find(x=>x.id===(id||nid)),y=row&&String(row.date||"").slice(0,4);
+ if(y&&st.set.year!=="all"&&st.set.year!==y){st.set.year=y;st.setU=Date.now();saveRaw();fillYears()}
+ for(const k of m==="exp"?["eQ","eCat","eMonth","eStatus"]:["iQ","iMonth","iStatus"])if($(k))$(k).value="";
+ if(innerWidth<=720)mOpen=m+(id||nid);
+ showRow(m,id||nid);
 }
 $("form").addEventListener("submit",e=>{e.preventDefault();saveItem(false)});
 function clearForm(){
