@@ -36,10 +36,17 @@ echo "::notice title=Android SDK::$SDK"
 (yes | "$SM" --licenses > /dev/null 2>&1) || true
 
 # --- fixed signing key, so a new APK installs over the old one ---
+# (Gradle ignored ~/.android/debug.keystore on the runner and made a new key every build,
+#  so the key is now given to Gradle explicitly and the APK is checked after the build)
 if [ -n "${ANDROID_DEBUG_KEYSTORE:-}" ]; then
-  mkdir -p "$HOME/.android"
-  echo "$ANDROID_DEBUG_KEYSTORE" | base64 -d > "$HOME/.android/debug.keystore"
-  echo "::notice title=Signing::APK signed with the app's fixed key"
+  export AC_KEYSTORE="$PWD/ac-signing.keystore"
+  echo "$ANDROID_DEBUG_KEYSTORE" | base64 -d > "$AC_KEYSTORE"
+  AC_ALIAS=$(keytool -list -keystore "$AC_KEYSTORE" -storepass android 2>/dev/null | grep -iE "PrivateKeyEntry" | head -1 | cut -d, -f1)
+  if [ -z "$AC_ALIAS" ]; then echo "::error title=Signing::the key in ANDROID_DEBUG_KEYSTORE can't be opened with the debug password"; exit 1; fi
+  export AC_ALIAS
+  AC_CERT=$(keytool -list -v -keystore "$AC_KEYSTORE" -storepass android -alias "$AC_ALIAS" | grep -m1 "SHA256:" | sed 's/.*SHA256: *//' | tr -d ':' | tr 'A-F' 'a-f')
+  export AC_CERT
+  echo "::notice title=Signing::fixed key '$AC_ALIAS', certificate ${AC_CERT:0:16}…"
 else
   echo "::warning title=Signing::Secret ANDROID_DEBUG_KEYSTORE missing - this APK will not install over a previous one"
 fi
@@ -104,6 +111,22 @@ dependencies {
 }
 GRADLE
 echo "::notice title=Native::NasPlugin added in $JAVA_DIR"
+if [ -n "${AC_KEYSTORE:-}" ]; then cat >> android/app/build.gradle <<'GRADLE'
+
+// Acontable: always sign with the app's own fixed key, so a new APK installs over the old one
+android {
+    signingConfigs {
+        debug {
+            storeFile file(System.getenv("AC_KEYSTORE"))
+            storePassword "android"
+            keyAlias System.getenv("AC_ALIAS")
+            keyPassword "android"
+        }
+    }
+    buildTypes { debug { signingConfig signingConfigs.debug } }
+}
+GRADLE
+fi
 
 pip install --quiet pillow > /dev/null 2>&1 || true
 step "App icons" python3 scripts/icons.py --android
@@ -117,6 +140,12 @@ step "Gradle build" bash -c "cd android && ./gradlew assembleDebug --no-daemon -
 
 mkdir -p dist/release
 cp android/app/build/outputs/apk/debug/app-debug.apk "dist/release/Acontable-$VERSION.apk"
+if [ -n "${AC_CERT:-}" ]; then
+  AS=$(ls -d "$SDK"/build-tools/*/ | sort -V | tail -1)apksigner
+  GOT=$("$AS" verify --print-certs "dist/release/Acontable-$VERSION.apk" | grep -m1 "SHA-256 digest" | sed 's/.*digest: *//')
+  if [ "$GOT" != "$AC_CERT" ]; then echo "::error title=Signing::APK certificate $GOT is not the app's key $AC_CERT"; exit 1; fi
+  echo "::notice title=Signing::APK checked: signed with the app's fixed key"
+fi
 # live-update bundle: the whole web app, index.html at the root of the zip
 step "Web update bundle" bash -c "cd www && zip -qr ../dist/release/acontable-web-$VERSION-n$NATIVE.zip ."
 ls -la dist/release
