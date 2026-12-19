@@ -4,6 +4,7 @@
 (function () {
   const L = {
     en: {
+      segExpS: "Expense", segIncS: "Income",
       dsInstall: "Preparing Google's document scanner (only once)…", dsFail: "The document scanner didn't start; using the normal camera.",
       pitPen: "−{a} from pension saving",
       netPct: "Internet for business (%)",
@@ -90,6 +91,7 @@
       uWeb: "Updates are checked in the installed Windows and Android apps."
     },
     ro: {
+      segExpS: "Cheltuială", segIncS: "Venit",
       dsInstall: "Pregătesc scannerul de documente Google (o singură dată)…", dsFail: "Scannerul de documente nu a pornit; folosesc camera obișnuită.",
       pitPen: "−{a} din economiile pentru pensie",
       netPct: "Internet pentru firmă (%)",
@@ -176,6 +178,7 @@
       uWeb: "Actualizările se verifică în aplicațiile instalate pe Windows și Android."
     },
     fr: {
+      segExpS: "Dépense", segIncS: "Revenu",
       dsInstall: "Préparation du scanner de documents Google (une seule fois)…", dsFail: "Le scanner de documents n'a pas démarré ; appareil photo normal.",
       pitPen: "−{a} grâce à l'épargne-pension",
       netPct: "Internet pour l'activité (%)",
@@ -262,6 +265,7 @@
       uWeb: "Les mises à jour sont vérifiées dans les apps installées Windows et Android."
     },
     nl: {
+      segExpS: "Uitgave", segIncS: "Inkomst",
       dsInstall: "Google-documentscanner wordt klaargezet (eenmalig)…", dsFail: "De documentscanner startte niet; gewone camera wordt gebruikt.",
       pitPen: "−{a} door pensioensparen",
       netPct: "Internet voor de zaak (%)",

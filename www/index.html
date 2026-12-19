@@ -332,6 +332,8 @@ nav.pills a.onlym{display:none}
 .seg{display:inline-flex;flex-wrap:wrap;background:var(--card);box-shadow:var(--sh);border-radius:16px;padding:5px;gap:4px;margin-bottom:16px}
 .seg button{min-height:40px;background:transparent;border-radius:12px;color:var(--mute)}
 .seg button.on{background:var(--grad);color:#fff}
+.segS{display:none}
+@media(max-width:720px){.seg{display:flex;flex-wrap:nowrap;width:100%;box-sizing:border-box}.seg button{flex:1;min-width:0}.segL{display:none}.segS{display:inline}}
 .drop{border:2px dashed var(--line);display:grid;place-items:center;text-align:center;min-height:330px;cursor:pointer;padding:18px}
 .drop.on{border-color:var(--violet)}
 .drop img{max-width:100%;max-height:440px;border-radius:14px}
@@ -352,8 +354,8 @@ nav.pills a.onlym{display:none}
 </style>
 <section id="v-scan" data-title="tScan" hidden>
  <div class="seg" role="tablist">
-  <button type="button" id="tExp" class="on" role="tab" data-i="segExp"></button>
-  <button type="button" id="tInc" role="tab" data-i="segInc"></button>
+  <button type="button" id="tExp" class="on" role="tab"><span class="segL" data-i="segExp"></span><span class="segS" data-i="segExpS"></span></button>
+  <button type="button" id="tInc" role="tab"><span class="segL" data-i="segInc"></span><span class="segS" data-i="segIncS"></span></button>
  </div>
  <div class="grid">
   <div>
