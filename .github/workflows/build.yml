@@ -75,3 +75,7 @@ jobs:
             **Windows:** `Acontable-Setup-*.exe` installs the app and keeps it updated by itself; `Acontable-Portable-*.exe` runs without installing.
             **Android:** `Acontable-*.apk` — open it on the phone. After that, updates come by themselves.
             The `latest.yml` and `acontable-web-*.zip` files are used by the automatic updates.
+      - name: Keep only the newest 4 versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release list -R "$GITHUB_REPOSITORY" -L 200 --json tagName -q '.[4:][].tagName' | xargs -r -n1 gh release delete -R "$GITHUB_REPOSITORY" --cleanup-tag -y
