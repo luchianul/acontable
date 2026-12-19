@@ -693,6 +693,28 @@ drop.addEventListener("dragover",e=>{e.preventDefault();drop.classList.add("on")
 drop.addEventListener("dragleave",()=>drop.classList.remove("on"));
 drop.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("on");const f=e.dataTransfer.files[0];if(f)scan(f)});
 for(const id of ["file","cam"])$(id).addEventListener("change",e=>{const f=e.target.files[0];if(f)scan(f);e.target.value=""});
+/* phone: "Take a photo" opens Google's document scanner, which finds the page edges, straightens the page and crops the background */
+{
+ const DS=()=>isNative()&&window.Capacitor.isPluginAvailable&&window.Capacitor.isPluginAvailable("DocumentScanner")?window.Capacitor.Plugins.DocumentScanner:null;
+ async function ready(P){
+  try{const r=await P.isGoogleDocumentScannerModuleAvailable();if(r&&r.available)return true}catch(e){return true}
+  $("status").textContent=t("dsInstall");
+  return new Promise(res=>{let done=false;const end=ok=>{if(!done){done=true;res(ok)}};
+   P.addListener("googleDocumentScannerModuleInstallProgress",ev=>{if(ev&&(ev.state===4||ev.progress>=100))end(true);else if(ev&&ev.state===5)end(false)});
+   P.installGoogleDocumentScannerModule().catch(()=>end(false));setTimeout(()=>end(true),60000)})}
+ document.querySelector('label[for="cam"]').addEventListener("click",async e=>{
+  const P=DS();if(!P)return;e.preventDefault();
+  try{
+   if(!await ready(P)){$("cam").click();return}
+   const r=await P.scanDocument({galleryImportAllowed:true,pageLimit:5,resultFormats:"JPEG_PDF",scannerMode:"FULL"});
+   const uri=r&&(r.pdf&&r.pdf.uri||r.scannedImages&&r.scannedImages[0]);if(!uri)return;
+   const isPdf=!!(r.pdf&&r.pdf.uri);
+   const blob=await (await fetch(window.Capacitor.convertFileSrc(uri))).blob();
+   const d=new Date().toISOString().slice(0,10);
+   scan(new File([blob],`scan-${d}.${isPdf?"pdf":"jpg"}`,{type:isPdf?"application/pdf":"image/jpeg"}));
+  }catch(err){const m=String(err&&err.message||err);if(!/cancel/i.test(m)){$("status").textContent=t("dsFail");$("cam").click()}}
+ });
+}
 async function shrink(src){
  const m=1800,s=Math.min(1,m/Math.max(src.width,src.height));
  const c=document.createElement("canvas");c.width=Math.round(src.width*s);c.height=Math.round(src.height*s);

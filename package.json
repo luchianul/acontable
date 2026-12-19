@@ -1,6 +1,6 @@
 {
   "name": "acontable",
-  "version": "1.45.1",
+  "version": "1.46.0",
   "description": "Scan bills and see what you can deduct as a self-employed person in Belgium",
   "main": "electron/main.js",
   "author": "luchianul",
@@ -68,8 +68,9 @@
     "pdfjs-dist": "3.11.174",
     "tesseract.js": "^7.0.0"
   },
-  "nativeLevel": 3,
+  "nativeLevel": 4,
   "dependencies": {
+    "@capacitor-mlkit/document-scanner": "^9.0.0",
     "electron-updater": "^6.8.11",
     "imapflow": "^2.12.2",
     "mailparser": "^3.15.4"

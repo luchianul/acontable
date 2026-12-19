@@ -4,6 +4,7 @@
 (function () {
   const L = {
     en: {
+      dsInstall: "Preparing Google's document scanner (only once)…", dsFail: "The document scanner didn't start; using the normal camera.",
       pitPen: "−{a} from pension saving",
       netPct: "Internet for business (%)",
       uInstT: "Installing version {v}…", uInstPc: "The app closes for a few seconds, the installer window appears and then Acontable opens again by itself. You don't need to do anything.", uInstPh: "This only takes a moment. The app opens again by itself.",
@@ -89,6 +90,7 @@
       uWeb: "Updates are checked in the installed Windows and Android apps."
     },
     ro: {
+      dsInstall: "Pregătesc scannerul de documente Google (o singură dată)…", dsFail: "Scannerul de documente nu a pornit; folosesc camera obișnuită.",
       pitPen: "−{a} din economiile pentru pensie",
       netPct: "Internet pentru firmă (%)",
       uInstT: "Se instalează versiunea {v}…", uInstPc: "Aplicația se închide câteva secunde, apare fereastra de instalare și apoi Acontable se redeschide singur. Nu trebuie să faci nimic.", uInstPh: "Durează doar o clipă. Aplicația se redeschide singură.",
@@ -174,6 +176,7 @@
       uWeb: "Actualizările se verifică în aplicațiile instalate pe Windows și Android."
     },
     fr: {
+      dsInstall: "Préparation du scanner de documents Google (une seule fois)…", dsFail: "Le scanner de documents n'a pas démarré ; appareil photo normal.",
       pitPen: "−{a} grâce à l'épargne-pension",
       netPct: "Internet pour l'activité (%)",
       uInstT: "Installation de la version {v}…", uInstPc: "L'application se ferme quelques secondes, la fenêtre d'installation apparaît puis Acontable se rouvre tout seul. Vous n'avez rien à faire.", uInstPh: "Cela ne prend qu'un instant. L'application se rouvre toute seule.",
@@ -259,6 +262,7 @@
       uWeb: "Les mises à jour sont vérifiées dans les apps installées Windows et Android."
     },
     nl: {
+      dsInstall: "Google-documentscanner wordt klaargezet (eenmalig)…", dsFail: "De documentscanner startte niet; gewone camera wordt gebruikt.",
       pitPen: "−{a} door pensioensparen",
       netPct: "Internet voor de zaak (%)",
       uInstT: "Versie {v} wordt geïnstalleerd…", uInstPc: "De app sluit enkele seconden, het installatievenster verschijnt en daarna opent Acontable vanzelf opnieuw. Je hoeft niets te doen.", uInstPh: "Dit duurt maar even. De app opent vanzelf opnieuw.",

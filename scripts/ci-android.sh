@@ -81,6 +81,8 @@ if [ -n "$PKG" ]; then step "Install $PKG" "$SM" "$PKG" "platform-tools"; fi
 sed -i 's/<application\([ >]\|$\)/<application android:usesCleartextTraffic="true"\1/' android/app/src/main/AndroidManifest.xml
 sed -i -E 's/targetSdkVersion *= *[0-9]+/targetSdkVersion = 36/' android/variables.gradle
 grep -q usesCleartextTraffic android/app/src/main/AndroidManifest.xml || { echo "::error title=Manifest::cleartext flag not set"; exit 1; }
+# Google's document scanner (ML Kit) needs Android 8 or newer
+sed -i -E 's/minSdkVersion *= *[0-9]+/minSdkVersion = 26/' android/variables.gradle
 echo "::notice title=Android target::$(grep -E 'targetSdkVersion' android/variables.gradle | tr -s ' ')"
 
 # native code of our own: Samba (SMB) access to the network drive
