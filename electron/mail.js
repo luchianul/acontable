@@ -68,13 +68,14 @@ async function fetchNew() {
         const msg = await client.fetchOne(String(uid), { source: true }, { uid: true });
         if (!msg || !msg.source) continue;
         const mail = await simpleParser(msg.source);
-        const head = { uid, subject: mail.subject || "", date: mail.date ? mail.date.toISOString() : "", text: String(mail.text || "").slice(0, 1500) };
+        const fromV = mail.from && mail.from.value && mail.from.value[0] || {};
+        const head = { uid, subject: mail.subject || "", date: mail.date ? mail.date.toISOString() : "", text: String(mail.text || "").slice(0, 1500), fromName: fromV.name || "", fromAddr: fromV.address || "" };
         const atts = (mail.attachments || []).filter(a => a.content);
         const xmls = atts.filter(a => /\.xml$/i.test(a.filename || "") || /\/xml$/i.test(a.contentType || ""));
         const pdfs = atts.filter(a => /\.pdf$/i.test(a.filename || "") || /\/pdf$/i.test(a.contentType || ""));
         if (xmls.length) for (const a of xmls) items.push({ ...head, name: a.filename || "invoice.xml", xml: a.content.toString("utf8") });
         else if (pdfs.length) items.push({ ...head, name: pdfs[0].filename || "invoice.pdf", pdf: pdfs[0].content.toString("base64") });
-        else items.push({ ...head, none: true });
+        else items.push({ ...head, none: true, text: String(mail.text || "").slice(0, 20000), html: String(mail.html || "").slice(0, 200000) });
         maxUid = Math.max(maxUid, uid);
       }
     } finally { lock.release(); }

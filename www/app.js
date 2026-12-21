@@ -53,7 +53,9 @@ const RENT_RE=/\bloyer\b|huurprijs|\bhuur\b|bail de location|huurcontract/i;
 const NET_RE=/internet|\bclic\b|fibre|fiber|\bbox\b|modem|wi-?fi|broadband|vdsl|\bone\b.*telenet/i, MOB_RE=/mobile|mobiel|gsm|t(é|e)l(é|e)phonie mobile|sim\b|forfait/i;
 const TRAIN_RE=/formation|opleiding|cursus|\bcours\b|training|s(é|e)minaire|seminarie|workshop|certificat/i;
 const SECTOR_RE=/buildwise|wtcb|\bcstc\b|constructiv|\bunizo\b|\bucm\b|embuild|confederatie bouw|conf(é|e)d(é|e)ration construction/i;
-function pickCat(txt,fb){txt=String(txt||"");
+// health insurance funds (mutualité) are private: the user keeps them in Expenses only to see what they cost
+const MUT_RE=/partenamut|mutualit(é|e)|mutualiteit|ziekenfonds|solidaris|\bhelan\b|mutualité chrétienne|christelijke mutualiteit/i;
+function pickCat(txt,fb){txt=String(txt||"");if(MUT_RE.test(txt))return"private";
  if(RENT_RE.test(txt))return"rent";if(HOME_RE.test(txt))return"home";if(SECTOR_RE.test(txt))return"sector";
  const c=fb||AcParse.classify(txt)||"office";
  if(c==="telecom"&&NET_RE.test(txt)&&!MOB_RE.test(txt))return"internet";
@@ -525,7 +527,8 @@ async function showDoc(id){
  $("dvName").textContent=d.name||"";box.innerHTML="";$("docView").hidden=false;document.body.classList.add("dvOn");
  let file=d.blob||null,fname=d.name||"invoice";
  try{
-  if(d.type==="application/xml"){
+  if(d.text!=null&&(d.type==="text/plain"||!/^\s*</.test(d.text))){file=new Blob([d.text],{type:"text/plain"});fname=fname.replace(/\.xml$/i,".txt");box.innerHTML=`<pre class="dvt">${esc(d.text)}</pre>`}
+  else if(d.type==="application/xml"){
    const m=d.text.match(/<(?:\w+:)?EmbeddedDocumentBinaryObject[^>]*mimeCode="application\/pdf"[^>]*>([\s\S]*?)<\//i);
    if(m){const by=b64bytes(m[1]);file=new Blob([by],{type:"application/pdf"});fname=fname.replace(/\.xml$/i,"")+".pdf";await pdfInto(box,by.slice())}
    else{const u=AcUBL.parse(d.text);file=new Blob([d.text],{type:"application/xml"});
@@ -913,8 +916,9 @@ if(D&&D.mail){
     let dir=null,it=null;
     if(x.xml){const d=docs[k];if(!d)res="badXml";else{dir=dirOf(d);if(!dir)res="notMine";else it=fromUBL(d,dir)}}
     else if(x.pdf){const p=await fromPdf(x);if(!p)res="pdfFail";else{dir=p.dir;it=p.it}}
+    else if(x.none){const p=fromBody(x);if(p){dir=p.dir;it=p.it}}
     if(it){const L=dir==="exp"?st.items:st.income;
-     const doc=x.xml?{name:x.name||"invoice.xml",type:"application/xml",text:x.xml}:x.pdf?{name:x.name||"invoice.pdf",type:"application/pdf",blob:new Blob([Uint8Array.from(atob(x.pdf),c=>c.charCodeAt(0))],{type:"application/pdf"})}:null;
+     const doc=x.none?{name:(it.vendor||"email")+".txt",type:"text/plain",text:(x.subject?x.subject+"\n\n":"")+String(x.text||"").trim()}:x.xml?{name:x.name||"invoice.xml",type:"application/xml",text:x.xml}:x.pdf?{name:x.name||"invoice.pdf",type:"application/pdf",blob:new Blob([Uint8Array.from(atob(x.pdf),c=>c.charCodeAt(0))],{type:"application/pdf"})}:null;
      const nm=it.vendor||it.client||"",old=L.find(y=>isDup(it,y))||L.find(y=>badName(y.vendor||y.client)&&y.date===it.date&&Math.abs((+y.total||0)-(+it.total||0))<0.005);
      if(old&&doc&&!hasDoc.has(old.id))await keepDoc(old.id,doc);
      if(old&&badName(old.vendor||old.client)&&nm&&!badName(nm)){if(dir==="exp")old.vendor=nm;else old.client=nm;old.u=Date.now();res="fixed"}
@@ -929,6 +933,22 @@ if(D&&D.mail){
   if(e+i)AcUI.banner(t("mailNew",{n:e+i,e,i}),t("mailShow"),()=>{$("upd").hidden=true;location.hash=e?"expenses":"income"});
  });
 }
+
+/* bills written in the email itself, without a PDF (Partenamut and similar): amount, due date, payment reference */
+const FR_M={janvier:1,"février":2,fevrier:2,mars:3,avril:4,mai:5,juin:6,juillet:7,"août":8,aout:8,septembre:9,octobre:10,novembre:11,"décembre":12,decembre:12,januari:1,februari:2,maart:3,april:4,mei:5,juni:6,juli:7,augustus:8,september:9,oktober:10,november:11,december:12,january:1,february:2,march:3,may:5,june:6,july:7,august:8,october:10};
+function txtDate(s){s=String(s||"");let m=s.match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);if(m)return`${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+ m=s.match(/(\d{1,2})\s+([a-zéû]+)\s+(\d{4})/i);if(m&&FR_M[m[2].toLowerCase()])return`${m[3]}-${String(FR_M[m[2].toLowerCase()]).padStart(2,"0")}-${m[1].padStart(2,"0")}`;return""}
+function fromBody(x){
+ const tx=String(x.text||"").replace(/\u00a0/g," ");
+ const num=v=>{v=v.replace(/\s/g,"");if(/,\d{2}$/.test(v))v=v.replace(/\./g,"").replace(",",".");else v=v.replace(/,/g,"");return parseFloat(v)};
+ const m=tx.match(/(?:total|montant(?: total)?|à payer|a payer|te betalen|totaal|bedrag|amount due)\s*:?\s*(?:€\s*)?([\d.\s]*\d[.,]\d{2})\s*(?:€|eur)?/i);
+ if(!m)return null;const total=num(m[1]);if(!(total>0))return null;
+ const due=txtDate((tx.match(/(?:payer avant le|à payer avant|uiterlijk|te betalen voor|vóór|before|échéance)\s*:?\s*([^\n]{4,30})/i)||[])[1]);
+ const ref=(tx.match(/\+\+\+\s*\d{3}\s*\/\s*\d{4}\s*\/\s*\d{5}\s*\+\+\+/)||[])[0]||"";
+ const vendor=(x.fromName||String(x.fromAddr||"").split("@")[1]||"").replace(/\s*<.*$/,"").trim();
+ const date=x.date?new Date(x.date).toLocaleDateString("sv-SE"):today();
+ const c=CATS.find(k=>k.id===pickCat(vendor+" "+(x.subject||"")+" "+tx.slice(0,3000)))||CATS[0];
+ return{dir:"exp",it:{date,vendor,desc:String(x.subject||"").slice(0,120),inv:ref.replace(/\s/g,""),total:total.toFixed(2),vat:"0",cat:c.id,pro:String(catPro(c)),paid:false,due:due||"",src:"mail"}}}
 
 /* ---------- monthly payments (Plăți) ---------- */
 if(!st.plati||!st.plati.m)st.plati={tpl:[],m:{},u:0};
