@@ -940,7 +940,7 @@ function txtDate(s){s=String(s||"");let m=s.match(/(\d{1,2})[\/.-](\d{1,2})[\/.-
  m=s.match(/(\d{1,2})\s+([a-zéû]+)\s+(\d{4})/i);if(m&&FR_M[m[2].toLowerCase()])return`${m[3]}-${String(FR_M[m[2].toLowerCase()]).padStart(2,"0")}-${m[1].padStart(2,"0")}`;return""}
 const htmlText=html=>{try{const h=String(html||"").replace(/<(br|\/p|\/div|\/td|\/th|\/tr|\/h\d|\/li)[^>]*>/gi,"\n$&");
  const d=new DOMParser().parseFromString(h,"text/html");d.querySelectorAll("style,script,head").forEach(n=>n.remove());return(d.body&&d.body.textContent||"").replace(/[ \t]+/g," ").replace(/\n\s*\n+/g,"\n")}catch(e){return""}};
-const BILL_RE=/(?:total|montant(?: total)?|à payer|a payer|te betalen|totaal|bedrag|amount due)\s*:?\s*(?:€\s*)?([\d.\s\u202f]*\d[.,]\d{2})\s*(?:€|eur)?/i;
+const BILL_RE=/(?:total|montant(?: total)?|à payer|a payer|te betalen|totaal|bedrag|amount due)\s*:?\s*(?:(?:€|eur)\s*((?:\d{1,3}(?:[.\s\u202f]\d{3})+|\d+)(?:[.,]\d{2})?)|((?:\d{1,3}(?:[.\s\u202f]\d{3})+|\d+)(?:[.,]\d{2})?)(?=\s*(?:€|eur\b)|[.,]\d{2}))/i;
 function fromBody(x){
  // the plain-text part is often only a short stub; the bill itself is then in the HTML part
  let tx=String(x.text||"").replace(/[\u00a0\u202f]/g," ");
@@ -948,7 +948,7 @@ function fromBody(x){
  x.text=tx;
  const num=v=>{v=v.replace(/[\s\u202f]/g,"");if(/,\d{2}$/.test(v))v=v.replace(/\./g,"").replace(",",".");else v=v.replace(/,/g,"");return parseFloat(v)};
  const m=tx.match(BILL_RE);
- if(!m)return null;const total=num(m[1]);if(!(total>0))return null;
+ if(!m)return null;const total=num(m[1]||m[2]);if(!(total>0))return null;
  const due=txtDate((tx.match(/(?:payer avant le|à payer avant|uiterlijk|te betalen voor|vóór|before|échéance)\s*:?\s*([^\n]{4,30})/i)||[])[1]);
  const ref=(tx.match(/\+\+\+\s*\d{3}\s*\/\s*\d{4}\s*\/\s*\d{5}\s*\+\+\+/)||[])[0]||"";
  const vendor=(x.fromName||String(x.fromAddr||"").split("@")[1]||"").replace(/\s*<.*$/,"").trim();
