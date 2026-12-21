@@ -939,7 +939,11 @@ const FR_M={janvier:1,"février":2,fevrier:2,mars:3,avril:4,mai:5,juin:6,juillet
 function txtDate(s){s=String(s||"");let m=s.match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);if(m)return`${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
  m=s.match(/(\d{1,2})\s+([a-zéû]+)\s+(\d{4})/i);if(m&&FR_M[m[2].toLowerCase()])return`${m[3]}-${String(FR_M[m[2].toLowerCase()]).padStart(2,"0")}-${m[1].padStart(2,"0")}`;return""}
 function fromBody(x){
- const tx=String(x.text||"").replace(/\u00a0/g," ");
+ let tx=String(x.text||"");
+ // some emails have only an HTML version: turn it into lines of text
+ if(tx.replace(/\s/g,"").length<40&&x.html){try{const h=String(x.html).replace(/<(br|\/p|\/div|\/td|\/th|\/tr|\/h\d|\/li)[^>]*>/gi,"\n$&");
+  const d=new DOMParser().parseFromString(h,"text/html");d.querySelectorAll("style,script,head").forEach(n=>n.remove());tx=(d.body&&d.body.textContent||"").replace(/[ \t]+/g," ").replace(/\n\s*\n+/g,"\n")}catch(e){}}
+ tx=tx.replace(/\u00a0/g," ");x.text=tx;
  const num=v=>{v=v.replace(/\s/g,"");if(/,\d{2}$/.test(v))v=v.replace(/\./g,"").replace(",",".");else v=v.replace(/,/g,"");return parseFloat(v)};
  const m=tx.match(/(?:total|montant(?: total)?|à payer|a payer|te betalen|totaal|bedrag|amount due)\s*:?\s*(?:€\s*)?([\d.\s]*\d[.,]\d{2})\s*(?:€|eur)?/i);
  if(!m)return null;const total=num(m[1]);if(!(total>0))return null;
