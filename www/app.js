@@ -707,6 +707,15 @@ $("pctApply").addEventListener("click",()=>{const n=applyPcts();$("pctMsg").text
 // petrol/diesel car: no income-tax deduction from 2026 (was left on the default "electric 100%")
 try{if(!localStorage.getItem("acontable.carV")){if(st.set.carType==="100"){st.set.carType="0";st.setU=Date.now();save()}localStorage.setItem("acontable.carV","1")}}catch(e){}
 try{if(!localStorage.getItem("acontable.pctV")){applyPcts();localStorage.setItem("acontable.pctV","1")}}catch(e){}
+// the old names of the four supplier payments (also when they still come from the Google Sheet)
+function pRename(n){const k=String(n||"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ");
+ for(const[r,v]of[[/^internet$/,"Telenet"],[/^(factura ?)?gsm$/,"Orange"],[/^(factura ?)?(electricitate|curent)( ?(si|&|\+) ?gaz)?$/,"TotalEnergies"],[/^(factura ?)?apa$/,"Vivaqua"]])if(r.test(k))return v;return String(n||"")}
+// once: monthly payments named after the supplier whose bill comes into Expenses
+try{if(!localStorage.getItem("acontable.pRen")){
+ const fix=o=>{const n=pRename(o.n);if(n!==o.n){o.n=n;o.u=Date.now();return 1}return 0};
+ let n=0;for(const tp of st.plati.tpl)n+=fix(tp);for(const m of Object.values(st.plati.m))for(const x of m)n+=fix(x);
+ if(n){st.plati.u=Date.now();save();setTimeout(()=>{pEditAt=Date.now();platiPush()},0)}
+ localStorage.setItem("acontable.pRen","1")}}catch(e){}
 // once: internet apart from mobile, rent at 0%, computer at 86%, courses at 88%
 try{if(!localStorage.getItem("acontable.pctV2")){for(const x of st.items){if((x.cat==="it"&&String(x.pro)==="100"&&x.src!=="manual")){x.pro="86";x.u=Date.now()}if(x.cat==="train"&&String(x.pro)==="100"){x.pro="88";x.u=Date.now()}}applyPcts();save();localStorage.setItem("acontable.pctV2","1")}}catch(e){}
 function rulesTable(){$("rulesBody").innerHTML=CATS.map(c=>{const p=catPro(c),d=c.d==="car"?carPct():c.d;return`<tr><td>${esc(catN(c.id))}</td><td class="n">${p<100?p+"% × ":""}${d}%</td><td class="n">${c.d===0?"0%":c.v===50?esc(t("max50")):c.id==="telecom"?Math.min(p,75)+"%":p<100&&c.v?p+"%":c.v+"%"}</td><td>${esc(catT(c.id))}</td></tr>`}).join("")}
@@ -980,14 +989,14 @@ const pid=()=>Date.now()+Math.floor(Math.random()*1e6);
 let pView=curKey();
 const tplId=(tid,k)=>tid*1000+((+k.slice(0,4)%80)*12+(+k.slice(5,7)))%1000;
 function ensureMonth(k){const P=st.plati;if(!P.m[k]&&k>=curKey()&&P.tpl.length){P.m[k]=P.tpl.map(x=>({id:tplId(x.id,k),tid:x.id,n:x.n,s:x.s,p:false}));return true}return false}
-function platiOpen(){if(ensureMonth(curKey()))saveRaw();return (st.plati.m[curKey()]||[]).filter(x=>!x.p)}
+function platiOpen(){if(ensureMonth(curKey()))saveRaw();const k=curKey();return (st.plati.m[k]||[]).filter(x=>!pIsPaid(x,k))}
 function pTouch(){st.plati.u=Date.now();save();platiPushSoon();badges()}
 const shiftM=(k,n)=>{const d=new Date(k+"-15T12:00:00");d.setMonth(d.getMonth()+n);return mKey(d)};
 $("pPrev").addEventListener("click",()=>{pView=shiftM(pView,-1);platiView()});
 $("pNext").addEventListener("click",()=>{pView=shiftM(pView,1);platiView()});
 function platiView(){
  if(ensureMonth(pView))saveRaw();
- const L=st.plati.m[pView]||[],todo=L.filter(x=>!x.p),done=L.filter(x=>x.p),sum=a=>a.reduce((s,x)=>s+(+x.s||0),0);
+ const L=st.plati.m[pView]||[],todo=L.filter(x=>!pIsPaid(x,pView)),done=L.filter(x=>pIsPaid(x,pView)),sum=a=>a.reduce((s,x)=>s+(+x.s||0),0);
  $("pMonth").textContent=new Date(pView+"-15T12:00:00").toLocaleDateString(I18N.locale,{month:"long",year:"numeric"});
  $("pLeftA").textContent=eur(sum(todo));$("pLeftN").textContent=t("nUnpaid",{n:todo.length});
  $("pPaidA").textContent=eur(sum(done));$("pPaidN").textContent=t("pOf",{a:done.length,b:L.length});
@@ -998,12 +1007,23 @@ function platiView(){
  $("pBudN").textContent=budLine(B)+(B.paid?" ("+budParts(B)+")":"");
  const after=B.left-B.due;$("pBudAfter").textContent=B.todo.length?t(after<0?"pBudShort":"pBudAfter",{a:eur0(Math.abs(after))}):"";$("pBudAfter").className=after<0?"bad":"ok";
  $("pRest").value=st.plati.rest&&st.plati.rest[pView]!=null?st.plati.rest[pView]:"";$("pRest").placeholder=eur0(B.restAuto);
- const row=x=>`<div class="card prow${x.p?" done":""}" data-pid="${x.id}"><div><input type="text" value="${esc(x.n)}" data-pf="n" aria-label="${esc(t("pName"))}">${x.tid?`<span class="rec">↻ ${esc(t("pEvery"))}</span>`:""}</div><input type="number" step="0.01" inputmode="decimal" value="${esc(x.s)}" data-pf="s" aria-label="${esc(t("pAmount"))}"><button type="button" class="pp" data-pt>${esc(t(x.p?"pPaidBtn":"pPayBtn"))}</button><button type="button" class="px" data-px aria-label="${esc(t("del"))}">✕</button></div>`;
+ const row=x=>{const lk=billVendor(x.n),b=lk&&billOf(x.n,pView),pd=pIsPaid(x,pView);
+  const note=lk?`<span class="rec plink">${esc(b?t(isPaid(b)?"pBillPaid":"pBillOpen",{d:fmtD(b.date),a:eur(+b.total||0)}):t("pBillWait"))}</span>`:"";
+  return`<div class="card prow${pd?" done":""}" data-pid="${x.id}"><div><input type="text" value="${esc(x.n)}" data-pf="n" aria-label="${esc(t("pName"))}">${x.tid?`<span class="rec">↻ ${esc(t("pEvery"))}</span>`:""}${note}</div><input type="number" step="0.01" inputmode="decimal" value="${esc(x.s)}" data-pf="s" aria-label="${esc(t("pAmount"))}"><button type="button" class="pp" data-pt>${esc(t(pd?"pPaidBtn":"pPayBtn"))}</button><button type="button" class="px" data-px aria-label="${esc(t("del"))}">✕</button></div>`};
  $("pTodo").innerHTML=todo.length?todo.map(row).join(""):`<p class="empty">${esc(t(L.length?"pAllDone":pView<curKey()?"pNoMonth":"pEmpty"))}</p>`;
  $("pDoneL").innerHTML=done.map(row).join("");
  const miss=pView>=shiftM(curKey(),-1)?st.plati.tpl.filter(tp=>!L.some(x=>x.tid===tp.id||x.n.trim().toLowerCase()===String(tp.n).trim().toLowerCase())):[];
  $("pMiss").hidden=!miss.length;$("pMiss").textContent=t("pMiss",{n:miss.length,l:miss.map(x=>x.n).join(", ")});$("pDoneL").parentElement.hidden=!done.length;
 }
+/* Monthly payments whose bill also comes into Expenses (Telenet, Orange, TotalEnergies, Vivaqua…) are only a reminder:
+   the bill in Expenses is what counts in the budget, and a paid bill that month ticks the reminder by itself. */
+const pKey=n=>norm(n);
+function billVendor(n){const k=pKey(n);if(k.length<4)return false;return st.items.some(x=>{const v=pKey(x.vendor);return v.length>=4&&(v.startsWith(k)||k.startsWith(v))})}
+function billOf(n,k){const kk=pKey(n);if(kk.length<4)return null;const inM=d=>String(d||"").slice(0,7)===k;
+ const L=st.items.filter(x=>{const v=pKey(x.vendor);return v.length>=4&&(v.startsWith(kk)||kk.startsWith(v))&&(inM(x.date)||inM(x.paidOn))});
+ return L.find(isPaid)||L[0]||null}
+const pIsPaid=(x,k)=>{if(x.p)return true;const b=billVendor(x.n)&&billOf(x.n,k);return!!(b&&isPaid(b))};
+
 /* THE budget rule (Payments tab and Home use the same one):
    invoices you got paid this month + what was left last month − everything you ticked as paid this month
    (monthly payments, business expenses, tax, social contributions, personal spending). Nothing is subtracted before you pay it. */
@@ -1016,7 +1036,7 @@ function monthBudget(k,depth=0){
  for(const y of Object.keys(st.tax.va))for(const x of st.tax.va[y])taxR.push({x,n:t("vaL",{n:x.n})+" "+y,va:1});
  for(const y of Object.keys(st.tax.soc))for(const x of st.tax.soc[y])socR.push({x,n:t("socVendor")+" · "+(x.q?t("quarterL",{q:x.q}):x.label||t("regL"))+" "+y});
  const parts={
-  pl:S(L.filter(x=>x.p).map(x=>x.s)),
+  pl:S(L.filter(x=>x.p&&!billVendor(x.n)).map(x=>x.s)),
   ex:S(st.items.filter(x=>isPaid(x)&&x.src!=="social"&&inM(x.paidOn||x.date)).map(x=>x.total)),
   tx:S(taxR.filter(r=>r.x.paid&&inM(r.x.paidOn||r.x.date)).map(r=>r.x.amount)),
   so:S(socR.filter(r=>r.x.paid&&inM(r.x.paidOn||r.x.date)).map(r=>r.x.amount)),
@@ -1029,7 +1049,8 @@ function monthBudget(k,depth=0){
  const rest=Rr[k]!=null&&Rr[k]!==""?+Rr[k]||0:restAuto;
  // still to pay (not subtracted): this month's unpaid payments, and anything else due by the end of the month or late
  const open=d=>d&&d<=end,todo=[];
- for(const x of L)if(!x.p&&+x.s>0)todo.push({n:x.n,a:+x.s,d:""});
+ for(const x of L){if(x.p||!(+x.s>0))continue;if(billVendor(x.n)){const b=billOf(x.n,k);if(b)continue} // its bill is already in Expenses (paid, or in the to-pay list below)
+  todo.push({n:x.n,a:+x.s,d:""})}
  for(const r of taxR)if(!r.x.paid&&+r.x.amount>0&&open(r.x.date)&&!r.va)todo.push({n:r.n,a:+r.x.amount,d:r.x.date});
  for(const d of st.tax.debts)if(!(d.inst||[]).length&&debtRem(d)>0&&open(d.due))todo.push({n:d.title,a:debtRem(d),d:d.due});
  for(const r of socR)if(!r.x.paid&&+r.x.amount>0&&open(r.x.date))todo.push({n:r.n,a:+r.x.amount,d:r.x.date});
@@ -1081,10 +1102,10 @@ async function platiPull(){
   const u=st.set.platiUrl,r=await fetch(u+(u.includes("?")?"&":"?")+"t="+Date.now(),{cache:"no-store"});
   const a=await r.json();if(!Array.isArray(a))throw 0;
   const P=st.plati,k=curKey();
-  if(!P.tpl.length&&a.length)P.tpl=a.map(x=>({id:pid(),n:String(x.nume||""),s:String(x.suma??"")}));
+  if(!P.tpl.length&&a.length)P.tpl=a.map(x=>({id:pid(),n:pRename(String(x.nume||"")),s:String(x.suma??"")}));
   if(P.sheetMonth&&P.sheetMonth!==k){platiPush();return} // a new month started: the sheet gets the fresh list
   const old=P.m[k]||(P.m[k]=[]);let changed=false;
-  for(const x of a){const n=String(x.nume||"");if(!n)continue;const o=old.find(y=>y.n.trim().toLowerCase()===n.trim().toLowerCase()),sv=String(x.suma??""),pd=!!x.status;
+  for(const x of a){const n=pRename(String(x.nume||""));if(!n)continue;const o=old.find(y=>y.n.trim().toLowerCase()===n.trim().toLowerCase()),sv=String(x.suma??""),pd=!!x.status;
    if(o){if(String(o.s)!==sv||!!o.p!==pd){o.s=sv;o.p=pd;o.d=pd?(o.d||today()):"";o.u=Date.now();changed=true}}
    else{const tp=P.tpl.find(y=>y.n===n);old.push({id:pid(),tid:tp&&tp.id,n,s:sv,p:pd,d:pd?today():"",u:Date.now()});changed=true}}
   if(changed){P.u=Date.now();saveRaw();syncSoon();nasSoon();driveSoon();badges();if(view==="plati")platiView();if(view==="home")home()}
