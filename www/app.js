@@ -37,7 +37,7 @@ const fmtD=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d||""))return d||"";
  if(DFl!==I18N.locale){DFl=I18N.locale;DF=new Intl.DateTimeFormat(DFl,{day:"numeric",month:"short",year:"numeric"});DFc=new Map()}
  let r=DFc.get(d);if(r===undefined){r=DF.format(new Date(d+"T12:00:00"));DFc.set(d,r)}return r};
 const KEY="acontable.v1";
-const SET_KEYS=["company","vatStatus","carType","carCustom","rate","communal","apiKey","model","engine","myVat","platiUrl","homeM2","homeM2T","homePct","telPct","netPct","carPro"];
+const SET_KEYS=["company","vatStatus","carType","carCustom","communal","apiKey","model","engine","myVat","platiUrl","homeM2","homeM2T","homePct","telPct","netPct","carPro"];
 let st={set:{homeM2:"",homeM2T:"",homePct:"15",telPct:"75",netPct:"80",carPro:"100",platiUrl:"",myVat:"",vatStatus:"reg",carType:"100",carCustom:75,rate:"0.50",apiKey:"",model:"claude-sonnet-5-5",engine:"auto",year:String(new Date().getFullYear())},items:[],income:[],del:{},setU:0};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)st={set:{...st.set,...s.set},items:s.items,income:s.income||[],del:s.del||{},setU:s.setU||0,plati:s.plati,tax:s.tax,priv:s.priv}}catch(e){}
 st.items.forEach((x,i)=>{if(!x.id)x.id=Date.now()-i});
@@ -76,7 +76,7 @@ function calc(it){
  let vatBack=0,base=total;
  if(st.set.vatStatus==="reg"){vatBack=c.id==="car"?vat*Math.min(vatPct,pro):c.id==="telecom"||c.id==="internet"?vat*Math.min(.75,pro):vat*vatPct*pro;base=total-vatBack}
  const dedAmt=base*pro*ded;
- return{dedAmt,vatBack,save:dedAmt*(+st.set.rate),ded:ded*100,c};
+ return{dedAmt,vatBack,ded:ded*100,c};
 }
 const net=x=>(+x.total||0)-(+x.vat||0);
 /* ---------- paid / unpaid ---------- */
@@ -250,6 +250,11 @@ const PIT={2025:{b:[16320,28800,49840],free:10910},2026:{b:[16720,29510,51070],f
 // pension saving (épargne-pension) is not an expense: it lowers the tax by 30% up to €1,050, or 25% up to €1,350 (2026)
 function pensionRed(y){const a=st.items.filter(x=>x.cat==="pension"&&String(x.date||"").slice(0,4)===String(y)).reduce((s,x)=>s+(+x.total||0),0);
  return r2(a<=0?0:a<=1050?a*.30:Math.max(315,Math.min(a,1350)*.25))}
+// how much the estimated tax of year y goes down if `amt` more is deductible (uses the real brackets, so it is right across a bracket edge)
+function yearProfit(y,skipId){let inc=0,ded=0;for(const x of st.income)if(String(x.date||"").startsWith(y))inc+=net(x);
+ for(const x of st.items)if(String(x.date||"").startsWith(y)&&x.id!==skipId)ded+=calc(x).dedAmt;return inc-ded}
+function taxSaved(amt,y,skipId){if(!(amt>0))return 0;y=String(y||new Date().getFullYear());const prof=yearProfit(y,skipId),red=pensionRed(y);
+ return Math.max(0,pitEst(prof,+y,red)-pitEst(prof-amt,+y,red))}
 function pitEst(profit,y,red=0){
  const P=PIT[y]||PIT[Math.max(...Object.keys(PIT).map(Number))],[a,b,c]=P.b,x=Math.max(0,profit);
  const fed=Math.min(x,a)*.25+Math.max(0,Math.min(x,b)-a)*.40+Math.max(0,Math.min(x,c)-b)*.45+Math.max(0,x-c)*.50;
@@ -455,7 +460,7 @@ function preview(){
  }
  if(!it.total){for(const k of["oDed","oVat","oSave"])$(k).textContent="–";$("rule").textContent=it.cat?catT(it.cat):"";return}
  const r=calc(it);
- $("oDed").textContent=eur(r.dedAmt);$("oVat").textContent=eur(r.vatBack);$("oSave").textContent=eur(r.save);
+ $("oDed").textContent=eur(r.dedAmt);$("oVat").textContent=eur(r.vatBack);$("oSave").textContent=eur(taxSaved(r.dedAmt,String(it.date||"").slice(0,4),editing));
  $("rule").textContent=t("ruleLine",{c:catN(r.c.id),d:Math.round(r.ded),p:it.pro||0,t:catT(r.c.id)})+(st.set.vatStatus==="exempt"?t("exNote"):"");
 }
 const list=()=>mode==="exp"?st.items:st.income;
