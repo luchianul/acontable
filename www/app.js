@@ -26,11 +26,16 @@ const CATS=[
 ];
 const catN=id=>I18N.cat(id,0),catS=id=>I18N.cat(id,1),catT=id=>I18N.cat(id,2);
 const $=id=>document.getElementById(id);
-const eur=x=>(x<0?"−":"")+"€"+Math.abs(Math.round((x||0)*100)/100).toLocaleString("nl-BE",{minimumFractionDigits:2,maximumFractionDigits:2});
-const eur0=x=>(Math.round(x||0)<0?"−":"")+"€"+Math.abs(Math.round(x||0)).toLocaleString("nl-BE");
+// formatters are built once (building one per number or date made long lists slow)
+const NF2=new Intl.NumberFormat("nl-BE",{minimumFractionDigits:2,maximumFractionDigits:2}),NF0=new Intl.NumberFormat("nl-BE");
+const eur=x=>(x<0?"−":"")+"€"+NF2.format(Math.abs(Math.round((x||0)*100)/100));
+const eur0=x=>(Math.round(x||0)<0?"−":"")+"€"+NF0.format(Math.abs(Math.round(x||0)));
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=()=>new Date().toLocaleDateString("sv-SE");
-const fmtD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"")?new Date(d+"T12:00:00").toLocaleDateString(I18N.locale,{day:"numeric",month:"short",year:"numeric"}):(d||"");
+let DF=null,DFl="",DFc=new Map();
+const fmtD=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d||""))return d||"";
+ if(DFl!==I18N.locale){DFl=I18N.locale;DF=new Intl.DateTimeFormat(DFl,{day:"numeric",month:"short",year:"numeric"});DFc=new Map()}
+ let r=DFc.get(d);if(r===undefined){r=DF.format(new Date(d+"T12:00:00"));DFc.set(d,r)}return r};
 const KEY="acontable.v1";
 const SET_KEYS=["company","vatStatus","carType","carCustom","rate","communal","apiKey","model","engine","myVat","platiUrl","homeM2","homeM2T","homePct","telPct","netPct","carPro"];
 let st={set:{homeM2:"",homeM2T:"",homePct:"15",telPct:"75",netPct:"80",carPro:"100",platiUrl:"",myVat:"",vatStatus:"reg",carType:"100",carCustom:75,rate:"0.50",apiKey:"",model:"claude-sonnet-5-5",engine:"auto",year:String(new Date().getFullYear())},items:[],income:[],del:{},setU:0};
@@ -414,6 +419,12 @@ function isDup(a,b){
  return !!(a.date&&a.date===b.date&&Math.abs((+a.total||0)-(+b.total||0))<0.005&&+a.total>0&&na&&(na===(nb=norm(b.vendor||b.client))||(Math.min(na.length,nb.length)>=5&&(na.startsWith(nb)||nb.startsWith(na)))));
 }
 
+// duplicates are only possible between rows with the same invoice number or the same date and amount,
+// so rows are grouped by those keys once and each row is compared only with its own group
+function dupKeys(x){const k=[],i=norm(x.inv),c=Math.round((+x.total||0)*100);if(i)k.push("i"+i);if(x.date&&c>0)k.push("d"+x.date+"|"+c);return k}
+function dupIndex(L){const m=new Map();for(const x of L)for(const k of dupKeys(x)){let a=m.get(k);if(!a)m.set(k,a=[]);a.push(x)}
+ return x=>{for(const k of dupKeys(x))for(const y of m.get(k)||[])if(y!==x&&y.id!==x.id&&isDup(x,y))return true;return false}}
+
 /* ---------- scan / edit form ---------- */
 let mode="exp",editing=null,dupOf=null;
 function setMode(m){
@@ -471,7 +482,7 @@ function hitRow(){
 /* ---------- data check: rows that look wrong ---------- */
 const PERSON=/^(mr|mme|m\.|mrs|ms|monsieur|madame|mevrouw|dhr|mevr|de heer)\b/i;
 function suspects(m){
- const L=m==="exp"?st.items:st.income,me=[norm(st.set.company)].filter(x=>x.length>3),tm=addDays(today(),2),out=[];
+ const L=m==="exp"?st.items:st.income,me=[norm(st.set.company)].filter(x=>x.length>3),tm=addDays(today(),2),out=[],hasTwin=dupIndex(L);
  for(const x of L){
   if(x.ok||x.src==="social")continue;
   const tot=+x.total||0,vat=+x.vat||0,name=m==="exp"?x.vendor:x.client,w=[];
@@ -482,7 +493,7 @@ function suspects(m){
   else if(m==="exp"&&(PERSON.test(name.trim())||me.some(k=>norm(name).includes(k))))w.push("chkMe");
   if(!x.date)w.push("chkNoDate");else if(x.date>tm)w.push("chkFuture");else if(x.date<"2000-01-01")w.push("chkOld");
   if((x.src==="peppol"||x.src==="pdf")&&!String(x.inv||"").trim())w.push("chkNoInv");
-  if(L.some(y=>y.id!==x.id&&isDup(x,y)))w.push("chkDup");
+  if(hasTwin(x))w.push("chkDup");
   if(w.length)out.push({x,w,name});
  }
  return out.sort((a,b)=>String(b.x.date).localeCompare(String(a.x.date)));
@@ -597,6 +608,8 @@ function expRows(){
  const q=norm($("eQ").value),c=$("eCat").value,m=$("eMonth").value;
  return st.items.filter(x=>inYear(x.date)&&(!c||x.cat===c)&&(!m||String(x.date).slice(5,7)===m)&&payOk(x,$("eStatus").value)&&match(x,q,["vendor","desc","inv"])).sort(sorter(sortE));
 }
+// only the layout the screen shows is built: the PC table, or the phone cards
+const NARROW=matchMedia("(max-width:720px)");NARROW.addEventListener("change",()=>{if(view==="expenses")expTable();else if(view==="income")incTable()});
 /* phone: each invoice is a small two-line card; tapping it opens the details and buttons */
 let mOpen=null;
 function mCard(m,x,name,sub,details){
@@ -607,9 +620,10 @@ function mCard(m,x,name,sub,details){
 const mLine=(a,b)=>`<span>${a}</span><span>${b}</span>`;
 document.addEventListener("click",e=>{const r=e.target.closest(".mrow");if(!r||e.target.closest("button,a"))return;const k=r.dataset.mrow;mOpen=mOpen===k?null:k;if(view==="expenses")expTable();else if(view==="income")incTable()});
 function expTable(){
- const L=expRows();let p=0,d=0,v=0;const mc=[];
- const rows=L.map(x=>{const r=calc(x);p+=+x.total||0;d+=r.dedAmt;v+=r.vatBack;const twin=st.items.some(y=>y.id!==x.id&&isDup(x,y));
-  mc.push(mCard("exp",x,x.vendor,fmtD(x.date)+" · "+catS(x.cat),(x.desc||x.inv?`<p>${esc(x.desc||"")}${x.inv?(x.desc?" · ":"")+"nr. "+esc(x.inv):""}</p>`:"")+(twin?`<p><span class="tag">${esc(t("dupTag"))}</span></p>`:"")+`<div class="mg">${mLine(esc(t("hRule")),Math.round(r.ded)+"% × "+esc(x.pro)+"%")}${mLine(esc(t("hDed")),"<b>"+eur(r.dedAmt)+"</b>")}${mLine(esc(t("hVat")),"<b>"+eur(r.vatBack)+"</b>")}</div>`));
+ const L=expRows();let p=0,d=0,v=0;const mc=[],hasTwin=dupIndex(st.items);
+ const rows=L.map(x=>{const r=calc(x);p+=+x.total||0;d+=r.dedAmt;v+=r.vatBack;const twin=hasTwin(x);
+  if(NARROW.matches)mc.push(mCard("exp",x,x.vendor,fmtD(x.date)+" · "+catS(x.cat),(x.desc||x.inv?`<p>${esc(x.desc||"")}${x.inv?(x.desc?" · ":"")+"nr. "+esc(x.inv):""}</p>`:"")+(twin?`<p><span class="tag">${esc(t("dupTag"))}</span></p>`:"")+`<div class="mg">${mLine(esc(t("hRule")),Math.round(r.ded)+"% × "+esc(x.pro)+"%")}${mLine(esc(t("hDed")),"<b>"+eur(r.dedAmt)+"</b>")}${mLine(esc(t("hVat")),"<b>"+eur(r.vatBack)+"</b>")}</div>`));
+  if(NARROW.matches)return"";
   return`<tr data-id="${x.id}"><td>${esc(fmtD(x.date))}</td><td>${esc(x.vendor)}<br><small class="mute">${esc(x.desc)}${x.inv?" · nr. "+esc(x.inv):""}</small>${twin?`<br><span class="tag">${esc(t("dupTag"))}</span>`:""}</td><td><span class="chip">${esc(catS(x.cat))}</span></td><td class="n">${eur(+x.total)}</td><td>${payChip("exp",x)}</td><td class="n">${Math.round(r.ded)}% × ${esc(x.pro)}%</td><td class="n">${eur(r.dedAmt)}</td><td class="n">${eur(r.vatBack)}</td>${acts("exp",x.id)}</tr>`}).join("");
  $("eSpent").textContent=eur(p);$("eDed").textContent=eur(d);$("eVat").textContent=eur(v);$("eN").textContent=L.length;
  $("eTable").innerHTML=L.length?`<div class="scroll"><table class="stack"><thead><tr><th>${sortBtn(sortE,"date","hDate","e")}</th><th>${sortBtn(sortE,"vendor","hVendor","e")}</th><th>${esc(t("hCat"))}</th><th class="n">${sortBtn(sortE,"total","hTotal","e")}</th><th>${esc(t("fStatus"))}</th><th class="n">${esc(t("hRule"))}</th><th class="n">${esc(t("hDed"))}</th><th class="n">${esc(t("hVat"))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><div class="mlist">${mc.join("")}</div>`:`<p class="empty">${esc(t("emptyE"))} <a href="#scan">${esc(t("scanOne"))}</a>.</p>`;
@@ -619,8 +633,10 @@ function incTable(){
  const q=norm($("iQ").value),m=$("iMonth").value;
  const L=st.income.filter(x=>inYear(x.date)&&(!m||String(x.date).slice(5,7)===m)&&payOk(x,$("iStatus").value)&&match(x,q,["client","desc","inv"])).sort(sorter(sortI));
  let n=0,v=0;const mc=[];
- const rows=L.map(x=>{n+=net(x);v+=+x.vat||0;const twin=st.income.some(y=>y.id!==x.id&&isDup(x,y));
-  mc.push(mCard("inc",x,x.client,fmtD(x.date)+(x.inv?" · nr. "+x.inv:""),(x.desc?`<p>${esc(x.desc)}</p>`:"")+(twin?`<p><span class="tag">${esc(t("dupTag"))}</span></p>`:"")+`<div class="mg">${mLine(esc(t("hNet")),"<b>"+eur(net(x))+"</b>")}${mLine(esc(t("hVatI")),"<b>"+eur(+x.vat||0)+"</b>")}</div>`));
+ const hasTwin=dupIndex(st.income);
+ const rows=L.map(x=>{n+=net(x);v+=+x.vat||0;const twin=hasTwin(x);
+  if(NARROW.matches)mc.push(mCard("inc",x,x.client,fmtD(x.date)+(x.inv?" · nr. "+x.inv:""),(x.desc?`<p>${esc(x.desc)}</p>`:"")+(twin?`<p><span class="tag">${esc(t("dupTag"))}</span></p>`:"")+`<div class="mg">${mLine(esc(t("hNet")),"<b>"+eur(net(x))+"</b>")}${mLine(esc(t("hVatI")),"<b>"+eur(+x.vat||0)+"</b>")}</div>`));
+  if(NARROW.matches)return"";
   return`<tr data-id="${x.id}"><td>${esc(fmtD(x.date))}</td><td>${esc(x.client)}<br><small class="mute">${esc(x.desc)}${x.inv?" · nr. "+esc(x.inv):""}</small>${twin?`<br><span class="tag">${esc(t("dupTag"))}</span>`:""}</td><td class="n">${eur(net(x))}</td><td class="n">${eur(+x.vat||0)}</td><td class="n">${eur(+x.total)}</td><td>${payChip("inc",x)}</td>${acts("inc",x.id)}</tr>`}).join("");
  $("iNet").textContent=eur(n);$("iVat").textContent=eur(v);$("iN").textContent=L.length;
  $("iTable").innerHTML=L.length?`<div class="scroll"><table class="stack"><thead><tr><th>${sortBtn(sortI,"date","hDate","i")}</th><th>${sortBtn(sortI,"client","hClient","i")}</th><th class="n">${esc(t("hNet"))}</th><th class="n">${esc(t("hVatI"))}</th><th class="n">${sortBtn(sortI,"total","hTotal","i")}</th><th>${esc(t("fStatus"))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><div class="mlist">${mc.join("")}</div>`:`<p class="empty">${esc(t("emptyI"))}</p>`;
