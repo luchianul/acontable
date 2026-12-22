@@ -72,7 +72,7 @@ function calc(it){
  const total=+it.total||0,vat=Math.min(+it.vat||0,total),pro=Math.max(0,Math.min(100,+it.pro||0))/100;
  const ded=(c.d==="car"?carPct():c.d)/100;
  let vatPct=c.v/100;
- if(c.id==="gift"&&(total-vat)>50)vatPct=0;
+ if(c.id==="gift"&&(total-vat)>50&&it.small===false)vatPct=0; // the €50 limit is per gift: unticked "small gifts" = one gift over €50
  let vatBack=0,base=total;
  if(st.set.vatStatus==="reg"){vatBack=c.id==="car"?vat*Math.min(vatPct,pro):c.id==="telecom"||c.id==="internet"?vat*Math.min(.75,pro):vat*vatPct*pro;base=total-vatBack}
  const dedAmt=base*pro*ded;
@@ -449,10 +449,11 @@ $("tInc").addEventListener("click",()=>{if(!editing)setMode("inc")});
 function cur(){
  const o={inv:$("inv").value.trim(),date:$("date").value,total:$("total").value,vat:$("vat").value||0,desc:$("desc").value.trim()};
  o.paid=$("fPaid").value==="1";o.due=$("fDue").value;
- if(mode==="exp")return{...o,vendor:$("vendor").value.trim(),pro:$("pro").value,cat:$("cat").value};
+ if(mode==="exp"){const r={...o,vendor:$("vendor").value.trim(),pro:$("pro").value,cat:$("cat").value};if(r.cat==="gift")r.small=$("small").checked;return r}
  return{...o,client:$("vendor").value.trim()};
 }
 function preview(){
+ $("smallW").hidden=mode!=="exp"||$("cat").value!=="gift";
  const it=cur();
  if(mode==="inc"){
   $("oNet").textContent=it.total?eur(net(it)):"–";$("oCol").textContent=it.total?eur(+it.vat||0):"–";
@@ -476,7 +477,8 @@ function checkDup(){
 }
 for(const k of ["vendor","date","total","vat","pro","desc","inv"])$(k).addEventListener("input",preview);
 for(const k of ["inv","vendor","date","total"])$(k).addEventListener("change",()=>checkDup());
-$("cat").addEventListener("change",()=>{const c=CATS.find(x=>x.id===$("cat").value);$("pro").value=catPro(c);preview()});
+$("cat").addEventListener("change",()=>{const c=CATS.find(x=>x.id===$("cat").value);$("pro").value=catPro(c);$("smallW").hidden=$("cat").value!=="gift";preview()});
+$("small").addEventListener("change",preview);
 let pendingHit=null;
 function showRow(m,id){pendingHit=id;const h=m==="exp"?"expenses":"income";if(location.hash.slice(1)===h)route();else location.hash=h}
 function hitRow(){
@@ -595,7 +597,7 @@ function edit(m,id){
  clearForm();editing=id;setMode(m);
  $("vendor").value=x.vendor||x.client||"";$("date").value=x.date||"";$("total").value=x.total;$("vat").value=x.vat||0;
  $("inv").value=x.inv||"";$("desc").value=x.desc||"";
- if(m==="exp"){$("cat").value=x.cat;$("pro").value=x.pro}
+ if(m==="exp"){$("cat").value=x.cat;$("pro").value=x.pro;$("small").checked=x.small!==false;$("smallW").hidden=x.cat!=="gift"}
  $("fPaid").value=isPaid(x)?"1":"0";$("fDue").value=x.due||"";
  formLabels();preview();checkDup();$("status").textContent="";
  location.hash="scan";

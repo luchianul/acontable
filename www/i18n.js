@@ -4,6 +4,7 @@
 (function () {
   const L = {
     en: {
+      giftSmall: "Small gifts: each under €50 excl. VAT (VAT is recovered)",
       pBillPaid: "✓ paid with the bill in Expenses ({d}, {a})", pBillOpen: "the bill is in Expenses, unpaid ({d}, {a})", pBillWait: "the bill comes into Expenses — not here yet this month",
       segExpS: "Expense", segIncS: "Income",
       dsInstall: "Preparing Google's document scanner (only once)…", dsFail: "The document scanner didn't start; using the normal camera.",
@@ -92,6 +93,7 @@
       uWeb: "Updates are checked in the installed Windows and Android apps."
     },
     ro: {
+      giftSmall: "Cadouri mici: fiecare sub 50 € fără TVA (TVA-ul se recuperează)",
       pBillPaid: "✓ plătit prin factura din Cheltuieli ({d}, {a})", pBillOpen: "factura e în Cheltuieli, neplătită ({d}, {a})", pBillWait: "factura vine în Cheltuieli — încă n-a venit luna asta",
       segExpS: "Cheltuială", segIncS: "Venit",
       dsInstall: "Pregătesc scannerul de documente Google (o singură dată)…", dsFail: "Scannerul de documente nu a pornit; folosesc camera obișnuită.",
@@ -180,6 +182,7 @@
       uWeb: "Actualizările se verifică în aplicațiile instalate pe Windows și Android."
     },
     fr: {
+      giftSmall: "Petits cadeaux : chacun sous 50 € HTVA (TVA récupérée)",
       pBillPaid: "✓ payé via la facture dans Dépenses ({d}, {a})", pBillOpen: "la facture est dans Dépenses, non payée ({d}, {a})", pBillWait: "la facture arrive dans Dépenses — pas encore ce mois-ci",
       segExpS: "Dépense", segIncS: "Revenu",
       dsInstall: "Préparation du scanner de documents Google (une seule fois)…", dsFail: "Le scanner de documents n'a pas démarré ; appareil photo normal.",
@@ -268,6 +271,7 @@
       uWeb: "Les mises à jour sont vérifiées dans les apps installées Windows et Android."
     },
     nl: {
+      giftSmall: "Kleine geschenken: elk onder € 50 excl. btw (btw recupereerbaar)",
       pBillPaid: "✓ betaald met de factuur in Uitgaven ({d}, {a})", pBillOpen: "de factuur staat in Uitgaven, onbetaald ({d}, {a})", pBillWait: "de factuur komt in Uitgaven — deze maand nog niet",
       segExpS: "Uitgave", segIncS: "Inkomst",
       dsInstall: "Google-documentscanner wordt klaargezet (eenmalig)…", dsFail: "De documentscanner startte niet; gewone camera wordt gebruikt.",

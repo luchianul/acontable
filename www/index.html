@@ -378,6 +378,7 @@ nav.pills a.onlym{display:none}
     <label><span data-i="inv"></span><input id="inv"></label>
     <label class="xo"><span data-i="pro"></span><input id="pro" type="number" min="0" max="100" value="100" inputmode="numeric"></label>
     <label class="w xo"><span data-i="cat"></span><select id="cat"></select></label>
+    <label class="w xo smallg" id="smallW" hidden><input type="checkbox" id="small" checked> <span data-i="giftSmall"></span></label>
     <label><span data-i="fStatus"></span><select id="fPaid"><option value="1" data-i="stPaid"></option><option value="0" data-i="stUnpaid"></option></select></label>
     <label><span data-i="fDue"></span><input id="fDue" type="date"></label>
     <label class="w"><span data-i="desc"></span><input id="desc"></label>
@@ -495,6 +496,7 @@ td.a{white-space:nowrap;text-align:end}
 .instBar{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.instBar i{display:block;height:100%;width:40%;border-radius:3px;background:var(--grad);animation:instB 1.4s ease-in-out infinite}
 @keyframes instB{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
 .rec.plink{display:block;margin-top:4px;color:var(--blue);font-weight:600}
+.smallg{flex-direction:row!important;align-items:center;gap:10px}.smallg input{width:20px;height:20px;flex:none}
 tr.hit td{background:light-dark(#f1edff,#2b2446)}
 tr.hit{outline:3px solid var(--violet);outline-offset:-3px;animation:pulse 1s ease-in-out 3}
 @keyframes pulse{50%{outline-color:transparent}}
