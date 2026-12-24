@@ -51,6 +51,27 @@ input:focus,select:focus{border-color:var(--violet);outline:none}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--sh:0 18px 40px -12px rgba(0,0,0,.72),0 4px 12px -4px rgba(0,0,0,.45);--shs:0 10px 24px -10px rgba(0,0,0,.75),0 3px 8px -3px rgba(0,0,0,.45);--shin:inset 0 2px 6px rgba(0,0,0,.45)}}
 /* ---- colour themes (Settings → Theme), this device only ---- */
 body{background:radial-gradient(ellipse 1500px 520px at 75% 108%,transparent 57%,var(--wave,transparent) 59.5%,transparent 62.5%),radial-gradient(ellipse 1300px 460px at 20% -12%,transparent 58%,var(--wave,transparent) 60%,transparent 62.5%),radial-gradient(1100px 650px at 85% 0%,var(--tint,transparent),transparent 62%),radial-gradient(900px 600px at 0% 100%,var(--tint,transparent),transparent 60%),var(--bg);background-attachment:fixed}
+/* ---- Soft (neumorphic): cards made of the same material as the ground, raised or pressed by two soft shadows, one red accent ---- */
+:root[data-palette=soft]{--blue:#ff4b3e;--violet:#ff7a6e;--grad:linear-gradient(135deg,#ff4b3e,#ff7a6e);--glow:rgba(255,75,62,.45);
+ --bg:light-dark(#e8e5e1,#2a2c30);--card:light-dark(#e8e5e1,#2a2c30);--solid:light-dark(#e8e5e1,#2a2c30);--soft:light-dark(#e8e5e1,#2a2c30);
+ --ink:light-dark(#2b2a28,#eceae6);--mute:light-dark(#8d8984,#8f9096);--line:light-dark(rgba(0,0,0,.05),rgba(255,255,255,.04));
+ --nd:light-dark(#c8c4bf,#1c1d20);--nl:light-dark(#ffffff,#36393e);--tint:transparent;--wave:transparent;
+ --sh:9px 9px 20px var(--nd),-9px -9px 20px var(--nl);--shs:5px 5px 11px var(--nd),-5px -5px 11px var(--nl);--shin:inset 5px 5px 10px var(--nd),inset -5px -5px 10px var(--nl)}
+:root[data-palette=soft] body{background:var(--bg)}
+:root[data-palette=soft] nav.pills a.on,:root[data-palette=soft] aside .me.on{background:var(--bg);color:var(--ink);box-shadow:var(--shin)}
+:root[data-palette=soft] nav.pills a.on>svg{color:var(--blue);box-shadow:var(--shs)}
+:root[data-palette=soft] .stabs button.on,:root[data-palette=soft] .seg button.on{background:var(--bg);color:var(--ink);box-shadow:var(--shin)}
+:root[data-palette=soft] .seg{box-shadow:var(--shin)}
+:root[data-palette=soft] .pri,:root[data-palette=soft] button.pri,:root[data-palette=soft] .btn.pri{box-shadow:var(--shs)}
+:root[data-palette=soft] input,:root[data-palette=soft] select,:root[data-palette=soft] textarea{background:var(--bg);box-shadow:var(--shin);border-color:transparent}
+:root[data-palette=soft] .kpi .ico,:root[data-palette=soft] .kpi .ico.g1,:root[data-palette=soft] .kpi .ico.g2,:root[data-palette=soft] .kpi .ico.g3,:root[data-palette=soft] .kpi .ico.g4,:root[data-palette=soft] .kpi .ico.g5,:root[data-palette=soft] .kpi .ico.g6{background:var(--bg);box-shadow:var(--shin);color:var(--mute)}
+:root[data-palette=soft] .inc strong,:root[data-palette=soft] .ded strong{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--ink)}
+:root[data-palette=soft] .hamb{background:var(--bg);box-shadow:var(--shs)}:root[data-palette=soft] .hamb i{background:var(--ink);box-shadow:0 6px 0 var(--ink),0 -6px 0 var(--ink)}
+/* the big circle on Home: raised rim, pressed centre, and a red ring for how much of this month's bills are paid */
+:root[data-palette=soft] .orb-c{box-shadow:var(--sh)}
+:root[data-palette=soft] .orb-c::before{content:"";position:absolute;inset:7%;border-radius:50%;box-shadow:var(--shin)}
+:root[data-palette=soft] .orb-c::after{content:"";position:absolute;inset:1.6%;border-radius:50%;background:conic-gradient(var(--blue) calc(var(--bud,0)*1%),transparent 0);
+ -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px))}
 :root[data-palette=violet]{--blue:#8b5cf6;--violet:#c084fc;--grad:linear-gradient(135deg,#8b5cf6,#c084fc);--bg:light-dark(#efeafb,#1b1826);--card:light-dark(#fff,#25212f);--solid:light-dark(#fff,#25212f);--soft:light-dark(color-mix(in srgb,#efeafb 60%,#fff),color-mix(in srgb,#1b1826 70%,#000));--nd:light-dark(#d4cae9,#0d0b13);--nl:light-dark(#fff,#2b2738);--tint:rgba(167,139,250,.30)}
 :root[data-palette=green]{--blue:#16a34a;--violet:#4ade80;--grad:linear-gradient(135deg,#16a34a,#4ade80);--bg:light-dark(#e8f3ec,#161f1a);--card:light-dark(#fff,#1f2a24);--solid:light-dark(#fff,#1f2a24);--soft:light-dark(color-mix(in srgb,#e8f3ec 60%,#fff),color-mix(in srgb,#161f1a 70%,#000));--nd:light-dark(#c8dbce,#0b100d);--nl:light-dark(#fff,#26332b);--tint:rgba(74,222,128,.24)}
 :root[data-palette=orange]{--blue:#f97316;--violet:#fb923c;--grad:linear-gradient(135deg,#f97316,#fb923c);--bg:light-dark(#fbefe6,#201a16);--card:light-dark(#fff,#2a231e);--solid:light-dark(#fff,#2a231e);--soft:light-dark(color-mix(in srgb,#fbefe6 60%,#fff),color-mix(in srgb,#201a16 70%,#000));--nd:light-dark(#e8d2c2,#100c0a);--nl:light-dark(#fff,#332a24);--tint:rgba(251,146,60,.26)}

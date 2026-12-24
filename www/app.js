@@ -174,7 +174,7 @@ setInterval(clockTick,10000);
 try{$("clockSel").value=localStorage.getItem("acontable.clock")||"desk"}catch(e){}
 $("clockSel").addEventListener("change",e=>{try{localStorage.setItem("acontable.clock",e.target.value)}catch(x){}clockTick()});
 /* colour theme: this device only */
-const PALS=[["blue", "#4f7cff", "#9b7bff", "#e6eaf2"], ["violet", "#8b5cf6", "#c084fc", "#efeafb"], ["green", "#16a34a", "#4ade80", "#e8f3ec"], ["orange", "#f97316", "#fb923c", "#fbefe6"], ["pink", "#e11d74", "#f472b6", "#fbe8f0"], ["teal", "#0d9488", "#2dd4bf", "#e2f3f1"], ["gold", "#c2780a", "#f59e0b", "#f8efe1"], ["steel", "#2f6aa8", "#7aa2c9", "#e8edf3"], ["champagne", "#b8860b", "#e0b354", "#f4ebdd"], ["neon-cyan", "#22d3ee", "#0ea5e9", "#0e1828"], ["neon-purple", "#a855f7", "#7c3aed", "#150e29"], ["neon-orange", "#f59e0b", "#f97316", "#111113"], ["night-gold", "#f5b301", "#ffd25a", "#100f0d"], ["night-green", "#22c55e", "#4ade80", "#0b1710"], ["night-orange", "#ff6a00", "#ff9a3d", "#18191c"]];
+const PALS=[["blue", "#4f7cff", "#9b7bff", "#e6eaf2"], ["soft", "#ff4b3e", "#ff7a6e", "#e8e5e1"], ["violet", "#8b5cf6", "#c084fc", "#efeafb"], ["green", "#16a34a", "#4ade80", "#e8f3ec"], ["orange", "#f97316", "#fb923c", "#fbefe6"], ["pink", "#e11d74", "#f472b6", "#fbe8f0"], ["teal", "#0d9488", "#2dd4bf", "#e2f3f1"], ["gold", "#c2780a", "#f59e0b", "#f8efe1"], ["steel", "#2f6aa8", "#7aa2c9", "#e8edf3"], ["champagne", "#b8860b", "#e0b354", "#f4ebdd"], ["neon-cyan", "#22d3ee", "#0ea5e9", "#0e1828"], ["neon-purple", "#a855f7", "#7c3aed", "#150e29"], ["neon-orange", "#f59e0b", "#f97316", "#111113"], ["night-gold", "#f5b301", "#ffd25a", "#100f0d"], ["night-green", "#22c55e", "#4ade80", "#0b1710"], ["night-orange", "#ff6a00", "#ff9a3d", "#18191c"]];
 function palView(){const cur=document.documentElement.dataset.palette||"blue";
  $("pals").innerHTML=PALS.map(([k,a,b,bg])=>`<button type="button" class="pal${k===cur?" on":""}" data-pal="${k}"><i style="background:linear-gradient(135deg,${bg},${bg} 60%,${a}33)"><b style="background:linear-gradient(90deg,${a},${b})"></b><em style="background:${b}"></em></i>${esc(t("pal_"+k))}</button>`).join("")}
 $("pals").addEventListener("click",e=>{const b=e.target.closest("[data-pal]");if(!b)return;const k=b.dataset.pal;
@@ -270,6 +270,7 @@ function oweCards(){
  $("oweSocA").textContent=eur(SC.a);$("oweSocN").textContent=t("nUnpaid",{n:SC.n})+(SC.o?" · "+t("nOverdue",{n:SC.o}):"");$("oweSoc").classList.toggle("bad",SC.o>0);
  $("owePlA").textContent=eur(PL.reduce((a,x)=>a+(+x.s||0),0));$("owePlN").textContent=t("nUnpaid",{n:PL.length});
  const B=monthBudget(curKey());$("oweBudA").textContent=eur(B.left);$("oweBud").classList.toggle("bad",B.left<0);
+ {const due=(B.todo||[]).reduce((t,x)=>t+(+x.a||0),0),pct=B.paid+due>0?Math.round(B.paid/(B.paid+due)*100):0;const oc=document.querySelector(".orb-c");if(oc)oc.style.setProperty("--bud",pct)}
  $("oweBudN").textContent=t("oweBudN",{i:eur0(B.inc+B.rest),p:eur0(B.paid)});
  const fillC=(L,k)=>{const o=L.filter(x=>overdue(x)>0).length;$(k).hidden=!L.length;$(k).classList.toggle("bad",o>0);
   $(k+"A").textContent=eur(L.reduce((a,x)=>a+(+x.total||0),0));
