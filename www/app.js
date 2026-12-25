@@ -483,10 +483,21 @@ $("small").addEventListener("change",preview);
 let pendingHit=null;
 function showRow(m,id){pendingHit=id;const h=m==="exp"?"expenses":"income";if(location.hash.slice(1)===h)route();else location.hash=h}
 function hitRow(){
- if(!pendingHit)return;const id=pendingHit;pendingHit=null;
- const tr=[...document.querySelectorAll(`tr[data-id="${id}"],.mrow[data-id="${id}"]`)].find(x=>x.offsetParent);
- if(!tr)return;tr.scrollIntoView({block:"center"});tr.classList.add("hit");
+ if(!pendingHit)return;const ids=[].concat(pendingHit);pendingHit=null;
+ const els=ids.map(id=>[...document.querySelectorAll(`tr[data-id="${id}"],.mrow[data-id="${id}"]`)].find(x=>x.offsetParent)).filter(Boolean);
+ if(!els.length)return;els[0].scrollIntoView({block:"center"});setTimeout(()=>els[0].isConnected&&els[0].scrollIntoView({block:"center",behavior:"smooth"}),250);
+ for(const el of els){el.classList.remove("hit");void el.offsetWidth;el.classList.add("hit")}
 }
+/* new invoices from email: open their list in the right year with no filters, scroll to them and ring them; the NOU label stays until the row is opened */
+function showFresh(m){
+ const L=m==="exp"?st.items:st.income,F=L.filter(x=>x.fresh).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ if(!F.length){location.hash=m==="exp"?"expenses":"income";return}
+ const y=String(F[0].date||"").slice(0,4);
+ if(y&&st.set.year!=="all"&&st.set.year!==y){st.set.year=y;st.setU=Date.now();saveRaw();fillYears()}
+ for(const k of m==="exp"?["eQ","eCat","eMonth","eStatus"]:["iQ","iMonth","iStatus"])if($(k))$(k).value="";
+ showRow(m,F.map(x=>x.id));
+}
+function seen(id){for(const L of [st.items,st.income]){const x=L.find(y=>y.id===id);if(x&&x.fresh){delete x.fresh;x.u=Date.now();save();return true}}return false}
 /* ---------- data check: rows that look wrong ---------- */
 const PERSON=/^(mr|mme|m\.|mrs|ms|monsieur|madame|mevrouw|dhr|mevr|de heer)\b/i;
 function suspects(m){
@@ -561,7 +572,7 @@ async function showDoc(id){
   const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 }
 const closeDoc=()=>{$("docView").hidden=true;$("dvBody").innerHTML="";document.body.classList.remove("dvOn")};
-document.addEventListener("click",e=>{const b=e.target.closest("[data-doc]");if(b){e.preventDefault();e.stopPropagation();showDoc(+b.dataset.doc)}},true);
+document.addEventListener("click",e=>{const b=e.target.closest("[data-doc]");if(b){e.preventDefault();e.stopPropagation();if(seen(+b.dataset.doc))for(const r of document.querySelectorAll(`[data-id="${b.dataset.doc}"].fresh`)){r.classList.remove("fresh");const n=r.querySelector("i.new");if(n)n.remove()}showDoc(+b.dataset.doc)}},true);
 $("dvClose").addEventListener("click",closeDoc);
 $("docView").addEventListener("click",e=>{if(e.target.id==="docView")closeDoc()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("docView").hidden)closeDoc()});
@@ -622,17 +633,17 @@ const NARROW=matchMedia("(max-width:720px)");NARROW.addEventListener("change",()
 let mOpen=null;
 function mCard(m,x,name,sub,details){
  const on=mOpen===m+x.id;
- return`<div class="mrow${on?" open":""}" data-mrow="${m}${x.id}" data-id="${x.id}"><div class="m1"><b>${esc(name||"—")}${hasDoc.has(x.id)||remoteDocs.has(x.id)||driveDocs.has(x.id)?' <i class="mdoc">📄</i>':""}</b><b>${eur(+x.total||0)}</b></div>
+ return`<div class="mrow${on?" open":""}${x.fresh?" fresh":""}" data-mrow="${m}${x.id}" data-id="${x.id}"><div class="m1"><b>${x.fresh?`<i class="new">${esc(t("fresh"))}</i>`:""}${esc(name||"—")}${hasDoc.has(x.id)||remoteDocs.has(x.id)||driveDocs.has(x.id)?' <i class="mdoc">📄</i>':""}</b><b>${eur(+x.total||0)}</b></div>
  <div class="m2"><span>${esc(sub)}</span>${payChip(m,x)}</div>
  ${on?`<div class="m3">${details}</div><div class="m4">${docBtn(x.id)}<button class="mini" data-edit="${m}" data-id="${x.id}">${esc(t("edit"))}</button><button class="mini del" data-del="${m}" data-id="${x.id}">${esc(t("del"))}</button></div>`:""}</div>`}
 const mLine=(a,b)=>`<span>${a}</span><span>${b}</span>`;
-document.addEventListener("click",e=>{const r=e.target.closest(".mrow");if(!r||e.target.closest("button,a"))return;const k=r.dataset.mrow;mOpen=mOpen===k?null:k;if(view==="expenses")expTable();else if(view==="income")incTable()});
+document.addEventListener("click",e=>{const r=e.target.closest(".mrow");if(!r||e.target.closest("button,a"))return;const k=r.dataset.mrow;if(r.classList.contains("fresh")){seen(+r.dataset.id);r.classList.remove("fresh");const n=r.querySelector("i.new");if(n)n.remove()}mOpen=mOpen===k?null:k;if(view==="expenses")expTable();else if(view==="income")incTable()});
 function expTable(){
  const L=expRows();let p=0,d=0,v=0;const mc=[],hasTwin=dupIndex(st.items);
  const rows=L.map(x=>{const r=calc(x);p+=+x.total||0;d+=r.dedAmt;v+=r.vatBack;const twin=hasTwin(x);
   if(NARROW.matches)mc.push(mCard("exp",x,x.vendor,fmtD(x.date)+" · "+catS(x.cat),(x.desc||x.inv?`<p>${esc(x.desc||"")}${x.inv?(x.desc?" · ":"")+"nr. "+esc(x.inv):""}</p>`:"")+(twin?`<p><span class="tag">${esc(t("dupTag"))}</span></p>`:"")+`<div class="mg">${mLine(esc(t("hRule")),Math.round(r.ded)+"% × "+esc(x.pro)+"%")}${mLine(esc(t("hDed")),"<b>"+eur(r.dedAmt)+"</b>")}${mLine(esc(t("hVat")),"<b>"+eur(r.vatBack)+"</b>")}</div>`));
   if(NARROW.matches)return"";
-  return`<tr data-id="${x.id}"><td>${esc(fmtD(x.date))}</td><td>${esc(x.vendor)}<br><small class="mute">${esc(x.desc)}${x.inv?" · nr. "+esc(x.inv):""}</small>${twin?`<br><span class="tag">${esc(t("dupTag"))}</span>`:""}</td><td><span class="chip">${esc(catS(x.cat))}</span></td><td class="n">${eur(+x.total)}</td><td>${payChip("exp",x)}</td><td class="n">${Math.round(r.ded)}% × ${esc(x.pro)}%</td><td class="n">${eur(r.dedAmt)}</td><td class="n">${eur(r.vatBack)}</td>${acts("exp",x.id)}</tr>`}).join("");
+  return`<tr data-id="${x.id}"${x.fresh?' class="fresh"':""}><td>${esc(fmtD(x.date))}</td><td>${x.fresh?`<i class="new">${esc(t("fresh"))}</i>`:""}${esc(x.vendor)}<br><small class="mute">${esc(x.desc)}${x.inv?" · nr. "+esc(x.inv):""}</small>${twin?`<br><span class="tag">${esc(t("dupTag"))}</span>`:""}</td><td><span class="chip">${esc(catS(x.cat))}</span></td><td class="n">${eur(+x.total)}</td><td>${payChip("exp",x)}</td><td class="n">${Math.round(r.ded)}% × ${esc(x.pro)}%</td><td class="n">${eur(r.dedAmt)}</td><td class="n">${eur(r.vatBack)}</td>${acts("exp",x.id)}</tr>`}).join("");
  $("eSpent").textContent=eur(p);$("eDed").textContent=eur(d);$("eVat").textContent=eur(v);$("eN").textContent=L.length;
  $("eTable").innerHTML=L.length?`<div class="scroll"><table class="stack"><thead><tr><th>${sortBtn(sortE,"date","hDate","e")}</th><th>${sortBtn(sortE,"vendor","hVendor","e")}</th><th>${esc(t("hCat"))}</th><th class="n">${sortBtn(sortE,"total","hTotal","e")}</th><th>${esc(t("fStatus"))}</th><th class="n">${esc(t("hRule"))}</th><th class="n">${esc(t("hDed"))}</th><th class="n">${esc(t("hVat"))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><div class="mlist">${mc.join("")}</div>`:`<p class="empty">${esc(t("emptyE"))} <a href="#scan">${esc(t("scanOne"))}</a>.</p>`;
  hitRow();
@@ -645,7 +656,7 @@ function incTable(){
  const rows=L.map(x=>{n+=net(x);v+=+x.vat||0;const twin=hasTwin(x);
   if(NARROW.matches)mc.push(mCard("inc",x,x.client,fmtD(x.date)+(x.inv?" · nr. "+x.inv:""),(x.desc?`<p>${esc(x.desc)}</p>`:"")+(twin?`<p><span class="tag">${esc(t("dupTag"))}</span></p>`:"")+`<div class="mg">${mLine(esc(t("hNet")),"<b>"+eur(net(x))+"</b>")}${mLine(esc(t("hVatI")),"<b>"+eur(+x.vat||0)+"</b>")}</div>`));
   if(NARROW.matches)return"";
-  return`<tr data-id="${x.id}"><td>${esc(fmtD(x.date))}</td><td>${esc(x.client)}<br><small class="mute">${esc(x.desc)}${x.inv?" · nr. "+esc(x.inv):""}</small>${twin?`<br><span class="tag">${esc(t("dupTag"))}</span>`:""}</td><td class="n">${eur(net(x))}</td><td class="n">${eur(+x.vat||0)}</td><td class="n">${eur(+x.total)}</td><td>${payChip("inc",x)}</td>${acts("inc",x.id)}</tr>`}).join("");
+  return`<tr data-id="${x.id}"${x.fresh?' class="fresh"':""}><td>${esc(fmtD(x.date))}</td><td>${x.fresh?`<i class="new">${esc(t("fresh"))}</i>`:""}${esc(x.client)}<br><small class="mute">${esc(x.desc)}${x.inv?" · nr. "+esc(x.inv):""}</small>${twin?`<br><span class="tag">${esc(t("dupTag"))}</span>`:""}</td><td class="n">${eur(net(x))}</td><td class="n">${eur(+x.vat||0)}</td><td class="n">${eur(+x.total)}</td><td>${payChip("inc",x)}</td>${acts("inc",x.id)}</tr>`}).join("");
  $("iNet").textContent=eur(n);$("iVat").textContent=eur(v);$("iN").textContent=L.length;
  $("iTable").innerHTML=L.length?`<div class="scroll"><table class="stack"><thead><tr><th>${sortBtn(sortI,"date","hDate","i")}</th><th>${sortBtn(sortI,"client","hClient","i")}</th><th class="n">${esc(t("hNet"))}</th><th class="n">${esc(t("hVatI"))}</th><th class="n">${sortBtn(sortI,"total","hTotal","i")}</th><th>${esc(t("fStatus"))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><div class="mlist">${mc.join("")}</div>`:`<p class="empty">${esc(t("emptyI"))}</p>`;
  hitRow();
@@ -657,7 +668,7 @@ document.addEventListener("click",e=>{
  if(s){const o=s.dataset.t==="e"?sortE:sortI;if(o.k===s.dataset.sort)o.d*=-1;else{o.k=s.dataset.sort;o.d=s.dataset.sort==="date"||s.dataset.sort==="total"?-1:1}render();return}
  const pb=e.target.closest("[data-pay]");
  if(pb){const L=pb.dataset.pay==="exp"?st.items:st.income,x=L.find(y=>y.id===+pb.dataset.id);if(x){x.paid=!isPaid(x);x.paidOn=x.paid?today():"";x.u=Date.now();save();render()}return}
- const ed=e.target.closest("[data-edit]");if(ed){edit(ed.dataset.edit,+ed.dataset.id);return}
+ const ed=e.target.closest("[data-edit]");if(ed){seen(+ed.dataset.id);edit(ed.dataset.edit,+ed.dataset.id);return}
  const del=e.target.closest("[data-del]");
  if(del){const L=del.dataset.del==="exp"?st.items:st.income,i=L.findIndex(x=>x.id===+del.dataset.id);
   if(i>=0&&confirm(t("delQ",{name:L[i].vendor||L[i].client||t("thisItem"),amt:eur(+L[i].total)}))){st.del[L[i].id]=Date.now();L.splice(i,1);save();render()}}
@@ -956,14 +967,14 @@ if(D&&D.mail){
      if(old&&doc&&!hasDoc.has(old.id))await keepDoc(old.id,doc);
      if(old&&badName(old.vendor||old.client)&&nm&&!badName(nm)){if(dir==="exp")old.vendor=nm;else old.client=nm;old.u=Date.now();res="fixed"}
      else if(old){res="dup";if(x.xml&&wrongTotal(old,it)){old.total=it.total;old.vat=it.vat;old.src="peppol";if(it.paid&&!isPaid(old)){old.paid=true;old.paidOn=it.paidOn||old.date}old.u=Date.now();res="fixed"}}
-     else{const nid=Date.now()+Math.floor(Math.random()*1e4);L.unshift({...it,id:nid,u:Date.now()});if(doc)await keepDoc(nid,doc);dir==="exp"?e++:i++;res=(x.pdf?"pdf":"added")+(dir==="exp"?"Exp":"Inc")}}
+     else{const nid=Date.now()+Math.floor(Math.random()*1e4);L.unshift({...it,id:nid,u:Date.now(),fresh:1});if(doc)await keepDoc(nid,doc);dir==="exp"?e++:i++;res=(x.pdf?"pdf":"added")+(dir==="exp"?"Exp":"Inc")}}
    }catch(err){res=x.pdf?"pdfFail":"badXml"}
    rep.push({date:x.date,subject:x.subject||x.name||"",r:res});
   }
   save();fillYears();render();
   if(rep.length){try{localStorage.setItem(RK,JSON.stringify(rep.slice(-100)))}catch(err){}showReport()}
   const c=await D.mail.ack({maxUid:r.maxUid,box:r.box,validity:r.validity,added:e+i});showCfg(c);
-  if(e+i)AcUI.banner(t("mailNew",{n:e+i,e,i}),t("mailShow"),()=>{$("upd").hidden=true;location.hash=e?"expenses":"income"});
+  if(e+i)AcUI.banner(t("mailNew",{n:e+i,e,i}),t("mailShow"),()=>{$("upd").hidden=true;showFresh(e?"exp":"inc")});
  });
 }
 

@@ -4,6 +4,7 @@
 (function () {
   const L = {
     en: {
+      fresh: "NEW",
       pal_soft: "Soft (relief)",
       giftSmall: "Small gifts: each under €50 excl. VAT (VAT is recovered)",
       pBillPaid: "✓ paid with the bill in Expenses ({d}, {a})", pBillOpen: "the bill is in Expenses, unpaid ({d}, {a})", pBillWait: "the bill comes into Expenses — not here yet this month",
@@ -94,6 +95,7 @@
       uWeb: "Updates are checked in the installed Windows and Android apps."
     },
     ro: {
+      fresh: "NOU",
       pal_soft: "Soft (relief)",
       giftSmall: "Cadouri mici: fiecare sub 50 € fără TVA (TVA-ul se recuperează)",
       pBillPaid: "✓ plătit prin factura din Cheltuieli ({d}, {a})", pBillOpen: "factura e în Cheltuieli, neplătită ({d}, {a})", pBillWait: "factura vine în Cheltuieli — încă n-a venit luna asta",
@@ -184,6 +186,7 @@
       uWeb: "Actualizările se verifică în aplicațiile instalate pe Windows și Android."
     },
     fr: {
+      fresh: "NOUVEAU",
       pal_soft: "Soft (relief)",
       giftSmall: "Petits cadeaux : chacun sous 50 € HTVA (TVA récupérée)",
       pBillPaid: "✓ payé via la facture dans Dépenses ({d}, {a})", pBillOpen: "la facture est dans Dépenses, non payée ({d}, {a})", pBillWait: "la facture arrive dans Dépenses — pas encore ce mois-ci",
@@ -274,6 +277,7 @@
       uWeb: "Les mises à jour sont vérifiées dans les apps installées Windows et Android."
     },
     nl: {
+      fresh: "NIEUW",
       pal_soft: "Soft (reliëf)",
       giftSmall: "Kleine geschenken: elk onder € 50 excl. btw (btw recupereerbaar)",
       pBillPaid: "✓ betaald met de factuur in Uitgaven ({d}, {a})", pBillOpen: "de factuur staat in Uitgaven, onbetaald ({d}, {a})", pBillWait: "de factuur komt in Uitgaven — deze maand nog niet",
